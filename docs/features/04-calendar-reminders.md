@@ -1,0 +1,31 @@
+# Calendar and reminders
+
+**BR-04 · First release · Draft for approval**
+
+[Feature index](README.md) · [Business requirements](../BRD.md#business-requirements)
+
+## Business outcome
+
+Help people prepare for payments, income, renewals, and maturity events before they occur.
+
+## Requirements
+
+- Display dated one-off and recurring events with amount if known, status, and linked financial record.
+- Cover income, card and EMI due dates, SIPs, subscriptions, insurance premiums, annual fees, maturity and loan closure.
+- Support in-app reminders, and let users mark commitment occurrences paid or skipped and close an ongoing commitment.
+- Stop future scheduled occurrences after closure, preserve past status, and reflect schedule changes in reminders and forecasts.
+
+## Acceptance criteria
+
+- When a loan closes in June, the July EMI disappears from upcoming commitments and reminders. Completed EMI history remains accessible.
+- On FD maturity, the calendar distinguishes released principal from interest. A family reminder excludes any event derived from an unshared record.
+
+## Feature relationships
+
+**Depends on** [BR-01 Financial inventory](01-financial-inventory.md), [BR-10 Item privacy and sharing](10-item-privacy.md).
+
+**Supports** [BR-03 Income to commitment mapping](03-income-allocation.md), [BR-07 Financial assistant](07-financial-assistant.md), [BR-08 Baseline financial digital twin](08-baseline-digital-twin.md), [BR-09 Family group and shared planning](09-family-planning.md).
+
+## Open decisions
+
+Confirm reminder lead times, handling of dates in short months, and whether email is needed for launch.

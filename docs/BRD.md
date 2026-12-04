@@ -1,8 +1,8 @@
 # FinLife Business Requirements
 
-**Working draft v0.1 · 4 December 2026**
+**Working draft v0.2 · 4 December 2026 · Pending scope approval**
 
-FinLife is a proposed read-only personal finance platform for people in India who manage income, assets and obligations across multiple providers. It will show what they own and owe, how upcoming bills are funded, and how their financial position could change under different assumptions. The long-term differentiator is a financial digital twin that uses the same verified records and deterministic calculations as the dashboard.
+FinLife is a proposed read-only personal finance platform for people in India who manage finances across multiple providers. Each person has a private financial digital twin that connects what they earn, own, owe and need to pay. An invitation-only family group gives members a shared view of bills, contributions and goals using the information they choose to share.
 
 # Business objectives
 
@@ -10,17 +10,44 @@ FinLife is a proposed read-only personal finance platform for people in India wh
 
 - Help users identify funding gaps ahead of due dates and see when obligations end.
 
+- Help family members plan shared commitments and goals while each person controls access to their financial records.
+
 - Reduce manual entry over time while keeping users in control of sensitive records and corrections.
 
 - Validate whether cash flow mapping and scenario planning drive repeat use and willingness to pay.
 
 # Proposed first release
 
-Start with an INR web experience for one person. Support manual records for bank balances, income, loans, subscriptions, basic investment balances and contributions, and recurring living expenses. Provide a dashboard, payment reminders, a forward calendar and income-to-obligation mapping. Launch as a read-only financial management service. Payment execution, custody and automated investment recommendations are outside the proposed product scope.
+Start with an India-first INR web experience. The proposed first release supports manual entry across the entire financial inventory below. Each person can see net worth, monthly cash flow, upcoming events, in-app reminders, and a proposed 90-day baseline forecast. Users can mark commitments paid, skipped or closed and assign specific income streams to them. FinLife is read-only with respect to financial institutions. Users can edit records in FinLife. Payment execution, custody and automated investment recommendations are outside the proposed scope.
 
-Extend the data model to cover property, vehicles, credit cards, insurance, savings schemes such as PPF and chit funds, and goal tracking. Add document ingestion and scenario planning in subsequent releases. Family accounts, mobile apps and regulated integrations follow validation of the core experience.
+The first release also includes an invitation-only family group with individual sign-ins, shared commitments and goals, contribution tracking, a shared forecast and a shared-record net worth view. Automatic imports, live balances, product-specific calculations, long-term simulations, mobile apps and regulated integrations follow in later releases.
+
+## Financial inventory
+
+| Category | Proposed first-release coverage |
+| --- | --- |
+| Financial accounts | Savings, current and salary accounts, wallets and cash. Record owner, institution where applicable, balance and balance date. |
+| Income | Salary, freelance and business income, pension, rent, dividends and deposit interest. Record amount, expected date, frequency and whether the income is passive. |
+| Investments and savings | Stocks, mutual funds and SIPs, FDs, RDs, gold, crypto, PPF, EPF, NPS and chit funds. Record value, contributions, payouts and maturity where applicable. |
+| Liabilities | Credit cards and home, car, personal, gold and insurance policy loans. Record outstanding balance, payment due date, EMI or card minimum, expected closure and annual fees where applicable. |
+| Other assets | Property, vehicles and other manually valued assets. Record ownership, value and valuation date. Link associated loans where applicable. |
+| Insurance | Life, term, health and vehicle policies. Track premiums, renewal dates and any applicable surrender value. |
+| Lifestyle subscriptions and expenses | Streaming, software, cloud storage, memberships, utilities, education, groceries and other household expenses. Track payer, amount, recurrence, renewal date and status where applicable. |
+| Goals | Personal and shared retirement, home, travel, education and emergency fund goals. Record target amount, target date, planned contributions and progress. |
+
+Allow a custom entry when a provider or financial product is missing from the available choices. Capture owner, source, status and applicable amounts and dates. Show when balances are stale or unavailable so users can tell which inputs are included in totals and forecasts.
+
+## Family planning and individual privacy
+
+- Keep each personal item private by default. Let the owner see and change its visibility when adding or editing it, independently of other items in the same category. A private item appears in the owner's individual dashboard and forecast. Family admins manage invitations and membership. Membership and admin status confer no access to a member’s private records.
+- Let owners share or stop sharing each personal item with their family group at any time. They can also declare a contribution amount and schedule separately. Contribution-only sharing excludes the underlying account, income source, balances and transactions.
+- Show shared bills, payer assignments, goal progress, expected contributions and funding gaps. Build family net worth from shared records and identify it as such. Count a jointly owned record once even when multiple members link to it.
+- Exclude private items and their amounts from family lists, totals, forecasts, reminders, exports and future assistant answers. When an owner stops sharing an item, remove it from family outputs and recalculate affected totals and forecasts. Keep the item in the owner's individual view. Apply the same access rules when membership changes.
+- Define ownership, permitted editors and continuity rules for joint records, shared bills and goals when membership changes. Record who changed a shared record and when.
 
 # Business requirements
+
+See the [feature requirements and dependency index](features/README.md) for detailed requirements, acceptance criteria and open decisions for each BRD item.
 
 | ID | Requirement | Acceptance example |
 | --- | --- | --- |
@@ -31,12 +58,19 @@ Extend the data model to cover property, vehicles, credit cards, insurance, savi
 | BR-05 | Extract, classify and deduplicate supported uploaded statements with user review before posting. | A loan statement produces reviewable principal, rate, EMI, tenure and outstanding balance with source references. Re-uploading the same statement does not create a second loan. |
 | BR-06 | Run independent financial scenarios against a dated baseline with visible assumptions. | A six-month salary interruption shows the first projected cash shortfall and leaves the baseline records intact. Identical inputs and calculation versions produce identical results. |
 | BR-07 | Explain financial projections using verified records and calculation outputs. | An assistant can explain a debt-free date by citing the relevant schedules and assumptions. Missing inputs are surfaced in the answer. |
+| BR-08 | Build a 90-day baseline digital twin from dated financial records. | A deposit contributes to net worth before maturity. On maturity, its ₹1,00,000 principal becomes available cash and ₹5,000 in interest counts as income. An unknown deposit value is shown as missing and the affected total is marked incomplete. |
+| BR-09 | Allow invited members to plan shared commitments and goals using explicit contributions. | A ₹45,000 bill due on the 5th has ₹20,000 and ₹15,000 in contributions due before then. The group sees a ₹10,000 gap without seeing either member’s income source. |
+| BR-10 | Let owners control visibility per personal item and enforce it across individual and family outputs. | A member shares a ₹50,000 savings account and keeps a ₹20,000 deposit private. Both appear in their personal view. The family dashboard, totals and export include only the savings account. After the member stops sharing the account, the family total falls by ₹50,000 and the account stays in the member’s personal view. |
+| BR-11 | Count shared accounts, assets and debts once in group totals and maintain edit accountability. | A jointly owned ₹10,00,000 asset linked by two members contributes ₹10,00,000 to shared net worth. An authorized value change identifies the editor and timestamp in history. |
+| BR-12 | Support personal sign-in, export and account and data deletion. | A member can export their own records and group records they can access. The export excludes other members’ private details. An account deletion request follows the published retention policy and ends that account’s access. |
+
+BR-01 through BR-04 and BR-08 through BR-12 apply to the proposed first release. BR-05 through BR-07 cover later import, simulation and assistant capabilities.
 
 # Calculation and data rules
 
 - Use decimal currency arithmetic, explicit rounding, dated balances and reproducible calculation inputs. Distinguish confirmed records from estimates and scenario assumptions.
 
-- Track assets and liabilities as balances and cash flow as dated events. Treat internal transfers and released principal separately from earned income. Investment contributions reduce spendable cash and can increase investment assets.
+- Track assets and liabilities as balances and cash flow as dated events. Treat internal transfers and released principal separately from earned income. Investment contributions reduce spendable cash and can increase investment assets. Treat contributions between accounts within the same household view as internal transfers.
 
 - Support due-date ordering, partial allocations and review of exceptional cash flows. Prevent the same funds from covering multiple commitments beyond their available amount.
 
@@ -44,7 +78,7 @@ Extend the data model to cover property, vehicles, credit cards, insurance, savi
 
 # Privacy and integrations
 
-- Require authentication and user-level access controls. Encrypt financial records and documents in transit and at rest. Define retention, account deletion, export and audit requirements before launch.
+- Require authentication and enforce access per record, membership and sharing choice. Encrypt financial records and documents in transit and at rest. Define retention, revocation, account deletion, export and audit requirements before launch.
 
 - Collect only data required for the enabled workflow. For imported statements, keep source provenance and allow the user to correct extracted values. Keep sensitive financial contents out of routine logs.
 
@@ -58,12 +92,18 @@ Track activation as users who create an income stream, record a recurring obliga
 
 # Delivery and open decisions
 
-Sequence delivery from the financial foundation to cash flow mapping and calendar, then verified automation, then the digital twin and assistant. The concept’s two-week phase estimates are planning assumptions. Its proposed stack is Next.js and TypeScript, FastAPI and Python, PostgreSQL, Celery and Redis, Supabase Auth, encrypted object storage, Docker, Pytest and Playwright. React Native is a later mobile option. Keep extraction providers replaceable and calculations independent of AI.
+Sequence the first release from the financial inventory and individual access controls to cash flow mapping, calendar and baseline forecasts, then family sharing and planning. Follow with verified automation, longer-term simulations and the assistant. The concept’s two-week phase estimates are planning assumptions. Its proposed stack is Next.js and TypeScript, FastAPI and Python, PostgreSQL, Celery and Redis, Supabase Auth, encrypted object storage, Docker, Pytest and Playwright. React Native is a later mobile option. Keep extraction providers replaceable and calculations independent of AI.
 
-- Confirm the initial customer segment and the first financial products whose schedules and balances must be modelled.
+- Confirm the initial customer segment and which products need generated schedules beyond manually recorded events. The proposed loan default is user-entered EMIs, balances and end dates.
 
-- Decide the initial forecast horizon, minimum record requirements and default rules for unallocated income and competing due dates.
+- Confirm the proposed 90-day forecast, minimum record fields and funding priority when obligations compete. Confirm whether email reminders are required at launch.
+
+- Confirm the proposed invited-adult membership model, with dependents represented through shared expenses and goals.
+
+- Confirm that family net worth uses shared records only at launch. Using private balances in household totals can expose an individual balance by subtraction. Define management and departure rules for joint records and recurring commitments.
 
 - Validate statement formats, privacy and retention policy, pricing, and the scope of compliance and security review.
 
 - Agree launch metrics and release criteria before committing to delivery dates.
+
+Implementation requires explicit approval of the first-release scope.
