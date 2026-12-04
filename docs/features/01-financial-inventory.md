@@ -10,6 +10,7 @@ Maintain a complete record of what a person earns, owns, owes and pays across pr
 
 ## Requirements
 
+- Require fields by use. Net worth needs ownership and dated valuation. Forecasting needs direction, amount and date or recurrence. Allow incomplete records and mark affected results. Record a SIP holding and its contribution schedule as linked records, with only the holding counted as an asset.
 - Support manually entered bank and salary accounts, current and savings accounts, wallets and cash. Capture owner, institution where applicable, balance and balance date.
 - Support salary, rent, freelance and business earnings, pensions, dividends and deposit interest. Capture amount, availability date, recurrence and passive income classification.
 - Support stocks, mutual funds and SIPs, FDs, RDs, PPF, EPF, NPS, gold, crypto and chit funds. Capture dated value, contributions, payout and maturity where applicable.
@@ -19,6 +20,7 @@ Maintain a complete record of what a person earns, owns, owes and pays across pr
 
 ## Acceptance criteria
 
+- An existing mutual fund holding of ₹40,000 with a ₹5,000 upcoming SIP contributes ₹40,000 to current net worth and one ₹5,000 future outflow.
 - Given a property and its ₹13,65,000 mortgage, both appear in the register and feed their respective asset and liability totals.
 - Given a custom subscription with a monthly charge and a known renewal date, its next charge appears in the calendar. Given an asset with unknown value, its value is shown as missing and the affected total is marked incomplete.
 

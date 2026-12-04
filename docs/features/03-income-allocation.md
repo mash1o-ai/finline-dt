@@ -10,6 +10,7 @@ Show which inflows cover specific bills and quantify how much money is still nee
 
 ## Requirements
 
+- An assignment reserves eligible funds without creating an inflow. Show the amount unallocated for each bill separately from any actual liquidity shortfall. Proposed priority is earliest due date, with a user override and a stable order for tied dates. Count a family pledge backed by existing designated group cash once.
 - Allow users to assign one or more income streams to an obligation and show covered and uncovered amounts for each occurrence.
 - Use available amounts and dates, allow partial allocations, and prevent commitments from drawing more than the same available funds.
 - Flag late or unknown inflows separately and expose competing allocations. Show the amount still required and which commitment is affected.
@@ -17,6 +18,7 @@ Show which inflows cover specific bills and quantify how much money is still nee
 
 ## Acceptance criteria
 
+- A ₹5,000 inflow assigned to an ₹8,000 bill leaves ₹3,000 unallocated. If a separate unrestricted ₹3,000 is available before the bill is due, the bill has no projected liquidity shortfall.
 - Given ₹5,000 FD interest available before an ₹8,000 chit fund payment, show ₹3,000 still required. If the interest arrives after the due date, show ₹8,000 still required from other funds.
 - Given ₹5,000 available and two permitted allocations of ₹4,000 each, total funded across both is at most ₹5,000 and the remaining combined gap is at least ₹3,000.
 

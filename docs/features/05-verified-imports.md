@@ -10,6 +10,7 @@ Reduce manual entry while retaining user verification and traceability.
 
 ## Requirements
 
+- Propose loan statements as the first pilot. Before confirmation, show whether each candidate will create a record or update an existing one, and identify any effects on scheduled payments.
 - Accept supported statement uploads and extract candidate amounts, dates, rates, references and product types where present.
 - Show extracted values with source evidence and an indication of missing or uncertain fields. Allow correction, rejection or confirmation before writing financial records.
 - Identify identical uploads and potential record matches. Ask the user to resolve ambiguous matches before posting.
@@ -17,6 +18,7 @@ Reduce manual entry while retaining user verification and traceability.
 
 ## Acceptance criteria
 
+- Confirming an updated statement for an existing loan changes the balance on that record. Re-uploading the same statement creates neither a second loan nor duplicate EMI occurrences.
 - A supported loan statement yields reviewable principal, rate, EMI, tenure and outstanding balance where available. The register changes only after confirmation.
 - Re-uploading the same statement produces no duplicate loan or scheduled EMI. An unreadable balance remains unconfirmed.
 

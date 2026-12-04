@@ -1,6 +1,6 @@
 # FinLife Business Requirements
 
-**Working draft v0.2 · 4 December 2026 · Pending scope approval**
+**Working draft v0.3 · 4 December 2026 · Pending scope approval**
 
 FinLife is a proposed read-only personal finance platform for people in India who manage finances across multiple providers. Each person has a private financial digital twin that connects what they earn, own, owe and need to pay. An invitation-only family group gives members a shared view of bills, contributions and goals using the information they choose to share.
 
@@ -23,6 +23,8 @@ Start with an India-first INR web experience. The proposed first release support
 The first release also includes an invitation-only family group with individual sign-ins, shared commitments and goals, contribution tracking, a shared forecast and a shared-record net worth view. Automatic imports, live balances, product-specific calculations, long-term simulations, mobile apps and regulated integrations follow in later releases.
 
 ## Financial inventory
+
+Quick start collects a dated opening cash balance, an upcoming commitment and the next inflow if known. Show a forecast from the known inputs and identify missing information that could change it. Users can complete the rest of their inventory over time.
 
 | Category | Proposed first-release coverage |
 | --- | --- |
@@ -68,6 +70,12 @@ BR-01 through BR-04 and BR-08 through BR-12 apply to the proposed first release.
 
 # Calculation and data rules
 
+- Net worth is dated assets less liabilities. Available cash is the spendable balance at a point in time after eligible cash movements. Assigned funding is the portion reserved for a bill. Assignment creates no income or additional cash.
+- Distinguish confirmed activity, expected events and missing inputs. Use opening balance dates and links between planned and actual activity to avoid replaying settled transactions. Pair transfers within the view and avoid counting a card purchase and its later settlement as two expenses.
+- Show the first projected liquidity gap and any unallocated bill amount separately. The proposed ordering for competing assignments is earliest due date, then a stable order for ties, with an explicit user override. Until same-day availability is confirmed, do not show an ambiguous inflow as guaranteed coverage.
+- Track payments per occurrence, including partial, overdue and cancelled amounts. Dismissing a reminder leaves its obligation in place. Closure stops future occurrences and preserves history.
+- Offer a next-30-days view from the same proposed 90-day forecast. Include a “Why this amount?” explanation with authorized inputs, dates and assumptions.
+
 - Use decimal currency arithmetic, explicit rounding, dated balances and reproducible calculation inputs. Distinguish confirmed records from estimates and scenario assumptions.
 
 - Track assets and liabilities as balances and cash flow as dated events. Treat internal transfers and released principal separately from earned income. Investment contributions reduce spendable cash and can increase investment assets. Treat contributions between accounts within the same household view as internal transfers.
@@ -77,6 +85,9 @@ BR-01 through BR-04 and BR-08 through BR-12 apply to the proposed first release.
 - Show projection assumptions and data freshness. Use the deterministic engine for job loss, car affordability, early repayment, interest-rate changes, debt-free dates and retirement scenarios.
 
 # Privacy and integrations
+
+- Separate family visibility, ownership, editing rights and spending designation. Family net worth uses shared records. Bill funding uses pledged contributions or explicitly designated funds and counts each amount once. Show received contributions separately from pledges.
+- Preview family visibility before sharing. Exclude related private data from family details and derived outputs. Recheck access when serving exports and after revocation. Explain the limits of revoking already downloaded copies. Agree joint record continuity and sole-admin succession before release.
 
 - Require authentication and enforce access per record, membership and sharing choice. Encrypt financial records and documents in transit and at rest. Define retention, revocation, account deletion, export and audit requirements before launch.
 
@@ -88,7 +99,16 @@ BR-01 through BR-04 and BR-08 through BR-12 apply to the proposed first release.
 
 Proposed tiers include Free at ₹0 for manual tracking and basic cash flow, Pro at ₹149 per month for extraction and simulations, Family at ₹299 per month for shared finances, and custom Enterprise pricing. At one million users and 5% paying ₹149 per month for 12 months, illustrative gross annual subscription revenue is ₹8.94 crore before expenses and taxes.
 
-Track activation as users who create an income stream, record a recurring obligation and see their first forecast. Track mapping adoption, four-week return rate, forecast accuracy against confirmed events, extraction correction rate and paid conversion. Establish baselines and targets during product validation.
+Measure time from first setup to a forecast that shows coverage or a gap from known inputs, whether users can explain the gap, and whether an invited member can contribute without sharing a private item. Track allocation adoption, four-week return rate, forecast accuracy against confirmed events, extraction correction rate and paid conversion. Establish baselines and targets during product validation.
+
+## Ideas to validate
+
+- Payday planner showing what is due before the next income date, what is covered and the amount still needed.
+- Contribution-only family setup that accepts a pledge without asking for a salary or bank account.
+- A prompt for the missing input that would improve a partial forecast, such as the date of the next EMI.
+- A 30-day lifestyle renewal review showing the total and largest charge. Validate duplicate detection after imports provide sufficient evidence.
+
+Use illustrative cases for validation, including FD interest funding a chit fund payment, late salary, joint ownership with different payer responsibilities, and revoking a shared account.
 
 # Delivery and open decisions
 
@@ -97,6 +117,8 @@ Sequence the first release from the financial inventory and individual access co
 - Confirm the initial customer segment and which products need generated schedules beyond manually recorded events. The proposed loan default is user-entered EMIs, balances and end dates.
 
 - Confirm the proposed 90-day forecast, minimum record fields and funding priority when obligations compete. Confirm whether email reminders are required at launch.
+- Approve the quick-start inputs and settle same-day cash availability, stale and missing balance handling, and the proposed month-end recurrence fallback.
+- Confirm loan statements as the first import pilot and income interruption and a new recurring expense as the initial scenario templates.
 
 - Confirm the proposed invited-adult membership model, with dependents represented through shared expenses and goals.
 

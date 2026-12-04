@@ -10,6 +10,7 @@ Give owners individual control over which financial items contribute to family v
 
 ## Requirements
 
+- Show a preview of what the family can see before sharing. Keep linked private items, identifying labels and their values out of family details and calculations. Explain before sharing that previously downloaded copies are outside FinLife’s ability to recall.
 - Keep each personal item private by default. Owners can change its visibility independently when creating or editing it, regardless of category.
 - Allow sharing and revocation per item. Joining a group or becoming an admin does not grant access to a member’s private items.
 - Enforce permission before displaying or calculating family records, totals, forecasts, reminders, exports and later assistant answers. Do not reveal private item details through derived results.
@@ -17,6 +18,7 @@ Give owners individual control over which financial items contribute to family v
 
 ## Acceptance criteria
 
+- Sharing a property linked to a private mortgage shows the property in family assets and excludes the mortgage from family disclosures and calculations. After revocation, new family views, reminders, drill-downs and exports exclude the item.
 - A member shares a ₹50,000 account and keeps a ₹20,000 deposit private. Both appear in their individual dashboard. Only the ₹50,000 account contributes to family results.
 - After revocation, the ₹50,000 account is removed from family results and remains visible to its owner. A different member, including an admin, cannot retrieve it via a new export or reminder.
 

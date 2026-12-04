@@ -10,6 +10,7 @@ Explain financial figures and projected events using the underlying calculations
 
 ## Requirements
 
+- Use the same calculation inputs and eligibility rules as the dashboard’s structured explanations. Conversational answers can expand on those explanations and link to authorized evidence.
 - Explain balances, funding gaps and milestones by identifying calculation inputs, schedules, dates and assumptions.
 - Show missing information when the requested result cannot be calculated with the available inputs.
 - Support read-only insights about shortfalls, upcoming maturities and possible duplicate subscriptions. Preserve the distinction between an observed record and an inferred insight.
@@ -17,6 +18,7 @@ Explain financial figures and projected events using the underlying calculations
 
 ## Acceptance criteria
 
+- For the same snapshot and assumptions, the assistant and dashboard report the same funding gap and dates. An explanation in a family context excludes private sources and linked private values.
 - For a projected debt-free date, show the schedules and assumptions that determine it. If a material balance is missing, identify the missing input.
 - In a family conversation about a shortfall, explain the eligible shared commitments and declared contributions without exposing personal income, even when explicitly asked for it.
 
