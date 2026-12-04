@@ -13,3 +13,9 @@ This workspace supports the business requirements for FinLife, an India-first pe
 - Use the current BRD before revising scope or adding requirements. Preserve existing requirement IDs and record open decisions where they affect scope or acceptance.
 - Write observable acceptance criteria with concrete examples. For financial calculations, specify the inputs, timing, expected results, and handling of missing data.
 - Use illustrative data in examples. Distinguish confirmed records, estimates, and scenario assumptions.
+
+## Codex Evidence Pack
+
+- Use the [Codex Evidence Pack](docs/CODEX-EVIDENCE-PACK.md) to record each stage you perform on this project, including planning, requirements, implementation, review, validation, and delivery when applicable. Update it as stages finish and record any incomplete checks or blockers before handoff.
+- Note each contributing agent’s stage and the exact model identifier shown by the runtime or recorded in the run metadata. If the model cannot be verified, record `Not exposed`. Record model changes and delegated work as separate entries. For tool-only checks, identify the tool and record `N/A (tool only)` when no model performed the stage.
+- Link the affected requirement IDs and the evidence someone can verify, such as file paths, test results, commits, or PRs. Keep credentials, personal financial data, and raw private transcripts out of the pack.
