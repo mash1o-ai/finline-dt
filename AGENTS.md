@@ -10,6 +10,9 @@ This workspace supports the business requirements for FinLife, an India-first pe
 
 ## Working on requirements
 
+- Use the [SDLC roadmap](docs/README.md) to find the active stage and keep artifacts in their stage folders. Record sign-offs and open decisions in the appropriate folder. Requirements gathering is active. Implementation requires explicit user approval.
+- Keep story status, test evidence and milestone branches in sync with the [completion tracker](docs/02-plan/completion-tracker.csv). Enable the local hook and run [feature validation](docs/05-test/README.md#automated-validation-gate) before publishing commits.
+
 - Use the current BRD before revising scope or adding requirements. Preserve existing requirement IDs and record open decisions where they affect scope or acceptance.
 - Write observable acceptance criteria with concrete examples. For financial calculations, specify the inputs, timing, expected results, and handling of missing data.
 - Use illustrative data in examples. Distinguish confirmed records, estimates, and scenario assumptions.

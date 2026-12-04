@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+git diff --cached --check
+snapshot=$(mktemp -d)
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+cd "$snapshot"
+python3 scripts/validate_features.py

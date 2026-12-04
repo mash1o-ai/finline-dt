@@ -112,6 +112,8 @@ Use illustrative cases for validation, including FD interest funding a chit fund
 
 # Delivery and open decisions
 
+The [SDLC roadmap](../README.md) sets out a proposed one-month delivery window. Requirements gathering is active. Release scope and feasibility will be assessed before committing to a delivery date.
+
 Sequence the first release from the financial inventory and individual access controls to cash flow mapping, calendar and baseline forecasts, then family sharing and planning. Follow with verified automation, longer-term simulations and the assistant. The concept’s two-week phase estimates are planning assumptions. Its proposed stack is Next.js and TypeScript, FastAPI and Python, PostgreSQL, Celery and Redis, Supabase Auth, encrypted object storage, Docker, Pytest and Playwright. React Native is a later mobile option. Keep extraction providers replaceable and calculations independent of AI.
 
 - Confirm the initial customer segment and which products need generated schedules beyond manually recorded events. The proposed loan default is user-entered EMIs, balances and end dates.
