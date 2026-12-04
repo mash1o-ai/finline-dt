@@ -13,6 +13,7 @@ Help people prepare for payments, income, renewals, and maturity events before t
 - Track scheduled, partially paid, paid, overdue and cancelled occurrences. Track closure on the recurring commitment and preserve prior occurrences. Capture actual amount and date paid. Dismissing a reminder leaves the obligation intact. Carry the unpaid balance forward as overdue until it is paid, cancelled or rescheduled.
 - Display dated one-off and recurring events with amount if known, status, and linked financial record.
 - Cover income, card and EMI due dates, SIPs, subscriptions, insurance premiums, annual fees, maturity and loan closure.
+- Show upcoming loan resets. When a verified revised schedule supersedes future instalments, reflect the new amounts and dates in reminders without duplicating obligations. Label modelled changes as estimates.
 - Support in-app reminders, and let users mark commitment occurrences paid or skipped and close an ongoing commitment.
 - Stop future scheduled occurrences after closure, preserve past status, and reflect schedule changes in reminders and forecasts.
 

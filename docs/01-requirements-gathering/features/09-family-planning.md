@@ -10,6 +10,8 @@ Help family members coordinate shared commitments and goals with their own sign-
 
 ## Requirements
 
+- Deliver initial invitations inside FinLife to a specific existing local account. Accept only from that signed-in account and enforce expiry, revocation and single use without email or SMS delivery.
+
 - Start shared planning with a bill, an assigned payer and multiple contributions. Distinguish pledged, received and withdrawn contributions. Sharing a balance for visibility does not designate it for bill funding. Count money already included in designated group cash only once.
 - Support invitations, acceptance, membership management and departure. Start with invited adults as the proposed eligibility rule.
 - Track shared bills and goals, including payer, dates, target amounts, planned contributions and progress.
@@ -25,6 +27,8 @@ Help family members coordinate shared commitments and goals with their own sign-
 ## Feature relationships
 
 **Depends on** [BR-03 Income to commitment mapping](03-income-allocation.md), [BR-04 Calendar and reminders](04-calendar-reminders.md), [BR-08 Baseline financial digital twin](08-baseline-digital-twin.md), [BR-10 Item privacy and sharing](10-item-privacy.md), [BR-11 Joint records and change history](11-joint-records.md), [BR-12 Account and data controls](12-account-data-controls.md).
+
+**Supports** [BR-02 Individual and Family Dashboards](02-dashboard.md).
 
 ## Open decisions
 

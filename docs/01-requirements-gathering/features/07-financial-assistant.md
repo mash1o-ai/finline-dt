@@ -16,7 +16,17 @@ Explain financial figures and projected events using the underlying calculations
 - Support read-only insights about shortfalls, upcoming maturities and possible duplicate subscriptions. Preserve the distinction between an observed record and an inferred insight.
 - Apply sharing rules to explanations and referenced data. Keep calculation results reproducible independently of AI.
 
+## Personal News Dashboard
+
+- Show relevant investment and liability news in the Individual Dashboard. Match using reliable public identifiers or topics such as a ticker and exchange, issuer, fund, instrument type, lender, benchmark, or regulator. Include general instrument or policy news for custom records when a reliable topic match exists. Let users choose Investments or Liabilities and see why each article was matched.
+- Evaluate permitted feeds from Yahoo Finance or Yahoo News, Google News, and mainstream publishers. Confirm access, licensing, attribution, and allowed caching or display before selecting providers. Show headline, original publisher, publication date, source link, and the matched topic. Combine duplicate coverage and show an empty or unavailable state when appropriate.
+- Keep feed personalization private to the individual. Match against the person's holdings and liabilities within FinLife. Fetch public topics or identifiers without sending balances, account numbers, ownership details, or uploaded statements to news providers.
+- Treat articles as informational context. Surface interest-rate and regulatory news with links to official announcements where available. Leave holdings, loan schedules, and forecasts unchanged unless a separate verified rule or lender update is applied under the [calculation requirements](../calculation-rules.md#loan-rate-resets).
+
 ## Acceptance criteria
+
+- A user holding a specific exchange-listed security sees a correctly matched headline with its publisher, date, and original link. An unrelated security with the same symbol on another exchange does not generate a match.
+- A user with a floating-rate loan can see related benchmark coverage without exposing the loan balance to the news provider or family members. The headline alone changes neither the applicable rate nor the next EMI.
 
 - For the same snapshot and assumptions, the assistant and dashboard report the same funding gap and dates. An explanation in a family context excludes private sources and linked private values.
 - For a projected debt-free date, show the schedules and assumptions that determine it. If a material balance is missing, identify the missing input.
@@ -27,5 +37,7 @@ Explain financial figures and projected events using the underlying calculations
 **Depends on** [BR-02 Net worth and monthly cash flow](02-dashboard.md), [BR-04 Calendar and reminders](04-calendar-reminders.md), [BR-06 Scenario simulator](06-scenario-simulator.md), [BR-08 Baseline financial digital twin](08-baseline-digital-twin.md), [BR-10 Item privacy and sharing](10-item-privacy.md).
 
 ## Open decisions
+
+Confirm eligible news providers, publisher terms, launch categories, and refresh cadence. Phase 2 is proposed for news integration while Phase 1 covers the individual portfolio and loan views.
 
 Confirm initial question types and which insights should generate alerts.

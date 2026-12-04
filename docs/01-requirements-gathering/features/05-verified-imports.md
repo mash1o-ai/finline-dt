@@ -10,6 +10,8 @@ Reduce manual entry while retaining user verification and traceability.
 
 ## Requirements
 
+- Use the [Documents page](documents-page.md) to upload and manage instrument-linked documents. Confirm the target instrument before applying extracted fields.
+
 - Propose loan statements as the first pilot. Before confirmation, show whether each candidate will create a record or update an existing one, and identify any effects on scheduled payments.
 - Accept supported statement uploads and extract candidate amounts, dates, rates, references and product types where present.
 - Show extracted values with source evidence and an indication of missing or uncertain fields. Allow correction, rejection or confirmation before writing financial records.

@@ -1,6 +1,6 @@
 # FinLife Business Requirements
 
-**Working draft v0.3 · 4 December 2026 · Pending scope approval**
+**Working draft v0.4 · 4 December 2026 · Pending scope approval**
 
 FinLife is a proposed read-only personal finance platform for people in India who manage finances across multiple providers. Each person has a private financial digital twin that connects what they earn, own, owe and need to pay. An invitation-only family group gives members a shared view of bills, contributions and goals using the information they choose to share.
 
@@ -18,9 +18,11 @@ FinLife is a proposed read-only personal finance platform for people in India wh
 
 # Proposed first release
 
+The initial local POC must run with zero service fees on an existing computer. Use free local tooling, app-managed accounts, local persistence and synthetic data. Setup can download free dependencies. Once installed, the complete local workflow and automated checks must run with outbound network access disabled, without cloud accounts, paid licenses, API keys or subscriptions. Later integrations are optional and must not block the local run.
+
 Start with an India-first INR web experience. The proposed first release supports manual entry across the entire financial inventory below. Each person can see net worth, monthly cash flow, upcoming events, in-app reminders, and a proposed 90-day baseline forecast. Users can mark commitments paid, skipped or closed and assign specific income streams to them. FinLife is read-only with respect to financial institutions. Users can edit records in FinLife. Payment execution, custody and automated investment recommendations are outside the proposed scope.
 
-The first release also includes an invitation-only family group with individual sign-ins, shared commitments and goals, contribution tracking, a shared forecast and a shared-record net worth view. Automatic imports, live balances, product-specific calculations, long-term simulations, mobile apps and regulated integrations follow in later releases.
+The first release includes two dashboards. The Individual Dashboard shows the person's net worth, cash flow, upcoming commitments and forecast, including their private items. The Family Dashboard is available to accepted members of an invitation-only family group. It shows shared net worth, bills, goals, payer assignments, contributions and the household forecast using eligible shared information. Automatic imports, live balances, product-specific calculations, long-term simulations, mobile apps and regulated integrations follow in later releases.
 
 ## Financial inventory
 
@@ -29,7 +31,7 @@ Quick start collects a dated opening cash balance, an upcoming commitment and th
 | Category | Proposed first-release coverage |
 | --- | --- |
 | Financial accounts | Savings, current and salary accounts, wallets and cash. Record owner, institution where applicable, balance and balance date. |
-| Income | Salary, freelance and business income, pension, rent, dividends and deposit interest. Record amount, expected date, frequency and whether the income is passive. |
+| Income and other receipts | Support recurring, irregular and one-off receipts, including fixed and variable earnings, benefits, support payments, refunds, reimbursements, and investment payouts. Capture expected and received dates and spendable amounts. Classify earnings and passive income separately from refunds, principal, transfers and financing. See [income streams and other receipts](features/01-financial-inventory.md#income-streams-and-other-receipts). |
 | Investments and savings | Stocks, mutual funds and SIPs, FDs, RDs, gold, crypto, PPF, EPF, NPS and chit funds. Record value, contributions, payouts and maturity where applicable. |
 | Liabilities | Credit cards and home, car, personal, gold and insurance policy loans. Record outstanding balance, payment due date, EMI or card minimum, expected closure and annual fees where applicable. |
 | Other assets | Property, vehicles and other manually valued assets. Record ownership, value and valuation date. Link associated loans where applicable. |
@@ -38,6 +40,8 @@ Quick start collects a dated opening cash balance, an upcoming commitment and th
 | Goals | Personal and shared retirement, home, travel, education and emergency fund goals. Record target amount, target date, planned contributions and progress. |
 
 Allow a custom entry when a provider or financial product is missing from the available choices. Capture owner, source, status and applicable amounts and dates. Show when balances are stale or unavailable so users can tell which inputs are included in totals and forecasts.
+
+Track [chit fund participation](features/01-financial-inventory.md#chit-funds) in the proposed first release, including contributions, a separately dated payout, and any instalments still due after the payout.
 
 ## Family planning and individual privacy
 
@@ -54,21 +58,36 @@ See the [feature requirements and dependency index](features/README.md) for deta
 | ID | Requirement | Acceptance example |
 | --- | --- | --- |
 | BR-01 | Maintain a unified register of assets, liabilities, income and commitments with dates, status and source. | Editing a loan balance updates liabilities and net worth. A closed loan stops generating future EMIs. |
-| BR-02 | Show net worth, monthly inflow and outflow, surplus and passive income with drill-down. | ₹38,50,000 in assets and ₹13,65,000 in liabilities produce ₹24,85,000 net worth. ₹95,000 inflow less ₹62,400 outflow produces ₹32,600 surplus. Passive income is identified within total inflow. |
+| BR-02 | Provide separate Individual and Family Dashboards with authorized drill-down, including dedicated Investments and Liabilities views in the Individual Dashboard. | For the individual, ₹38,50,000 in assets and ₹13,65,000 in liabilities produce ₹24,85,000 net worth, and ₹95,000 income less ₹62,400 outflow produces ₹32,600 surplus. For the family, a ₹45,000 bill with ₹20,000 received and ₹15,000 pledged shows a ₹25,000 gap on received funds and a ₹10,000 projected gap. |
 | BR-03 | Allocate income streams to commitments and surface shortfalls by due date. | When ₹5,000 of FD interest is available before an ₹8,000 chit fund payment, the system shows ₹3,000 still required. Income arriving after the due date does not cover it. |
 | BR-04 | Forecast dated commitments, reminders and maturity events. | The calendar shows upcoming EMIs and SIPs, then removes future scheduled EMIs after closure. FD maturity identifies principal released separately from interest earned. |
-| BR-05 | Extract, classify and deduplicate supported uploaded statements with user review before posting. | A loan statement produces reviewable principal, rate, EMI, tenure and outstanding balance with source references. Re-uploading the same statement does not create a second loan. |
+| BR-05 | Provide a private [Documents page](features/documents-page.md). Require each saved document to link to exactly one instrument. Extract, classify and deduplicate supported statements with user review before posting. | A loan statement appears against the selected loan and produces reviewable fields with source references. An upload without an instrument cannot be saved. A repeat upload does not create a second loan. |
 | BR-06 | Run independent financial scenarios against a dated baseline with visible assumptions. | A six-month salary interruption shows the first projected cash shortfall and leaves the baseline records intact. Identical inputs and calculation versions produce identical results. |
-| BR-07 | Explain financial projections using verified records and calculation outputs. | An assistant can explain a debt-free date by citing the relevant schedules and assumptions. Missing inputs are surfaced in the answer. |
+| BR-07 | Explain financial projections using verified records and provide a private News Dashboard matched to the individual's recorded investments and liabilities. | An assistant cites the schedules behind a debt-free date. A relevant benchmark news article links to its publisher and leaves loan forecasts unchanged until an applicable rule or lender schedule is verified. |
 | BR-08 | Build a 90-day baseline digital twin from dated financial records. | A deposit contributes to net worth before maturity. On maturity, its ₹1,00,000 principal becomes available cash and ₹5,000 in interest counts as income. An unknown deposit value is shown as missing and the affected total is marked incomplete. |
 | BR-09 | Allow invited members to plan shared commitments and goals using explicit contributions. | A ₹45,000 bill due on the 5th has ₹20,000 and ₹15,000 in contributions due before then. The group sees a ₹10,000 gap without seeing either member’s income source. |
 | BR-10 | Let owners control visibility per personal item and enforce it across individual and family outputs. | A member shares a ₹50,000 savings account and keeps a ₹20,000 deposit private. Both appear in their personal view. The family dashboard, totals and export include only the savings account. After the member stops sharing the account, the family total falls by ₹50,000 and the account stays in the member’s personal view. |
 | BR-11 | Count shared accounts, assets and debts once in group totals and maintain edit accountability. | A jointly owned ₹10,00,000 asset linked by two members contributes ₹10,00,000 to shared net worth. An authorized value change identifies the editor and timestamp in history. |
-| BR-12 | Support personal sign-in, export and account and data deletion. | A member can export their own records and group records they can access. The export excludes other members’ private details. An account deletion request follows the published retention policy and ends that account’s access. |
+| BR-12 | Support local sign-in, account-bound family invitations, record-level authorization, export and account deletion without external services in the initial release. | With network access disabled after setup and no API keys, two local users can sign in, accept an invite and share an item. A family admin cannot access another member’s private items. Account deletion follows the retention policy and ends access. |
 
 BR-01 through BR-04 and BR-08 through BR-12 apply to the proposed first release. BR-05 through BR-07 cover later import, simulation and assistant capabilities.
 
+## Implementation candidates by milestone
+
+| Milestone | Proposed scope |
+| --- | --- |
+| M1 · Foundation and family planning | Zero-fee offline POC with local sign-in and in-app family invitations. Manual tracking for accounts, income and other receipts, investments including chit funds, and liabilities. Individual and Family Dashboards with historical, current and forecast charts, plus individual Investments and Liabilities views. Cash flow allocation, calendar and reminders, item-level privacy, and an effective-dated calculation catalog for verified rules and lender schedule changes. |
+| M2 · Imports, simulations and assistant | Private Documents page with one instrument link per saved document, verified extraction, scenario simulation, and a personal News Dashboard with optional feeds. Use local fixtures for any workflow that needs a provider during development or offline demonstrations. |
+
+Coverage, target dates and acceptance evidence are tracked in the [completion tracker](../02-plan/completion-tracker.csv). Requirements gathering remains active. First-release commitments depend on scope approval, feasibility, and the applicable rule and data sources being available.
+
 # Calculation and data rules
+
+- Track loan rate and repayment changes from applicable policies, benchmarks, and lender notices. Resolve eligibility and the actual reset date through the versioned rule catalog and loan terms. Update future interest, instalments, maturity and forecast only as the applicable terms support. Preserve posted payments and prior projections. Label modelled schedules as estimates and use verified lender schedules for confirmed payments.
+
+- Use an [effective-dated rule catalog](calculation-rules.md) for calculations that change by year, notification term or account opening date. Record jurisdiction, product, version, formula identifier, source, effective dates and review details. Expose which rule was used and flag dates without a verified rule. Government-specific calculations require confirmation of the official rates, eligibility and transition rules before use.
+
+- Include charts on both dashboards for recorded history, the current financial position, and forecast cash flow. Date the current figures, distinguish projections from recorded values, and show when history is missing. Family charts use only eligible shared data, including when viewing historical periods after sharing has been revoked.
 
 - Net worth is dated assets less liabilities. Available cash is the spendable balance at a point in time after eligible cash movements. Assigned funding is the portion reserved for a bill. Assignment creates no income or additional cash.
 - Distinguish confirmed activity, expected events and missing inputs. Use opening balance dates and links between planned and actual activity to avoid replaying settled transactions. Pair transfers within the view and avoid counting a card purchase and its later settlement as two expenses.
@@ -114,7 +133,7 @@ Use illustrative cases for validation, including FD interest funding a chit fund
 
 The [SDLC roadmap](../README.md) sets out a proposed one-month delivery window. Requirements gathering is active. Release scope and feasibility will be assessed before committing to a delivery date.
 
-Sequence the first release from the financial inventory and individual access controls to cash flow mapping, calendar and baseline forecasts, then family sharing and planning. Follow with verified automation, longer-term simulations and the assistant. The concept’s two-week phase estimates are planning assumptions. Its proposed stack is Next.js and TypeScript, FastAPI and Python, PostgreSQL, Celery and Redis, Supabase Auth, encrypted object storage, Docker, Pytest and Playwright. React Native is a later mobile option. Keep extraction providers replaceable and calculations independent of AI.
+Sequence the first release from the financial inventory and individual access controls to cash flow mapping, calendar and baseline forecasts, then family sharing and planning. Follow with verified automation, longer-term simulations and the assistant. The concept’s two-week phase estimates are planning assumptions. Evaluate free local web, backend and storage tooling during design. Keep optional hosted services out of the initial runtime and keep calculations independent of AI. Use local fixtures to exercise later provider integrations without paid credentials or live calls.
 
 - Confirm the initial customer segment and which products need generated schedules beyond manually recorded events. The proposed loan default is user-entered EMIs, balances and end dates.
 

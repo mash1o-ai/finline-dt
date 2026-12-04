@@ -18,6 +18,9 @@ Show which inflows cover specific bills and quantify how much money is still nee
 
 ## Acceptance criteria
 
+- An estimated ₹15,000 bonus available on the 6th does not cover a ₹10,000 commitment due on the 5th. If the bonus date is unknown, identify it as a possible source without counting it as confirmed coverage.
+- A member declares a ₹5,000 family contribution backed by private gig income. The family forecast shows the declaration once and excludes the member's gig income details.
+
 - A ₹5,000 inflow assigned to an ₹8,000 bill leaves ₹3,000 unallocated. If a separate unrestricted ₹3,000 is available before the bill is due, the bill has no projected liquidity shortfall.
 - Given ₹5,000 FD interest available before an ₹8,000 chit fund payment, show ₹3,000 still required. If the interest arrives after the due date, show ₹8,000 still required from other funds.
 - Given ₹5,000 available and two permitted allocations of ₹4,000 each, total funded across both is at most ₹5,000 and the remaining combined gap is at least ₹3,000.

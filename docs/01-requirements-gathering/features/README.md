@@ -5,7 +5,7 @@ These documents expand the twelve requirements in the [FinLife BRD](../BRD.md). 
 | Feature | Proposed phase | Direct dependencies |
 | --- | --- | --- |
 | [BR-01 Financial inventory](01-financial-inventory.md) | First release | [BR-12](12-account-data-controls.md), [BR-10](10-item-privacy.md) |
-| [BR-02 Net worth and monthly cash flow](02-dashboard.md) | First release | [BR-01](01-financial-inventory.md), [BR-10](10-item-privacy.md), [BR-11](11-joint-records.md) |
+| [BR-02 Individual and Family Dashboards](02-dashboard.md) | First release | [BR-01](01-financial-inventory.md), [BR-08](08-baseline-digital-twin.md), [BR-09](09-family-planning.md), [BR-10](10-item-privacy.md), [BR-11](11-joint-records.md) |
 | [BR-03 Income to commitment mapping](03-income-allocation.md) | First release | [BR-01](01-financial-inventory.md), [BR-04](04-calendar-reminders.md), [BR-10](10-item-privacy.md) |
 | [BR-04 Calendar and reminders](04-calendar-reminders.md) | First release | [BR-01](01-financial-inventory.md), [BR-10](10-item-privacy.md) |
 | [BR-05 Verified document imports](05-verified-imports.md) | Later release | [BR-01](01-financial-inventory.md), [BR-10](10-item-privacy.md), [BR-12](12-account-data-controls.md) |
