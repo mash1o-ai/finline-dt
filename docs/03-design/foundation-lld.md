@@ -74,6 +74,8 @@ Use separate request and response schemas. For example, a forecast response can 
 
 ## Persistence model and invariants
 
+See the [database design](database-design.md) for the entity relationships, migration rules and hosted cutover checks.
+
 | Entities | Fields and constraints |
 | --- | --- |
 | `users`, `sessions` | Normalized unique username, salted password hash, account status. Store session token hashes, expiry and revocation. |
