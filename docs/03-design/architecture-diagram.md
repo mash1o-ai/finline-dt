@@ -8,15 +8,17 @@
 flowchart TB
     Person["Individual user or family member"]
     subgraph Device["Local computer · offline after setup"]
-        UI["Browser · React and TypeScript<br/>Individual and Family Dashboards"]
+        UI["Browser · React and TypeScript<br/>Dashboards and Diagnostics"]
         subgraph Backend["FastAPI · one backend process"]
             API["Same-origin API · /api/v1"]
             Access["Local sessions · membership · item permissions"]
             Records["Financial inventory · payments · family contributions"]
             Forecast["Python calculation engine<br/>Forecasts · effective-dated rules"]
             Report["Dashboard figures · charts · exports"]
+            Activity["Authorized user activity"]
         end
         DB[("SQLite<br/>Records · permissions · rule versions · audit history")]
+        Logs["Local operator logs"]
     end
 
     Person --> UI
@@ -24,6 +26,9 @@ flowchart TB
     API --> Access
     Access -->|Authorized requests only| Records
     Access -->|Authorized queries only| Report
+    Access -->|Own activity only| Activity
+    Activity --> DB
+    API -->|Sanitized request events| Logs
     Access -->|Read membership and sharing| DB
     Records -->|Read and write eligible records| DB
     Report -->|Request eligible inputs| Records

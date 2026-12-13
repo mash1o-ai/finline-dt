@@ -8,6 +8,10 @@
 
 See the [architecture diagrams](architecture-diagram.md) for the local runtime boundary and the optional Milestone 2 data flows.
 
+See the [Foundation low-level design](foundation-lld.md) for the proposed Milestone 1 implementation contracts.
+
+The Foundation frontend uses a responsive React shell with distinct Individual and Family contexts, shared components, and a typed API client. The [logging and diagnostics design](foundation-lld.md#logging-and-diagnostics) defines user-visible activity, operator logs and auditable permission changes.
+
 Use a React and TypeScript frontend built with Vite and a FastAPI backend. Organize the backend into domain modules inside one initially deployed process. Serve the built UI and versioned API from one origin for the local run, with a development proxy for Vite. Store data locally in SQLite through SQLAlchemy and manage schema changes with Alembic. Bind the local POC to loopback by default. After setup, core workflows and test fixtures run offline with no service fees.
 
 ```mermaid
@@ -48,6 +52,8 @@ Use explicit application operations for saving an instrument, recording a paymen
 - Build the family forecast only from eligible shared records, explicit contributions and funds designated for group spending. Authorize inputs before calculating any totals. Dashboards, drill-downs and exports should reflect the same snapshot and access rules.
 
 ## Security and local operation
+
+See the [security design](security-design.md) for the offline and public deployment boundaries, onboarding and recovery, access isolation, storage controls and launch checks.
 
 - Store salted password hashes using a maintained password-hashing library. Use expiring, revocable server-side sessions with HTTP-only cookies, request forgery protection for state changes and throttled login. Require HTTPS and secure cookies in hosted deployments. Use synthetic records for the offline POC and agree the at-rest protection and recovery mechanism before using real financial data.
 - Enforce ownership and current membership in the backend on reads and writes, including aggregates, chart series, exports and file access. Cache outputs only within their authorized scope and invalidate them after sharing changes. Reject stale edits to jointly managed items and preserve audit history.

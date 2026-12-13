@@ -1,15 +1,5 @@
 # Codex Evidence Pack
 
-On 13 December 2026, Codex added the [architecture diagrams](03-design/architecture-diagram.md) for the offline POC and future integrations. Exact model identifier: `Not exposed`. Verified diagram references and ran requirements validation.
-
-On 13 December 2026, Codex drafted the [high-level design](03-design/HLD.md) for planning review against BRD v0.6. It covers frontend and API boundaries, financial and authorization rules, and deployment upgrade paths. Exact model identifier: `Not exposed`. Repository requirements validation passed.
-
-On 13 December 2026, the user approved freezing BRD v0.6 and opening [02 Plan](02-plan/README.md). Codex updated the stage records and ran validation for 15 features and 63 planned cases. Exact model identifier: `Not exposed`.
-
-On 13 December, Codex reviewed the [requirements and approval decisions](01-requirements-gathering/requirements-review.md) and revalidated the tracker, feature dependencies and documentation links. Exact model identifier: `Not exposed`. Application tests remain planned.
-
-See the [13 December progress snapshot](02-plan/README.md#progress-as-of-13-december-2026) for the published baseline and requirements status. Codex restored later requirements from the project conversation after the workspace was re-created. Exact model identifier: `Not exposed`. Local validation passed for 15 features and 63 planned cases.
-
 This log records how Codex contributed to FinLife and what evidence supports each stage. Add an entry for each stage that took place. Use separate entries when the model or contributing agent changes. Link evidence that a reviewer can access from the repository.
 
 ## Stage log
@@ -34,6 +24,19 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-04 | Requirements gathering | Codex | Not exposed | BR-05 Documents page | Added [document linking and access requirements](01-requirements-gathering/features/documents-page.md) and tracker cases. Ran requirements validation. |
 | 2026-12-04 | Requirements gathering | Codex | Not exposed | BR-09 and BR-12 local authentication and zero-fee POC | Added [local account, authorization and offline run requirements](01-requirements-gathering/features/12-account-data-controls.md) and tracker cases. Ran requirements validation for all 52 cases. |
 | 2026-12-04 | Requirements consolidation | Codex | Not exposed | BRD v0.4 and implementation candidates by milestone | [BRD milestone scope](01-requirements-gathering/BRD.md#implementation-candidates-by-milestone) links the latest feature requirements and tracker. Validated 12 feature IDs, 52 planned cases, and internal documentation links. |
+| 2026-12-04 | Delivery | Codex | Not exposed | Evidence-pack setup and stage roadmap | Commits `52c5394` and `ce99f8c` published tracking instructions and the two-milestone plan. [Feature validation passed](https://github.com/mash1o-ai/finline-dt/actions/runs/47382976273). GitHub denied the required branch ruleset. |
+| 2026-12-04 | Delivery | Codex | Not exposed | BRD v0.4 and 52 planned cases | Commit `e70f460` published the consolidated requirements. [Feature validation passed](https://github.com/mash1o-ai/finline-dt/actions/runs/47388511337). |
+| 2026-12-13 | Requirements recovery | Codex | Not exposed | BR-05, BR-07 and BR-13 through BR-15 | Restored document extraction and advisor chat, RAG, model settings and market pricing from the project conversation. Updated the [completion tracker](02-plan/completion-tracker.csv) to 63 planned cases. |
+| 2026-12-13 | Delivery | Codex | Not exposed | BRD v0.5 and completion tracker | Commit `d962120` published the restored requirements and progress snapshot. [Feature validation passed](https://github.com/mash1o-ai/finline-dt/actions/runs/49113700027). |
+| 2026-12-13 | Requirements review | Codex | Not exposed | BRD v0.6 | Checked links, feature dependencies and milestone order. Recorded [acceptance flows and open decisions](01-requirements-gathering/requirements-review.md). |
+| 2026-12-13 | Planning handoff | Codex | Not exposed | Frozen baseline and active planning stage | The user approved freezing BRD v0.6 and advancing to [02 Plan](02-plan/README.md). Validation covered 15 features and 63 planned cases. |
+| 2026-12-13 | Design | Codex | Not exposed | HLD and architecture diagrams | Documented the [HLD](03-design/HLD.md) and [architecture diagrams](03-design/architecture-diagram.md) for the local POC and optional integration boundaries. Checked references and requirements coverage. |
+| 2026-12-13 | Delivery | Codex | Not exposed | Frozen baseline, planning handoff and architecture | Commit `3d2fd09` published the baseline and design artifacts. [Feature validation passed](https://github.com/mash1o-ai/finline-dt/actions/runs/49114872762). |
+| 2026-12-13 | Design | Codex | Not exposed | Foundation LLD | Documented [frontend routes, API contracts, data models, permissions and tests](03-design/foundation-lld.md). Local design links and feature validation passed. Changes are local. |
+| 2026-12-13 | Design | Codex | Not exposed | Frontend strategy and diagnostics | Updated the [logging and diagnostics design](03-design/foundation-lld.md#logging-and-diagnostics), HLD and architecture diagram. Local design links and feature validation passed. Changes are local. |
+| 2026-12-13 | Evidence review | Codex | Not exposed | Repository history and pending design changes | Reconciled published commits and current design changes with this log. Checked artifact links and reran the requirements validator. Application tests remain planned. |
+| 2026-12-13 | Design | Codex | Not exposed | Security and public access | Documented the [security design](03-design/security-design.md) for local and hosted access, authorization and data storage. Checked design links and requirements validation. Public security tests remain planned. |
+| 2026-12-13 | Planning and design checkpoint | Codex | Not exposed | Foundation design and stage commit practice | The commit containing this entry groups the LLD, diagnostics and security design with the updated [agent instructions](../AGENTS.md). Staged requirements and whitespace checks passed. Planning remains active. Product and public security tests are pending. |
 
 ## Entry guide
 
@@ -42,3 +45,4 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 - **Scope** identifies the requirement IDs, feature area, or deliverable. Record any user decision or scope approval relevant to the stage.
 - **Evidence and result** identifies what changed or what check ran, its result, and a file, commit, PR, or report where available. Mark checks that did not run and state the blocker.
 - Record substantive decisions and observable results. Use synthetic examples and exclude credentials, personal financial records, and raw private transcripts.
+- Stage evidence with the change it describes. Commit the stage handoff before advancing. When the evidence and artifact are in the same commit, use the commit containing that entry as the reference. Add remote run or PR links when available.
