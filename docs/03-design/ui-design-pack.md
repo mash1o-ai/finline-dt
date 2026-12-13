@@ -57,6 +57,8 @@ Use the proposed React shell, local CSS and locally bundled Chart.js in the [Fou
 | Accessibility | Target WCAG 2.2 AA. Check keyboard and screen reader flows, visible focus, 200% text zoom, reflow at 320 CSS px, reduced motion and grayscale printing. Put errors beside fields and preserve safe drafts after recoverable failures. Reserve space for longer translated labels. |
 | Feedback | Use “No history yet”, “Balance last updated 9 days ago”, or “Add a date to include this income”. When access changes, clear the view and offer to refresh. Do not reveal which private item was removed. Never display a made-up all-clear, performance score or investment recommendation. |
 
+See the [product experience review](product-experience-review.md) for the mobile walkthrough and proposed acceptance cases.
+
 ## Walkthrough before approval
 
 Use synthetic records in a moderated review. Include first-time budgeters, an irregular earner, a family contributor and someone who uses assistive technology. These are proposed research targets. No usability session has run.

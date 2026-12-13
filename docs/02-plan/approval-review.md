@@ -53,6 +53,8 @@ The seven-day prompt is a usability hypothesis for cash only. Valuation freshnes
 6. **Align simulations with advisor promises.** [BR-06](../01-requirements-gathering/features/06-scenario-simulator.md) prioritizes job loss and added expenses. TC-07-05 already expects prepayment comparison. Schedule that comparison after a verified fee and prepayment calculation exist. Show missing evidence in the meantime. A six-month interruption needs a horizon beyond the 90-day baseline view. Compare both paths for the same dates and flag any uncovered period.
 7. **Keep M2 sources independent.** Review linked statements before posting (BR-05), verify document permissions and page citations (BR-13), then enable a configured model with separate consent (BR-14/07). For BR-15, confirm an exchange, currency and listing even for a custom REIT. An unavailable quote or a declined model leaves the manual forecast usable. Verify feed rights and freshness before enabling live calls.
 
+The [Product Design follow-up](../03-design/product-experience-review.md) adds acceptance examples for A2, A3, A4 and A6. These refinements are pending approval.
+
 ## Approval record
 
 The recommended first decisions are A1–A4. A5 and A6 can be reviewed with engineering and operations. No named owner, acceptance result, implementation permission or delivery commitment is inferred. Record each decision here when received, then update affected plans, design references and acceptance cases together.
