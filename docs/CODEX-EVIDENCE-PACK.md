@@ -51,6 +51,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-13 | Milestone planning | Codex | gpt-6.3-astra | M0-01–06 and BR-01–16 | Updated the [M0 → M1 → M2 plan](02-plan/README.md#linear-project-plan) and prepared the [Linear CSV](02-plan/linear-issues.csv). Checked 72 unique items, milestone order, branch mapping, six M0 acceptance checks and 66 story/test pairs against the tracker. Local feature validation passed. Linear project tools were unavailable, so workspace updates and live import verification remain pending. Local commit only. |
 
+| 2026-12-13 | Milestone design | Codex | gpt-6.2-sol | M0–M2 | Aligned the [HLD](03-design/HLD.md) and [LLD](03-design/foundation-lld.md) with the delivery plan. Specified M0 runtime and account controls, M1 product contracts and proposed M2 integration and support contracts. Feature validation and whitespace checks passed. Application verification is pending implementation. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

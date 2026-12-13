@@ -2,11 +2,22 @@
 
 **Status:** Proposed for review · 13 December 2026
 
-**Scope:** Milestone 1, BR-01 through BR-04 and BR-08 through BR-12.
+**Scope:** M0 runtime and controls, M1 product contracts, and proposed M2 extension contracts. See the [delivery plan](../02-plan/README.md).
 
 **References:** [Frozen BRD v0.6](../01-requirements-gathering/BRD.md) · [HLD](HLD.md) · [Architecture diagrams](architecture-diagram.md) · [Completion tracker](../02-plan/completion-tracker.csv)
 
-This design covers the offline Foundation, from signing in and creating financial records to forecasting cash flow, sharing selected items with family, and revoking access. Documents, advisor, models, news, quotes, and what-if simulations are Milestone 2 features. This document proposes implementation contracts while leaving release priorities and approval with the planning stage.
+M0 delivers the offline foundation using synthetic accounts and a protected placeholder. M1 adds personal and family finance under BR-01–04 and BR-08–12. M2 extends those contracts under BR-05–07 and BR-13–16.
+
+## Milestone boundaries
+
+| Area | M0 | M1 |
+| --- | --- | --- |
+| Frontend | Local navigation, sign-in, protected placeholder and diagnostics. | Replace the placeholder with the individual dashboard. Add inventory, calendar, family and account data screens below. |
+| API | `GET /api/v1/health`, session endpoints, `GET /api/v1/me`, sanitized own activity, and a protected synthetic ownership check. | Add the financial, family, export and deletion contracts below. |
+| Storage | Users, sessions, sanitized activity and a synthetic ownership record. Verify migration and restore with fixture accounts. | Add the domain tables below through Alembic. Preserve account identity and ownership when upgrading. |
+| Testing | Build and lint, migration and restore, sign-in and sign-out, account isolation and offline browser smoke. | Keep M0 checks and add calculations, settlement idempotency, sharing revocation, export isolation and accessible charts. |
+
+The following contract tables describe M1 unless the operation is assigned to M0 above. In M0 a successful sign-in opens the protected placeholder.
 
 ## Runtime and source layout
 
@@ -124,6 +135,18 @@ Exclude credentials, session tokens, account identifiers, balances, documents, r
 Use pytest for deterministic, persistence and API tests, and Playwright for offline, individual and family flows. Keep test IDs and callable selectors in the existing completion tracker. Include a narrow-screen and keyboard walkthrough and run the project validation gate. Production readiness and dates remain planning decisions.
 
 For diagnostics, exercise a failed export and a successful sharing change. Verify that the UI request reference matches the operator log, another user cannot read the activity, and synthetic secrets and balances are absent from both logs and copied summaries. Verify that the same route works offline and that a family admin cannot access another member's diagnostics.
+
+## M2 extension contracts
+
+| Capability | Contract and persistence | Required check |
+| --- | --- | --- |
+| Documents and verified imports · BR-05 | Save each private document against one instrument. Store extraction candidates with evidence and review state. Apply confirmed fields and reconciliation in one transaction. | Retry upload and confirmation without duplicate records. Sharing an instrument leaves the linked document private. |
+| Scenarios · BR-06 | Run proposed changes against a dated authorized baseline. Keep scenario inputs and results separate from recorded balances and commitments. | Same inputs reproduce the same comparison. Exiting a scenario leaves the baseline intact. |
+| Retrieval, models and advisor · BR-07/13/14 | Scope retrieval to authorized documents and report data. Recheck citation permissions and use explicit consent for hosted models. Use deterministic results for figures. | Declined consent sends no financial inputs. Revoked passages and citations disappear from new answers. |
+| Pricing and news · BR-07/15 | Store dated quotes separately from holdings. Match exchange and currency. Fetch with public identifiers and keep manual valuation usable offline. | Show stale or unavailable prices. Headlines leave calculations and lender schedules intact. |
+| Support · BR-16 | Keep ticket, requester-visible messages, operator notes and assignment history separate. Scope the queue to authorized operators. Store only a consented sanitized diagnostic reference. | Verify requester, assigned operator, unrelated operator and family admin visibility. Verify retries on ticket creation and audit resolution. |
+
+Start M2 after M1 acceptance and integration. Carry forward all M0 and M1 regression checks. Keep external integrations disabled during offline verification and use synthetic documents, model responses and quotes.
 
 ## Decisions to resolve in design review
 

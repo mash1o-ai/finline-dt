@@ -8,7 +8,7 @@
 
 See the [architecture diagrams](architecture-diagram.md) for the local runtime boundary and the optional Milestone 2 data flows.
 
-See the [Foundation low-level design](foundation-lld.md) for the proposed Milestone 1 implementation contracts.
+See the [Foundation low-level design](foundation-lld.md) for M0 and M1 contracts and proposed M2 extensions.
 
 The Foundation frontend uses a responsive React shell with distinct Individual and Family contexts, shared components, and a typed API client. The [logging and diagnostics design](foundation-lld.md#logging-and-diagnostics) defines user-visible activity, operator logs and auditable permission changes.
 
@@ -74,8 +74,12 @@ See the [security design](security-design.md) for the offline and public deploym
 
 ## Delivery and verification
 
-Start with one complete M1 flow after approval. Sign in locally, create dated cash and a bill, explain the shortfall, invite another local account, share one item, then revoke it. Confirm that access changes appear in both dashboard totals and exports. Expand from that slice to the approved release inventory and charts.
+Follow the [delivery plan](../02-plan/README.md#branch-milestones-and-completion-tracker). Each milestone inherits the prior milestone’s passing checks. Record the accepted commit and test results before integrating it into the next milestone branch.
 
-Use pytest for calculation, migration and API tests. Use Playwright for the individual and family flows and for keyboard access to charts. Run the repository validation gate and offline tests against synthetic data. For M2, add cases for document access revocation, missing citations, declined hosted consent, and stale or unavailable quotes.
+| Milestone | Architecture delivered | Handoff evidence |
+| --- | --- | --- |
+| M0 · Application foundation | Same-origin React and FastAPI, local sessions and owner checks with synthetic data, SQLite migrations and restore, sanitized diagnostics and CI. Use the proposed `phase-0-foundation` branch after design and implementation approval. | Run offline after setup. Prove access isolation with two accounts, session revocation, migration and restore, and a browser smoke test. Integrate the accepted baseline into M1. |
+| M1 · Personal and family planning | Add inventory, commitments, allocation, effective-dated calculations, dashboards, family grants and account controls on `phase-1-foundation`. Apply access rules before calculating totals, forecasts and exports. | Verify arithmetic, missing inputs, individual and family flows, and sharing revocation across views. Integrate the accepted M1 baseline into M2. |
+| M2 · Imports, simulations, assistant and support | Extend the approved services on `phase-2-intelligence` with verified imports, scenarios, authorized retrieval and model adapters, optional quotes and news, and a separately scoped support queue. | Verify confirmation before import writes, scenario isolation, citation access and model consent, stale quotes, and requester and operator isolation. Run full regression and review rollback evidence. |
 
-Before implementation, confirm the M1 release subset and timebox, cash event defaults, joint-record transitions, recovery and at-rest protection, and acceptance targets. Before enabling provider integrations, confirm compatible runtimes, terms, evidence sources and data-sharing behavior.
+Use pytest for calculation, migration and API tests and Playwright for browser flows. Register acceptance test evidence in the tracker and run the repository validation gate. Keep the 1 January 2027 target subject to capacity review. Confirm product assumptions and provider terms before enabling affected workflows.
