@@ -2,6 +2,8 @@
 
 **Frozen requirements baseline v0.6 · 13 December 2026 · Approved for planning**
 
+**Approved planning addendum:** On 13 December 2026, the user added BR-16 in-app support tickets as a Milestone 2 enhancement. See [BR-16](features/16-in-app-support.md) for scope and acceptance criteria.
+
 FinLife is a proposed read-only personal finance platform for people in India who manage finances across multiple providers. Each person has a private financial digital twin that connects what they earn, own, owe and need to pay. An invitation-only family group gives members a shared view of bills, contributions and goals using the information they choose to share.
 
 # Business objectives
@@ -72,15 +74,16 @@ See the [feature requirements and dependency index](features/README.md) for deta
 | BR-13 | Provide [document analysis with retrieval and citations](features/13-document-rag.md). | Cite page 2, flag the missing fee, and leave the loan unchanged. |
 | BR-14 | Provide [user-configurable ai models](features/14-ai-model-settings.md). | Show the active model and preserve deterministic forecast totals. |
 | BR-15 | Provide [automatic equity and reit pricing](features/15-market-pricing.md). | Change the value from ₹7,000 to ₹7,200 and preserve units and cost basis. |
+| BR-16 | Provide [in-app support tickets](features/16-in-app-support.md) with requester status, two-way replies and an authorized operator queue. | A signed-in user submits a ticket once, receives a reply and resolution in FinLife, and can see its history. Another family member cannot access it. |
 
-BR-01 through BR-04 and BR-08 through BR-12 apply to the proposed first release. BR-05 through BR-07 and BR-13 through BR-15 cover later capabilities.
+BR-01 through BR-04 and BR-08 through BR-12 apply to the proposed first release. BR-05 through BR-07 and BR-13 through BR-16 cover later capabilities.
 
 ## Implementation candidates by milestone
 
 | Milestone | Proposed scope |
 | --- | --- |
 | M1 · Foundation and family planning | Zero-fee offline POC with local sign-in and in-app family invitations. Manual tracking for accounts, income and other receipts, investments including chit funds, and liabilities. Individual and Family Dashboards with historical, current and forecast charts, plus individual Investments and Liabilities views. Cash flow allocation, calendar and reminders, item-level privacy, and an effective-dated calculation catalog for verified rules and lender schedule changes. |
-| M2 · Imports, simulations and assistant | Private Documents page with one instrument link per saved document, verified extraction, RAG document analysis, configurable AI models, advisor chat, optional automatic equity and REIT pricing, scenario simulation, and a personal News Dashboard with optional feeds. Use local fixtures for any workflow that needs a provider during development or offline demonstrations. |
+| M2 · Imports, simulations and assistant | Private Documents page with one instrument link per saved document, verified extraction, RAG document analysis, configurable AI models, advisor chat, optional automatic equity and REIT pricing, scenario simulation, and a personal News Dashboard with optional feeds. Include in-app support tickets. Use local fixtures for any workflow that needs a provider during development or offline demonstrations. |
 
 Coverage, target dates and acceptance evidence are tracked in the [completion tracker](../02-plan/completion-tracker.csv). Planning is active. Release commitments depend on capacity and the availability of applicable rules and data sources.
 

@@ -1,6 +1,6 @@
 # FinLife feature requirements
 
-These documents expand the fifteen requirements in the [FinLife BRD](../BRD.md). BRD v0.6 is frozen for planning. Release scope is subject to capacity review. Each feature records its business outcome, requirements, acceptance criteria, dependencies and open decisions.
+These documents expand the sixteen requirements in the [FinLife BRD](../BRD.md), including the BR-16 planning addendum to the frozen v0.6 baseline. Release scope is subject to capacity review.
 
 | Feature | Proposed phase | Direct dependencies |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ These documents expand the fifteen requirements in the [FinLife BRD](../BRD.md).
 | [BR-13 Document analysis with retrieval and citations](13-document-rag.md) | Later release | [BR-05](05-verified-imports.md), [BR-10](10-item-privacy.md), [BR-12](12-account-data-controls.md), [BR-14](14-ai-model-settings.md) |
 | [BR-14 User-configurable AI models](14-ai-model-settings.md) | Later release | [BR-08](08-baseline-digital-twin.md), [BR-10](10-item-privacy.md), [BR-12](12-account-data-controls.md) |
 | [BR-15 Automatic equity and REIT pricing](15-market-pricing.md) | Later release | [BR-01](01-financial-inventory.md), [BR-02](02-dashboard.md), [BR-10](10-item-privacy.md) |
+| [BR-16 In-app support tickets](16-in-app-support.md) | Later release | [BR-10](10-item-privacy.md), [BR-12](12-account-data-controls.md) |
 
 ## How the features work together
 

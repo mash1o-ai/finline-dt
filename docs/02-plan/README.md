@@ -21,7 +21,7 @@ Use the [proposed high-level design](../03-design/HLD.md) to estimate the offlin
 | --- | --- | --- | --- |
 | M0 Application foundation | `phase-0-foundation` (proposed) | After design and implementation approval, before M1 | Runnable offline baseline covering frontend, backend, security, database, testing and diagnostics |
 | M1 Foundation and family planning | `phase-1-foundation` | After M0 acceptance. Previous 4–20 December window to be re-estimated. | BR-01 through BR-04 and BR-08 through BR-12 |
-| M2 Imports, simulations and assistant | `phase-2-intelligence` | After M1. Previous 21–30 December window to be re-estimated. | BR-05 through BR-07 and BR-13 through BR-15 |
+| M2 Imports, simulations, assistant and support | `phase-2-intelligence` | After M1. Previous 21–30 December window to be re-estimated. | BR-05 through BR-07 and BR-13 through BR-16 |
 
 Keep 1 January 2027 as the delivery target pending a capacity review that includes M0 and time for final regression. Rebaseline M1 and M2 dates together during planning. Implementation requires explicit approval.
 
@@ -46,14 +46,14 @@ Start feature work only after M0 acceptance and integration into the M1 branch. 
 
 ## Progress as of 13 December 2026
 
-**Active stage:** 02 Plan. Requirements are frozen for planning. The tracker has 63 planned stories and acceptance cases. Application implementation and executable product tests have zero completed stories.
+**Active stage:** 02 Plan. The frozen requirements and BR-16 addendum have 66 planned stories and acceptance cases. Application implementation and executable product tests have zero completed stories.
 
 | Milestone | Features | Planned stories | Progress |
 | --- | --- | --- | --- |
 | M1 Foundation and family planning | 9 | 42 | Requirements cover the offline POC, local accounts and family access, inventory, dashboards, forecasts and effective-dated calculations. Fourteen story target dates have passed while scope approval is pending. |
-| M2 Imports, simulations and assistant | 6 | 21 | Requirements cover linked document uploads and extraction, advisor chat, RAG, configurable models, simulations, news and optional market quotes. Provider access and M2 capacity remain open. |
+| M2 Imports, simulations, assistant and support | 7 | 24 | Includes the approved [BR-16 support ticket enhancement](../01-requirements-gathering/features/16-in-app-support.md). Confirm support ownership and response targets and re-estimate M2 capacity. |
 
 - **Published baseline:** GitHub commit `e70f460` contains BRD v0.4 with 12 features and 52 cases. GitHub Actions passed for that commit.
-- **Planning baseline:** BRD v0.6 and the [CSV tracker](completion-tracker.csv) cover 15 features and 63 planned cases.
+- **Planning baseline:** BRD v0.6 plus the BR-16 addendum and the [CSV tracker](completion-tracker.csv) cover 16 features and 66 planned cases.
 - **Schedule:** M0 is now a prerequisite. The existing M1 and M2 CSV dates are prior estimates. Re-estimate milestones against M0 effort and remaining capacity before confirming the 1 January delivery target.
 - **Validation gate:** The local hook and GitHub workflow were added earlier. The GitHub server-side required merge check remains unenforced because the ruleset request was denied.
