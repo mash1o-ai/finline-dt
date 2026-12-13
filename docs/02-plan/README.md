@@ -8,6 +8,8 @@ Advance once the delivery scope, owners and milestones are agreed and deferred w
 
 ## Planning work
 
+Review the [pending product, schedule and design decisions](approval-review.md) before revising milestone dates or changing scope.
+
 Use the [proposed high-level design](../03-design/HLD.md) to estimate the offline POC and evaluate upgrade paths before agreeing the release scope.
 
 1. Estimate [M0 Application foundation](#m0-application-foundation) first. Then prioritize the [individual and family acceptance flows](../01-requirements-gathering/requirements-review.md#end-to-end-acceptance-flows) and estimate them against the remaining capacity.

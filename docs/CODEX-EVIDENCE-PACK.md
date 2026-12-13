@@ -42,6 +42,7 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-13 | Design | Codex | Not exposed | M0-03 database and Alembic versioning | Added the [database design](03-design/database-design.md) with the logical schema, migration history, backup and PostgreSQL cutover checks. Ran link and requirements validation. No migrations were implemented. |
 | 2026-12-13 | Planning | Codex | Not exposed | M0-06 CI/CD and DevOps | Added the [CI/CD plan](06-deliver/ci-cd-devops.md) for milestone checks, local artifacts, migration gates and hosted rollback. Checked links and requirements validation. Application workflows are planned. |
 | 2026-12-13 | Planning | Codex | Not exposed | BR-16 in-app support | Recorded the user-approved [Milestone 2 enhancement](01-requirements-gathering/features/16-in-app-support.md) as a BRD addendum with three acceptance cases. Requirements validation covered 16 features and 66 planned cases. Implementation remains pending. |
+| 2026-12-13 | Requirements, planning and design review | Codex | Not exposed | BR-01 through BR-16, M0 through M2 | Added the [approval review](02-plan/approval-review.md) and [planning link](02-plan/README.md). Checked feature dependency order, story counts, dates, test references, local links and sample funding amounts. Requirements validation passed for 16 features and 66 planned cases. The frozen scope and tracker are unchanged. Decisions are pending, changes are local and product tests are unregistered. |
 
 ## Entry guide
 
