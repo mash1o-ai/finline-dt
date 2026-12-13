@@ -4,6 +4,8 @@
 
 The [high-level design](HLD.md) and [architecture diagrams](architecture-diagram.md) are available for planning review before the design stage begins.
 
+The [UI design proposal](ui-design-pack.md) and [six screen concepts](FinLife-UI-concepts.pdf) illustrate mobile onboarding, personal and family dashboards, history, reporting and forecasting for approval.
+
 The [Foundation low-level design](foundation-lld.md) covers frontend routes, backend contracts, persistence and verification for Milestone 1.
 
 The [security design](security-design.md) covers local and public access, authorization, storage and launch checks.
