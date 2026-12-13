@@ -49,6 +49,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-13 | Product Design requirements review | Codex | gpt-6.2-sol | BR-01/02/04/06/08–10/12/16 | Reviewed the BRD and rendered page 6 of the UI concepts. Added the [experience review](03-design/product-experience-review.md) and linked it from planning and UI guidance. Feature validation and whitespace checks passed. Proposals await approval and interactive verification. |
 
+| 2026-12-13 | Milestone planning | Codex | gpt-6.3-astra | M0-01–06 and BR-01–16 | Updated the [M0 → M1 → M2 plan](02-plan/README.md#linear-project-plan) and prepared the [Linear CSV](02-plan/linear-issues.csv). Checked 72 unique items, milestone order, branch mapping, six M0 acceptance checks and 66 story/test pairs against the tracker. Local feature validation passed. Linear project tools were unavailable, so workspace updates and live import verification remain pending. Local commit only. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
