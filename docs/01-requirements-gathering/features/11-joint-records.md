@@ -1,6 +1,6 @@
 # Joint records and change history
 
-**BR-11 · First release · Draft for approval**
+**BR-11 · First release · Frozen planning baseline v0.6**
 
 [Feature index](README.md) · [Business requirements](../BRD.md#business-requirements)
 

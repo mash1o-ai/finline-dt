@@ -1,11 +1,11 @@
 # FinLife SDLC roadmap
 
-**Current stage:** Requirements gathering. **Kickoff:** 4 December 2026. **Target delivery:** 1 January 2027. Stage approvers and release scope remain pending. See the [completion tracker and branch milestones](02-plan/README.md).
+**Current stage:** 02 Plan, active since 13 December 2026. **Kickoff:** 4 December 2026. **Target delivery:** 1 January 2027, subject to capacity review. See the [completion tracker and branch milestones](02-plan/README.md).
 
 | Stage | Target | Status | Evidence to advance |
 | --- | --- | --- | --- |
-| [01 Requirements gathering](01-requirements-gathering/README.md) | Week 1 | Active | Approved first-release scope, acceptance criteria, and decisions on material open questions |
-| [02 Plan](02-plan/README.md) | Week 1 after requirements approval | Upcoming | Prioritized backlog, effort and capacity check, owners, dependencies, and release target |
+| [01 Requirements gathering](01-requirements-gathering/README.md) | Week 1 | Complete on 13 December | Frozen BRD v0.6, feature specs, acceptance cases, and open decisions carried into planning |
+| [02 Plan](02-plan/README.md) | Started 13 December | Active | Prioritized backlog, effort and capacity check, owners, dependencies, and release target |
 | [03 Design](03-design/README.md) | Week 2 | Upcoming | Reviewed workflows, data and calculation rules, privacy design, and testable acceptance cases |
 | [04 Develop](04-develop/README.md) | Weeks 2–3 after design review and explicit implementation approval | Upcoming | Approved scope implemented, reviewed, and linked to requirements and checks |
 | [05 Test](05-test/README.md) | Weeks 3–4 | Upcoming | Acceptance and regression results, defect disposition, and release recommendation |

@@ -1,0 +1,75 @@
+# FinLife high-level design
+
+**Status:** Proposed for review during 02 Plan · 13 December 2026
+
+**Baseline:** [BRD v0.6](../01-requirements-gathering/BRD.md) and [completion tracker](../02-plan/completion-tracker.csv). This design supports the frozen requirements. The release subset, capacity and dates are planning decisions.
+
+## Architecture
+
+See the [architecture diagrams](architecture-diagram.md) for the local runtime boundary and the optional Milestone 2 data flows.
+
+Use a React and TypeScript frontend built with Vite and a FastAPI backend. Organize the backend into domain modules inside one initially deployed process. Serve the built UI and versioned API from one origin for the local run, with a development proxy for Vite. Store data locally in SQLite through SQLAlchemy and manage schema changes with Alembic. Bind the local POC to loopback by default. After setup, core workflows and test fixtures run offline with no service fees.
+
+```mermaid
+flowchart LR
+    UI["React dashboards and workflows"] --> API["FastAPI /api/v1"]
+    API --> Access["Local sessions and authorization"]
+    API --> Domain["Financial records and family planning"]
+    Domain --> Access
+    Domain --> Calc["Deterministic calculations and forecasts"]
+    Access --> DB[("SQLite")]
+    Domain --> DB
+    API -. Milestone 2 .-> Analysis["Documents, simulations and advisor"]
+    Analysis --> Access
+    Analysis --> Calc
+    Analysis --> Storage["Private files and authorized retrieval"]
+    Analysis -. Opt-in .-> Providers["Model, news and quote adapters"]
+```
+
+## Component boundaries and traceability
+
+| Component | Responsibility | BRD |
+| --- | --- | --- |
+| Identity and permissions | Local sign-in, session lifecycle, account-bound invitations, family membership, sharing, export and deletion. | BR-09, BR-10, BR-11, BR-12 |
+| Financial inventory and dated activity | Instrument records, valuations, income, contributions, liabilities, obligations, occurrences, and recorded payments or receipts. | BR-01, BR-03, BR-04 |
+| Financial calculation module | Rules by effective date, cash flow reconciliation, allocation, baseline forecast, and isolated what-if scenarios. | BR-03, BR-06, BR-08 |
+| Dashboard reporting | Individual and family read models, 30- and 90-day forecasts, and chart series with equal drill-down permissions. React displays backend-computed results and accessible chart summaries. | BR-02, BR-08 through BR-11 |
+| Documents and analysis | Instrument-linked file storage, extraction review, scoped retrieval and citations. | BR-05, BR-13 |
+| Advisor and external providers | Configurable models, read-only explanation, personal news and optional market quote refresh. | BR-07, BR-14, BR-15 |
+
+Use explicit application operations for saving an instrument, recording a payment, accepting an invite, and changing sharing. Keep ORM objects and provider response formats out of the API contract. Generate an OpenAPI contract from FastAPI. Represent missing information explicitly and return stable errors for invalid inputs, stale writes and unavailable integrations.
+
+## Financial data and forecasting
+
+- Represent users, memberships, invitations, records, and item grants with stable IDs. A jointly held asset or liability has one canonical group record and can have multiple links to members. Track who may edit it independently from who pays a bill.
+- Separate dated valuations from cash occurrences and actual receipts or payments. Reconcile an expected occurrence with recorded activity so an event already reflected in opening cash does not reappear as an outflow. Use transactions for changes that must succeed together, including invite acceptance and payment reconciliation.
+- Store INR amounts as integer paise and compute with Python Decimal where rates or prorating require it. Keep rates, quote currencies, date precision, rounding policy and provenance explicit. Preserve unknown values. Foreign prices require an eligible dated conversion to enter INR totals.
+- Evaluate forecasting over a dated input snapshot using the [effective-dated rule catalog](../01-requirements-gathering/calculation-rules.md). Persist the calculation version, rule references and input date for results that need audit or replay. Keep expected, recorded and simulated values distinct. Scenario inputs branch from a baseline without changing it.
+- Build the family forecast only from eligible shared records, explicit contributions and funds designated for group spending. Authorize inputs before calculating any totals. Dashboards, drill-downs and exports should reflect the same snapshot and access rules.
+
+## Security and local operation
+
+- Store salted password hashes using a maintained password-hashing library. Use expiring, revocable server-side sessions with HTTP-only cookies, request forgery protection for state changes and throttled login. Require HTTPS and secure cookies in hosted deployments. Use synthetic records for the offline POC and agree the at-rest protection and recovery mechanism before using real financial data.
+- Enforce ownership and current membership in the backend on reads and writes, including aggregates, chart series, exports and file access. Cache outputs only within their authorized scope and invalidate them after sharing changes. Reject stale edits to jointly managed items and preserve audit history.
+- In Milestone 2, store documents outside the public UI directory and attach each saved file to one instrument. Protect file derivatives such as extracted text, chunks and citations through the same access checks. Keep confirmed field changes separate from extraction and model output.
+- Keep integrations disabled for the default offline run. Validate hosted destinations and use scoped, opt-in data sharing before external AI processing. Keep model credentials and financial payloads out of logs. Fetch market quotes using public listing identifiers and retain dated manual or last-known valuations when offline.
+- Keep local storage paths configurable. Document backup and restore for the database and associated files. Verify a restore before depending on it.
+
+## Upgrade path
+
+| When needed | Upgrade | Design choice now |
+| --- | --- | --- |
+| Hosted use or significant concurrent writes | PostgreSQL through the same persistence layer | Use migrations and portable schema types. Before cutover, rehearse a data copy and reconcile IDs, balances, memberships and access decisions. |
+| More file volume or separate storage | Private object storage | Keep instrument links and ownership in the database. Use a storage interface with opaque file IDs and permission checks before delivery. |
+| Long-running OCR, indexing or quote refresh | Separate background workers | Model work as identifiable jobs with safe retries and observable status. Keep committed financial updates behind review or verified data rules. |
+| Better retrieval over a growing collection | Add semantic or hybrid retrieval | Keep authorization and citation references independent of the search implementation. Rebuild derived indexes from authorized document records. |
+| Additional AI, market or news providers | Add adapters | Normalize inputs and outputs behind the relevant service and exercise each adapter with offline fixtures. Keep the calculation engine independent of providers. |
+| Mobile or other clients | Reuse the versioned API | Keep financial calculations and permission decisions server-side. Define compatible API evolution before releasing another client. |
+
+## Delivery and verification
+
+Start with one complete M1 flow after approval. Sign in locally, create dated cash and a bill, explain the shortfall, invite another local account, share one item, then revoke it. Confirm that access changes appear in both dashboard totals and exports. Expand from that slice to the approved release inventory and charts.
+
+Use pytest for calculation, migration and API tests. Use Playwright for the individual and family flows and for keyboard access to charts. Run the repository validation gate and offline tests against synthetic data. For M2, add cases for document access revocation, missing citations, declined hosted consent, and stale or unavailable quotes.
+
+Before implementation, confirm the M1 release subset and timebox, cash event defaults, joint-record transitions, recovery and at-rest protection, and acceptance targets. Before enabling provider integrations, confirm compatible runtimes, terms, evidence sources and data-sharing behavior.

@@ -1,6 +1,6 @@
 # Item privacy and sharing
 
-**BR-10 · First release · Draft for approval**
+**BR-10 · First release · Frozen planning baseline v0.6**
 
 [Feature index](README.md) · [Business requirements](../BRD.md#business-requirements)
 

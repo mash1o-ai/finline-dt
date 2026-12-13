@@ -1,5 +1,13 @@
 # Codex Evidence Pack
 
+On 13 December 2026, Codex added the [architecture diagrams](03-design/architecture-diagram.md) for the offline POC and future integrations. Exact model identifier: `Not exposed`. Verified diagram references and ran requirements validation.
+
+On 13 December 2026, Codex drafted the [high-level design](03-design/HLD.md) for planning review against BRD v0.6. It covers frontend and API boundaries, financial and authorization rules, and deployment upgrade paths. Exact model identifier: `Not exposed`. Repository requirements validation passed.
+
+On 13 December 2026, the user approved freezing BRD v0.6 and opening [02 Plan](02-plan/README.md). Codex updated the stage records and ran validation for 15 features and 63 planned cases. Exact model identifier: `Not exposed`.
+
+On 13 December, Codex reviewed the [requirements and approval decisions](01-requirements-gathering/requirements-review.md) and revalidated the tracker, feature dependencies and documentation links. Exact model identifier: `Not exposed`. Application tests remain planned.
+
 See the [13 December progress snapshot](02-plan/README.md#progress-as-of-13-december-2026) for the published baseline and requirements status. Codex restored later requirements from the project conversation after the workspace was re-created. Exact model identifier: `Not exposed`. Local validation passed for 15 features and 63 planned cases.
 
 This log records how Codex contributed to FinLife and what evidence supports each stage. Add an entry for each stage that took place. Use separate entries when the model or contributing agent changes. Link evidence that a reviewer can access from the repository.

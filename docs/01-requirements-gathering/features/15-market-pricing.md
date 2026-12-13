@@ -1,6 +1,6 @@
 # Automatic equity and REIT pricing
 
-**BR-15 · Milestone 2 · Draft for approval**
+**BR-15 · Milestone 2 · Frozen planning baseline v0.6**
 
 ## Requirements
 

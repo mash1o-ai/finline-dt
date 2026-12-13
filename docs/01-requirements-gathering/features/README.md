@@ -1,6 +1,6 @@
 # FinLife feature requirements
 
-These documents expand the fifteen requirements in the [FinLife BRD](../BRD.md). First-release scope is pending approval. Each feature records its business outcome, requirements, acceptance criteria, dependencies and open decisions.
+These documents expand the fifteen requirements in the [FinLife BRD](../BRD.md). BRD v0.6 is frozen for planning. Release scope is subject to capacity review. Each feature records its business outcome, requirements, acceptance criteria, dependencies and open decisions.
 
 | Feature | Proposed phase | Direct dependencies |
 | --- | --- | --- |

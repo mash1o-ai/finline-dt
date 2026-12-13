@@ -1,6 +1,6 @@
 # Effective dated calculation rules
 
-**Status:** Draft requirements pending approval.
+**Status:** Included in the frozen requirements baseline v0.6.
 
 The baseline digital twin uses deterministic rules. Each catalog entry identifies the product, jurisdiction, version, effective dates, rate mode, formula and source. A declared rate also requires a source URL and review date. Curators must substantiate these fields against the official publication before adding a government rule.
 

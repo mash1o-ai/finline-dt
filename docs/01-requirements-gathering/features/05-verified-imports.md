@@ -1,6 +1,6 @@
 # Verified document imports
 
-**BR-05 · Later release · Draft for approval**
+**BR-05 · Later release · Frozen planning baseline v0.6**
 
 [Feature index](README.md) · [Business requirements](../BRD.md#business-requirements)
 

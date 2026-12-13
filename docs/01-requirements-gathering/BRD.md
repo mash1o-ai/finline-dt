@@ -1,6 +1,6 @@
 # FinLife Business Requirements
 
-**Working draft v0.5 · 4 December 2026 · Pending scope approval**
+**Frozen requirements baseline v0.6 · 13 December 2026 · Approved for planning**
 
 FinLife is a proposed read-only personal finance platform for people in India who manage finances across multiple providers. Each person has a private financial digital twin that connects what they earn, own, owe and need to pay. An invitation-only family group gives members a shared view of bills, contributions and goals using the information they choose to share.
 
@@ -82,7 +82,7 @@ BR-01 through BR-04 and BR-08 through BR-12 apply to the proposed first release.
 | M1 · Foundation and family planning | Zero-fee offline POC with local sign-in and in-app family invitations. Manual tracking for accounts, income and other receipts, investments including chit funds, and liabilities. Individual and Family Dashboards with historical, current and forecast charts, plus individual Investments and Liabilities views. Cash flow allocation, calendar and reminders, item-level privacy, and an effective-dated calculation catalog for verified rules and lender schedule changes. |
 | M2 · Imports, simulations and assistant | Private Documents page with one instrument link per saved document, verified extraction, RAG document analysis, configurable AI models, advisor chat, optional automatic equity and REIT pricing, scenario simulation, and a personal News Dashboard with optional feeds. Use local fixtures for any workflow that needs a provider during development or offline demonstrations. |
 
-Coverage, target dates and acceptance evidence are tracked in the [completion tracker](../02-plan/completion-tracker.csv). Requirements gathering remains active. First-release commitments depend on scope approval, feasibility, and the applicable rule and data sources being available.
+Coverage, target dates and acceptance evidence are tracked in the [completion tracker](../02-plan/completion-tracker.csv). Planning is active. Release commitments depend on capacity and the availability of applicable rules and data sources.
 
 # Calculation and data rules
 
@@ -134,13 +134,13 @@ Use illustrative cases for validation, including FD interest funding a chit fund
 
 # Delivery and open decisions
 
-The [SDLC roadmap](../README.md) sets out a proposed one-month delivery window. Requirements gathering is active. Release scope and feasibility will be assessed before committing to a delivery date.
+The [SDLC roadmap](../README.md) sets out a proposed one-month delivery window. The [requirements review](requirements-review.md) records outstanding decisions that carry into planning.
 
 Sequence the first release from the financial inventory and individual access controls to cash flow mapping, calendar and baseline forecasts, then family sharing and planning. Follow with verified automation, longer-term simulations and the assistant. The concept’s two-week phase estimates are planning assumptions. Evaluate free local web, backend and storage tooling during design. Keep optional hosted services out of the initial runtime and keep calculations independent of AI. Use local fixtures to exercise later provider integrations without paid credentials or live calls.
 
 - Confirm the initial customer segment and which products need generated schedules beyond manually recorded events. The proposed loan default is user-entered EMIs, balances and end dates.
 
-- Confirm the proposed 90-day forecast, minimum record fields and funding priority when obligations compete. Confirm whether email reminders are required at launch.
+- Confirm the proposed 90-day forecast, minimum record fields and funding priority when obligations compete. Use in-app reminders for the offline POC. Consider email reminders only as a later optional integration.
 - Approve the quick-start inputs and settle same-day cash availability, stale and missing balance handling, and the proposed month-end recurrence fallback.
 - Confirm loan statements as the first import pilot and income interruption and a new recurring expense as the initial scenario templates.
 

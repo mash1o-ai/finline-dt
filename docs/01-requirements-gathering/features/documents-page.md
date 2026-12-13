@@ -1,6 +1,6 @@
 # Documents page
 
-**BR-05 · Milestone 2 · Draft for approval**
+**BR-05 · Milestone 2 · Frozen planning baseline v0.6**
 
 Part of [Verified document imports](05-verified-imports.md). Instruments come from the [financial inventory](01-financial-inventory.md).
 

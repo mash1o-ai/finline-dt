@@ -1,6 +1,6 @@
 # User-configurable AI models
 
-**BR-14 · Milestone 2 · Draft for approval**
+**BR-14 · Milestone 2 · Frozen planning baseline v0.6**
 
 ## Requirements
 

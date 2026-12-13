@@ -1,6 +1,6 @@
 # Scenario simulator
 
-**BR-06 · Later release · Draft for approval**
+**BR-06 · Later release · Frozen planning baseline v0.6**
 
 [Feature index](README.md) · [Business requirements](../BRD.md#business-requirements)
 

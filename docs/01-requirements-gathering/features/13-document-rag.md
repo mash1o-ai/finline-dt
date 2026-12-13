@@ -1,6 +1,6 @@
 # Document analysis with retrieval and citations
 
-**BR-13 · Milestone 2 · Draft for approval**
+**BR-13 · Milestone 2 · Frozen planning baseline v0.6**
 
 ## Requirements
 

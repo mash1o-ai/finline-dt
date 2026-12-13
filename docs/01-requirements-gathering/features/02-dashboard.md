@@ -1,6 +1,6 @@
 # Individual and Family Dashboards
 
-**BR-02 · First release · Draft for approval**
+**BR-02 · First release · Frozen planning baseline v0.6**
 
 [Feature index](README.md) · [Business requirements](../BRD.md#business-requirements)
 
