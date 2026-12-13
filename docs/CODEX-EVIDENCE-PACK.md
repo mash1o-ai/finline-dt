@@ -37,6 +37,7 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-13 | Evidence review | Codex | Not exposed | Repository history and pending design changes | Reconciled published commits and current design changes with this log. Checked artifact links and reran the requirements validator. Application tests remain planned. |
 | 2026-12-13 | Design | Codex | Not exposed | Security and public access | Documented the [security design](03-design/security-design.md) for local and hosted access, authorization and data storage. Checked design links and requirements validation. Public security tests remain planned. |
 | 2026-12-13 | Planning and design checkpoint | Codex | Not exposed | Foundation design and stage commit practice | The commit containing this entry groups the LLD, diagnostics and security design with the updated [agent instructions](../AGENTS.md). Staged requirements and whitespace checks passed. Planning remains active. Product and public security tests are pending. |
+| 2026-12-13 | Delivery | Codex | Not exposed | Foundation design and stage evidence workflow | Pushed commit `764a064` to GitHub `main`. Local checks covered 15 features and 63 planned cases. [Feature validation passed](https://github.com/mash1o-ai/finline-dt/actions/runs/49116059690). |
 
 ## Entry guide
 
