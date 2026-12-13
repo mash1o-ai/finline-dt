@@ -40,6 +40,7 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-13 | Delivery | Codex | Not exposed | Foundation design and stage evidence workflow | Pushed commit `764a064` to GitHub `main`. Local checks covered 15 features and 63 planned cases. [Feature validation passed](https://github.com/mash1o-ai/finline-dt/actions/runs/49116059690). |
 | 2026-12-13 | Planning | Codex | Not exposed | M0 Application foundation | Added the [M0 work items and acceptance gate](02-plan/README.md#m0-application-foundation) before M1 and M2. Existing BRD and story coverage remain the planning baseline. Ran documentation and tracker validation. No implementation or branch creation. |
 | 2026-12-13 | Design | Codex | Not exposed | M0-03 database and Alembic versioning | Added the [database design](03-design/database-design.md) with the logical schema, migration history, backup and PostgreSQL cutover checks. Ran link and requirements validation. No migrations were implemented. |
+| 2026-12-13 | Planning | Codex | Not exposed | M0-06 CI/CD and DevOps | Added the [CI/CD plan](06-deliver/ci-cd-devops.md) for milestone checks, local artifacts, migration gates and hosted rollback. Checked links and requirements validation. Application workflows are planned. |
 
 ## Entry guide
 
