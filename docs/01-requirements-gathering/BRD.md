@@ -1,6 +1,6 @@
 # FinLife Business Requirements
 
-**Working draft v0.4 · 4 December 2026 · Pending scope approval**
+**Working draft v0.5 · 4 December 2026 · Pending scope approval**
 
 FinLife is a proposed read-only personal finance platform for people in India who manage finances across multiple providers. Each person has a private financial digital twin that connects what they earn, own, owe and need to pay. An invitation-only family group gives members a shared view of bills, contributions and goals using the information they choose to share.
 
@@ -63,21 +63,24 @@ See the [feature requirements and dependency index](features/README.md) for deta
 | BR-04 | Forecast dated commitments, reminders and maturity events. | The calendar shows upcoming EMIs and SIPs, then removes future scheduled EMIs after closure. FD maturity identifies principal released separately from interest earned. |
 | BR-05 | Provide a private [Documents page](features/documents-page.md). Require each saved document to link to exactly one instrument. Extract, classify and deduplicate supported statements with user review before posting. | A loan statement appears against the selected loan and produces reviewable fields with source references. An upload without an instrument cannot be saved. A repeat upload does not create a second loan. |
 | BR-06 | Run independent financial scenarios against a dated baseline with visible assumptions. | A six-month salary interruption shows the first projected cash shortfall and leaves the baseline records intact. Identical inputs and calculation versions produce identical results. |
-| BR-07 | Explain financial projections using verified records and provide a private News Dashboard matched to the individual's recorded investments and liabilities. | An assistant cites the schedules behind a debt-free date. A relevant benchmark news article links to its publisher and leaves loan forecasts unchanged until an applicable rule or lender schedule is verified. |
+| BR-07 | Provide an [advisor chatbot](features/07-financial-assistant.md#advisor-chatbot) that explains and compares planning options using verified records, authorized RAG and the user-configured model. Explain projections and provide a private News Dashboard matched to the individual's recorded investments and liabilities. | An assistant cites the schedules behind a debt-free date. A relevant benchmark news article links to its publisher and leaves loan forecasts unchanged until an applicable rule or lender schedule is verified. |
 | BR-08 | Build a 90-day baseline digital twin from dated financial records. | A deposit contributes to net worth before maturity. On maturity, its ₹1,00,000 principal becomes available cash and ₹5,000 in interest counts as income. An unknown deposit value is shown as missing and the affected total is marked incomplete. |
 | BR-09 | Allow invited members to plan shared commitments and goals using explicit contributions. | A ₹45,000 bill due on the 5th has ₹20,000 and ₹15,000 in contributions due before then. The group sees a ₹10,000 gap without seeing either member’s income source. |
 | BR-10 | Let owners control visibility per personal item and enforce it across individual and family outputs. | A member shares a ₹50,000 savings account and keeps a ₹20,000 deposit private. Both appear in their personal view. The family dashboard, totals and export include only the savings account. After the member stops sharing the account, the family total falls by ₹50,000 and the account stays in the member’s personal view. |
 | BR-11 | Count shared accounts, assets and debts once in group totals and maintain edit accountability. | A jointly owned ₹10,00,000 asset linked by two members contributes ₹10,00,000 to shared net worth. An authorized value change identifies the editor and timestamp in history. |
 | BR-12 | Support local sign-in, account-bound family invitations, record-level authorization, export and account deletion without external services in the initial release. | With network access disabled after setup and no API keys, two local users can sign in, accept an invite and share an item. A family admin cannot access another member’s private items. Account deletion follows the retention policy and ends access. |
+| BR-13 | Provide [document analysis with retrieval and citations](features/13-document-rag.md). | Cite page 2, flag the missing fee, and leave the loan unchanged. |
+| BR-14 | Provide [user-configurable ai models](features/14-ai-model-settings.md). | Show the active model and preserve deterministic forecast totals. |
+| BR-15 | Provide [automatic equity and reit pricing](features/15-market-pricing.md). | Change the value from ₹7,000 to ₹7,200 and preserve units and cost basis. |
 
-BR-01 through BR-04 and BR-08 through BR-12 apply to the proposed first release. BR-05 through BR-07 cover later import, simulation and assistant capabilities.
+BR-01 through BR-04 and BR-08 through BR-12 apply to the proposed first release. BR-05 through BR-07 and BR-13 through BR-15 cover later capabilities.
 
 ## Implementation candidates by milestone
 
 | Milestone | Proposed scope |
 | --- | --- |
 | M1 · Foundation and family planning | Zero-fee offline POC with local sign-in and in-app family invitations. Manual tracking for accounts, income and other receipts, investments including chit funds, and liabilities. Individual and Family Dashboards with historical, current and forecast charts, plus individual Investments and Liabilities views. Cash flow allocation, calendar and reminders, item-level privacy, and an effective-dated calculation catalog for verified rules and lender schedule changes. |
-| M2 · Imports, simulations and assistant | Private Documents page with one instrument link per saved document, verified extraction, scenario simulation, and a personal News Dashboard with optional feeds. Use local fixtures for any workflow that needs a provider during development or offline demonstrations. |
+| M2 · Imports, simulations and assistant | Private Documents page with one instrument link per saved document, verified extraction, RAG document analysis, configurable AI models, advisor chat, optional automatic equity and REIT pricing, scenario simulation, and a personal News Dashboard with optional feeds. Use local fixtures for any workflow that needs a provider during development or offline demonstrations. |
 
 Coverage, target dates and acceptance evidence are tracked in the [completion tracker](../02-plan/completion-tracker.csv). Requirements gathering remains active. First-release commitments depend on scope approval, feasibility, and the applicable rule and data sources being available.
 

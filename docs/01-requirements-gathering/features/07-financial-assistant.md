@@ -16,6 +16,12 @@ Explain financial figures and projected events using the underlying calculations
 - Support read-only insights about shortfalls, upcoming maturities and possible duplicate subscriptions. Preserve the distinction between an observed record and an inferred insight.
 - Apply sharing rules to explanations and referenced data. Keep calculation results reproducible independently of AI.
 
+## Advisor chatbot
+
+Use the [user-selected model](14-ai-model-settings.md) with [authorized RAG](13-document-rag.md) and deterministic scenario results. Show the current scope and model. Compare options against the user's stated objective, cite document passages, and distinguish confirmed facts, unconfirmed extraction and estimates. Ask for missing inputs and avoid ranking options when the evidence cannot support a comparison. Keep chat read-only, with no automated transactions or regulated product recommendations. Apply current sharing rules to family context and obtain consent before hosted processing.
+
+For a loan statement with a prepayment fee on page 3, compare prepaying with retaining a ₹50,000 cash buffer. Cite page 3, use the baseline and scenario figures to explain which option meets the goal, and leave records unchanged.
+
 ## Personal News Dashboard
 
 - Show relevant investment and liability news in the Individual Dashboard. Match using reliable public identifiers or topics such as a ticker and exchange, issuer, fund, instrument type, lender, benchmark, or regulator. Include general instrument or policy news for custom records when a reliable topic match exists. Let users choose Investments or Liabilities and see why each article was matched.

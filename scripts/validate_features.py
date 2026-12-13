@@ -61,7 +61,7 @@ def validate():
                 f"{story}: missing story or test detail")
         require(row["test_level"] in {"unit", "integration", "e2e", "access-control"},
                 f"{story}: invalid test level")
-        expected_phase = "M2" if feature in {"BR-05", "BR-06", "BR-07"} else "M1"
+        expected_phase = "M2" if feature in {"BR-05", "BR-06", "BR-07", "BR-13", "BR-14", "BR-15"} else "M1"
         branch, deadline = MILESTONES[expected_phase]
         require(row["milestone"] == expected_phase and row["branch"] == branch,
                 f"{story}: invalid phase or branch")

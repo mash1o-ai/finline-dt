@@ -22,6 +22,8 @@ Help users understand their own financial position and help family members plan 
 
 ### Individual Investments and Liabilities views
 
+When [automatic pricing](15-market-pricing.md) is enabled, show the refreshed valuation, source and timestamp. Keep stale or manual values available offline.
+
 - Provide an Investments view for every holding and savings instrument recorded in the inventory, including custom entries. Show dated value, recorded contributions and payouts, allocation by category, and upcoming distributions and maturities. Show cost basis or return when the required inputs are present. Label stale or missing values and explain what the totals cover.
 - Provide a Liabilities view for every recorded debt and amount owed, including custom entries. Show outstanding balance, EMI or minimum due, payment dates, rate type, upcoming resets, and maturity or expected closure where known. Distinguish confirmed lender schedules from estimates, and drawn balances from available credit limits.
 - In both views, allow filtering by type and selecting an item for its recorded history, current snapshot and eligible forecast. Use date labels and avoid projecting a value where the inputs or applicable rules are missing. The later-release [News Dashboard](07-financial-assistant.md#personal-news-dashboard) can be opened from either view.

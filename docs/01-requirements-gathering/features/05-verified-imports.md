@@ -10,6 +10,8 @@ Reduce manual entry while retaining user verification and traceability.
 
 ## Requirements
 
+Start extraction after a supported file is uploaded and linked. Show progress, candidate fields and source pages. Keep extracted fields unconfirmed until accepted, even if the document is already available for cited questions.
+
 - Use the [Documents page](documents-page.md) to upload and manage instrument-linked documents. Confirm the target instrument before applying extracted fields.
 
 - Propose loan statements as the first pilot. Before confirmation, show whether each candidate will create a record or update an existing one, and identify any effects on scheduled payments.

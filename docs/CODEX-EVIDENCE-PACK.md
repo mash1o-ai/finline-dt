@@ -1,5 +1,7 @@
 # Codex Evidence Pack
 
+See the [13 December progress snapshot](02-plan/README.md#progress-as-of-13-december-2026) for the published baseline and requirements status. Codex restored later requirements from the project conversation after the workspace was re-created. Exact model identifier: `Not exposed`. Local validation passed for 15 features and 63 planned cases.
+
 This log records how Codex contributed to FinLife and what evidence supports each stage. Add an entry for each stage that took place. Use separate entries when the model or contributing agent changes. Link evidence that a reviewer can access from the repository.
 
 ## Stage log
