@@ -7,6 +7,8 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from export_linear_issues import check as check_linear_export
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 REQUIREMENTS = DOCS / "01-requirements-gathering"
@@ -80,6 +82,7 @@ def validate():
             automated[selector] = story
 
     require(covered == feature_ids, "Tracker omits a BRD feature")
+    check_linear_export()
     print(f"Validated {len(covered)} features and {len(rows)} stories/test cases.", flush=True)
     suite = unittest.TestSuite()
     for selector, story in automated.items():

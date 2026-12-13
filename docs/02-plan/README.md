@@ -33,7 +33,7 @@ The [completion tracker](completion-tracker.csv) has one row per user story. Fea
 
 ## Linear project plan
 
-Use one FinLife project with the three milestones above in order. Review progress by milestone and group the product stories by BR ID. The [Linear issue CSV](linear-issues.csv) is a planning snapshot dated 13 December 2026. It maps Planned to Backlog and leaves owners, estimates and due dates open for the capacity review.
+Use one FinLife project with the three milestones above in order. Review progress by milestone and group the product stories by BR ID. The [completion tracker](completion-tracker.csv) is authoritative for M1 and M2. The M0 table below supplies foundation tasks. The [Linear issue CSV](linear-issues.csv) is generated from both sources. Edit the sources and run `python3 scripts/export_linear_issues.py` to regenerate it. Feature validation rejects a stale export. The export carries the story and test IDs, branch, test steps, expected result and mapped status. Existing estimates and due dates are managed in the plan or Linear and are excluded from the import snapshot.
 
 1. Match existing issues by the M0 task ID or US story ID at the start of each title. Preserve existing issue history, owners and progress. Import only missing rows using the [Linear CSV importer](https://github.com/linear/linear/tree/master/packages/import#linear-csv).
 2. Assign issues with the `FinLife M0`, `FinLife M1` and `FinLife M2` labels to the corresponding project milestones. Labels support filtering. Project assignment, milestone order and blocking relationships require separate configuration in Linear.
