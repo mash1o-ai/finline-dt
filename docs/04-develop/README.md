@@ -36,3 +36,5 @@ Run these commands from the repository root. Install Playwright Chromium once wi
 | Local browser | `frontend/tests/foundation.spec.ts` | `(cd frontend && npm run test:browser)` |
 
 The browser smoke test starts FastAPI with a temporary SQLite database and rejects external page requests. The initial schema has no predecessor to upgrade from. M0 remains a local synthetic-data foundation.
+
+For an authenticated HTTPS preview behind a proxy, set `FINLIFE_PREVIEW_ORIGIN` to the exact external HTTPS origin with no trailing slash. Preview sign-in requires that origin and issues a Secure session cookie.

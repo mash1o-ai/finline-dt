@@ -33,7 +33,7 @@ class Credentials(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
-def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time):
+def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, preview_origin=None):
     engine = engine_for(path)
     dummy_hash = PASSWORDS.hash(secrets.token_urlsafe(32))
     events = deque(maxlen=100)
@@ -110,7 +110,8 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time):
     @app.post("/api/v1/auth/session")
     def login(credentials: Credentials, response: Response, request: Request):
         origin = request.headers.get("origin")
-        if origin and origin != str(request.base_url).rstrip("/"):
+        expected_origin = preview_origin or str(request.base_url).rstrip("/")
+        if (origin or preview_origin) and origin != expected_origin:
             raise HTTPException(403)
         username = credentials.username.strip().casefold()
         now = int(clock())
@@ -138,7 +139,8 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time):
                 connection.exec_driver_sql("DELETE FROM session WHERE digest = ?", (digest(previous),))
             connection.exec_driver_sql("INSERT INTO session VALUES (?, ?, ?, ?)",
                                        (digest(token), account.id, csrf, now + SESSION_SECONDS))
-        response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite="strict")
+        response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite="strict",
+                            secure=bool(preview_origin))
         return {"id": account.id, "username": username, "csrf_token": csrf}
 
     @app.get("/api/v1/me")
@@ -155,7 +157,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time):
             connection.exec_driver_sql("DELETE FROM session WHERE digest = ?",
                                        (digest(request.cookies[COOKIE]),))
         response = Response(status_code=204)
-        response.delete_cookie(COOKIE)
+        response.delete_cookie(COOKIE, secure=bool(preview_origin), httponly=True, samesite="strict")
         return response
 
     @app.get("/api/v1/synthetic/{owner_id}")
@@ -179,4 +181,8 @@ def configured_path():
 
 
 def local_app():
-    return create_app(configured_path(), static_dir=Path(__file__).resolve().parents[2] / "frontend" / "dist")
+    return create_app(
+        configured_path(),
+        static_dir=Path(__file__).resolve().parents[2] / "frontend" / "dist",
+        preview_origin=os.environ.get("FINLIFE_PREVIEW_ORIGIN"),
+    )

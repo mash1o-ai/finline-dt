@@ -72,3 +72,18 @@ def test_session_expires(tmp_path):
         assert sign_in(client).status_code == 200
         now[0] += 8 * 3600
         assert client.get("/api/v1/me").status_code == 401
+
+
+def test_preview_login_accepts_only_configured_origin(tmp_path):
+    path = tmp_path / "preview.sqlite"
+    migrate(path)
+    provision(path, "alice", "synthetic passphrase one")
+    origin = "https://preview.example.test"
+    with TestClient(create_app(path, preview_origin=origin), base_url="http://proxy") as client:
+        credentials = {"username": "alice", "password": "synthetic passphrase one"}
+        for rejected in ("https://unrelated.example.test", "http://proxy"):
+            assert client.post("/api/v1/auth/session", json=credentials,
+                               headers={"Origin": rejected}).status_code == 403
+        response = client.post("/api/v1/auth/session", json=credentials, headers={"Origin": origin})
+        assert response.status_code == 200
+        assert "; secure" in response.headers["set-cookie"].lower()
