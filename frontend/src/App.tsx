@@ -3,11 +3,14 @@ import React, { useEffect, useState } from 'react'
 type Session = { id: string; username: string; csrf_token: string }
 type Activity = { request_id: string; operation: string; status: number }
 
+class SessionError extends Error {}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const result = await fetch('/api/v1' + path, options)
   if (!result.ok) {
     const error = await result.json()
-    throw new Error(error.message + ' · Reference ' + error.request_id)
+    const Failure = result.status === 401 && (path !== "/auth/session" || options?.method === "DELETE") ? SessionError : Error
+    throw new Failure(error.message + ' · Reference ' + error.request_id)
   }
   return result.status === 204 ? undefined as T : result.json()
 }
@@ -26,7 +29,14 @@ export function App() {
     setBusy(true)
     setError('')
     try { await action() }
-    catch (failure) { setError(failure instanceof Error ? failure.message : 'Request failed') }
+    catch (failure) {
+      if (failure instanceof SessionError) {
+        setSession(null)
+        setRecord('')
+        setActivity(null)
+      }
+      setError(failure instanceof Error ? failure.message : 'Request failed')
+    }
     finally { setBusy(false) }
   }
 
@@ -38,10 +48,11 @@ export function App() {
         event.preventDefault()
         const input = new FormData(event.currentTarget)
         void act(async () => {
-          setSession(await request<Session>('/auth/session', {
+          await request<Session>('/auth/session', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ username: input.get('username'), password: input.get('password') }),
-          }))
+          })
+          setSession(await request<Session>('/me'))
         })
       }}>
         <h1>Sign in</h1>

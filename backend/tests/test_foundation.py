@@ -87,3 +87,13 @@ def test_preview_login_accepts_only_configured_origin(tmp_path):
         response = client.post("/api/v1/auth/session", json=credentials, headers={"Origin": origin})
         assert response.status_code == 200
         assert "; secure" in response.headers["set-cookie"].lower()
+        cookie = response.headers["set-cookie"].lower()
+        assert cookie.startswith("__host-finlife_preview=")
+        assert "samesite=none" in cookie and "partitioned" in cookie
+        signed_in = response.headers["set-cookie"].split(";", 1)[0]
+        headers = {"Cookie": signed_in, "X-CSRF-Token": response.json()["csrf_token"]}
+        assert client.get("/api/v1/me", headers=headers).status_code == 200
+        logout = client.delete("/api/v1/auth/session", headers=headers)
+        assert logout.status_code == 204
+        assert "partitioned" in logout.headers["set-cookie"].lower()
+        assert client.get("/api/v1/me", headers=headers).status_code == 401

@@ -69,6 +69,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-15 | Preview fix | Codex | gpt-6.2-sol | M0 sign-in | Configured an explicit preview origin and Secure cookies. Backend tests and proxy-shaped sign-in, session and revocation checks passed. |
 
+| 2026-12-15 | Preview session fix | Codex | gpt-6.2-sol | M0 authentication | Added partitioned preview cookies, post-login session verification and 401 recovery. Seven backend tests, frontend unit test, build and Chromium smoke passed. Verified preview configuration and session lifecycle at the restarted service. Owner browser remains unverified. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

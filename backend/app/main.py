@@ -37,6 +37,17 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
     engine = engine_for(path)
     dummy_hash = PASSWORDS.hash(secrets.token_urlsafe(32))
     events = deque(maxlen=100)
+    cookie_name = "__Host-finlife_preview" if preview_origin else COOKIE
+
+    def write_session_cookie(response, token, max_age):
+        response.set_cookie(
+            cookie_name, token, max_age=max_age, httponly=True,
+            secure=bool(preview_origin), samesite="none" if preview_origin else "strict",
+        )
+        if preview_origin:
+            # Python 3.12 does not expose Partitioned through http.cookies.
+            response.headers["Set-Cookie"] += "; Partitioned"
+
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -84,7 +95,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
         return response
 
     def identity(request):
-        token = request.cookies.get(COOKIE)
+        token = request.cookies.get(cookie_name)
         if not token:
             raise HTTPException(401)
         with engine.connect() as connection:
@@ -134,13 +145,12 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
         with engine.begin() as connection:
             connection.exec_driver_sql("DELETE FROM login_attempt WHERE key = ?", (key,))
             connection.exec_driver_sql("DELETE FROM session WHERE expires <= ?", (now,))
-            previous = request.cookies.get(COOKIE)
+            previous = request.cookies.get(cookie_name)
             if previous:
                 connection.exec_driver_sql("DELETE FROM session WHERE digest = ?", (digest(previous),))
             connection.exec_driver_sql("INSERT INTO session VALUES (?, ?, ?, ?)",
                                        (digest(token), account.id, csrf, now + SESSION_SECONDS))
-        response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite="strict",
-                            secure=bool(preview_origin))
+        write_session_cookie(response, token, SESSION_SECONDS)
         return {"id": account.id, "username": username, "csrf_token": csrf}
 
     @app.get("/api/v1/me")
@@ -155,9 +165,9 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
             raise HTTPException(403)
         with engine.begin() as connection:
             connection.exec_driver_sql("DELETE FROM session WHERE digest = ?",
-                                       (digest(request.cookies[COOKIE]),))
+                                       (digest(request.cookies[cookie_name]),))
         response = Response(status_code=204)
-        response.delete_cookie(COOKIE, secure=bool(preview_origin), httponly=True, samesite="strict")
+        write_session_cookie(response, "", 0)
         return response
 
     @app.get("/api/v1/synthetic/{owner_id}")
