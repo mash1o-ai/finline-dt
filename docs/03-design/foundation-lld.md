@@ -151,3 +151,30 @@ Start M2 after M1 acceptance and integration. Carry forward all M0 and M1 regres
 ## Decisions to resolve in design review
 
 Confirm account provisioning and recovery, session length, privacy and retention policy for local data, same-day cash ordering and stale thresholds, scope of loan calculations, ownership transfer and sole-admin succession, and which acceptance cases are mandatory for the first milestone. API routes, package structure and SQLite are design proposals until reviewed. Use service boundaries already described here to add background workers, private object storage, hosted models and PostgreSQL when the corresponding upgrade is approved.
+
+## Detailed request and write behavior
+
+### M0 startup and sessions
+
+1. Resolve local paths and validate configuration. Load the database revision before accepting traffic. Report an unhealthy state when persistence is unavailable. Keep the public health payload free of paths and configuration values.
+2. Authenticate against the local account store. Create an expiring session after a successful password check. Protected requests resolve the session server-side and reject missing, expired or revoked sessions.
+3. Require request forgery protection on authenticated changes. On sign-out, revoke the server session, expire the cookie and clear private client state. A previously copied cookie from the synthetic test session must subsequently receive 401.
+
+### M1 writes, calculation and exports
+
+| Operation | Transaction and conflict behavior |
+| --- | --- |
+| Settlement | Resolve the occurrence within the caller’s scope, check its version and idempotency key, then record the payment and reconcile the remaining amount in one transaction. A matching retry returns the existing outcome. Reuse of the same key for a different amount receives 409. |
+| Sharing and revocation | Update the item grant and record the change together. Recompute family projections from current permissions. A revoked grant must remove the item from aggregate inputs, drill-downs and pending exports. |
+| Forecast | Resolve scope and read an internally consistent set of balances, events and rule versions. Fold events into spendable cash by date and keep funding allocations distinct from cash movements. Return unknown balance separately from known zero. |
+| Export | Validate scope when creating the export and when opening the download. If eligibility changed after creation, reject delivery of the old content or regenerate it from current inputs. |
+
+### M2 extension behavior under failure
+
+- **Import.** Keep upload validation, extraction review and the confirmed financial write distinct. An extraction retry replaces or resumes the same draft. If the linked instrument changed after review, require a refreshed comparison before confirmation.
+- **Scenario and assistant.** A scenario stores assumptions against an authorized revision. Its results never update balances or commitments. Check permission again before retrieval and answer delivery. When consent, evidence or a configured model is unavailable, explain what is missing.
+- **Quotes and support.** Keep prior valid quotes with their timestamps when refresh fails. Support creates one ticket per submission key and audits assignment and resolution. Only requester-visible entries appear in the requester timeline.
+
+## Verification traceability
+
+Use the [TDD](../05-test/TDD.md) for fixture values and expected outcomes. Link each implemented product test to its existing case ID in the [tracker](../02-plan/completion-tracker.csv). M0 verification uses the six foundation work items in the [delivery plan](../02-plan/README.md#m0-application-foundation).

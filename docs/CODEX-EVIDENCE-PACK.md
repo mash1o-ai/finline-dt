@@ -55,6 +55,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-13 | Linear synchronization and tracker validation | Codex | gpt-6.2-sol | M0–M2 | Created the [FinLife Linear project](https://linear.app/m-codex/project/finlife-ee0d08dfaff5) and verified all 72 issue titles, milestone assignments and statuses against the export. Added generation and stale-export validation. A modified snapshot failed the gate and passed after regeneration. |
 
+| 2026-12-15 | Detailed design and test planning | Codex | gpt-6.2-sol | M0–M2 | Expanded the [HLD](03-design/HLD.md) and [LLD](03-design/foundation-lld.md) with runtime boundaries, recovery and failure behavior. Added the [TDD](05-test/TDD.md) with planned test levels, synthetic fixtures and milestone checks. Verified document links, all six M0 check references, the Linear export and 66 planned product cases. Application tests await implementation. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

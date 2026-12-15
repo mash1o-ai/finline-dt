@@ -83,3 +83,30 @@ Follow the [delivery plan](../02-plan/README.md#branch-milestones-and-completion
 | M2 · Imports, simulations, assistant and support | Extend the approved services on `phase-2-intelligence` with verified imports, scenarios, authorized retrieval and model adapters, optional quotes and news, and a separately scoped support queue. | Verify confirmation before import writes, scenario isolation, citation access and model consent, stale quotes, and requester and operator isolation. Run full regression and review rollback evidence. |
 
 Use pytest for calculation, migration and API tests and Playwright for browser flows. Register acceptance test evidence in the tracker and run the repository validation gate. Keep the 1 January 2027 target subject to capacity review. Confirm product assumptions and provider terms before enabling affected workflows.
+
+## Runtime and trust boundaries
+
+The local browser connects to FastAPI on the loopback interface. FastAPI serves the bundled UI, validates sessions and enforces authorization before querying the database. The UI displays server-calculated results. Keep SQLite, backups and any M2 documents outside served directories. The local installation needs internet access to obtain dependencies during setup. The installed build and its acceptance flows run with outbound networking disabled.
+
+| Boundary | Design and failure behavior |
+| --- | --- |
+| Browser to API | Use same-origin requests and server-side sessions. Reject expired sessions and unauthorized scope changes. On logout, account switch or access loss, clear the corresponding client cache. |
+| API to persistence | Apply owner and membership filters before reading or aggregating rows. Use transactions for changes that affect multiple records. A migration failure prevents the new version from serving requests. Preserve the database for recovery. |
+| Product services to calculations | Pass authorized, dated inputs and effective rule versions into deterministic calculations. Return the input coverage, amount, rule version and explanation from the same calculation. Missing inputs produce an incomplete result with the known values. |
+| M2 providers | Keep provider access behind replaceable adapters. Market providers receive public symbols. Hosted model calls require explicit consent and authorized context. Disabled or failed adapters leave manual workflows available. |
+| M2 support | Ticket access follows requester and operator permissions. Operator notes and assignments have separate visibility. A ticket reference confers no access to the financial record. |
+
+## Data ownership and lifecycle
+
+M0 establishes one owner per synthetic record and demonstrates that an account cannot read another account’s record. M1 adds personal instruments and family records. Group visibility, eligibility to fund a bill, and authority to edit are separate decisions. Evaluate current eligibility when calculating a result and again when delivering a generated artifact. In M2, extend the same controls to document passages, scenarios and assistant citations.
+
+A published forecast is reproducible from its authorized input revision, as-of date, horizon and rule versions while those inputs are retained. Replay never grants access. Keep financial inputs out of operational logs and put security-relevant changes in an audit trail under the applicable retention policy.
+
+## Upgrade, recovery and release
+
+- **M0.** Verify cold start from an empty database, then back up and restore a seeded database. Run migrations before opening the application. On failure, stop the upgrade, preserve the failed snapshot for diagnosis and restore from a verified backup if needed.
+- **M1.** Exercise migrations from the accepted M0 baseline. Verify identities, ownership and session behavior after upgrade. Reconcile forecast, calendar and export results before accepting the milestone.
+- **M2.** Verify migrations from accepted M1 data and exercise missing providers, queued extraction retries and disabled integrations. Roll back only to a version compatible with the current schema, or restore the matched backup and document its recovery point.
+- **Hosted deployment.** Review PostgreSQL migration, backup recovery, encryption, secret management and operating ownership separately before approval. See the [database design](database-design.md) and [CI/CD plan](../06-deliver/ci-cd-devops.md).
+
+Use the [test design](../05-test/TDD.md) to connect these design decisions to test levels, fixtures and milestone acceptance evidence.

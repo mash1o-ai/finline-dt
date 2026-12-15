@@ -1,6 +1,6 @@
 # Test
 
-**Status:** Upcoming.
+**Status:** Upcoming. See the [test design and test-driven development guide](TDD.md) for fixtures, milestone checks and test evidence.
 
 Store the test plan, requirement-to-case mapping, synthetic data references, results, defect log, and user acceptance evidence here. Cover financial correctness, family permissions, access revocation, and the main end-to-end workflows.
 
