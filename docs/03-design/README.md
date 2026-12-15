@@ -1,5 +1,7 @@
 # Design
 
+Use the [existing FinLife UI design pack](FinLife-UI-concepts.pdf) as the screen reference for demos and design reviews.
+
 **Status:** Upcoming.
 
 The [high-level design](HLD.md) and [architecture diagrams](architecture-diagram.md) are available for planning review before the design stage begins.

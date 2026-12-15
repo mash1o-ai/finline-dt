@@ -59,6 +59,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-15 | Prototype design | Codex | gpt-6.2-sol | BR-02/06/08/09/10/12 | Created the [FinLife Figma demo](https://www.figma.com/design/WgVUNGUWFKlhd3KX06ZQDC?node-id=1-2) with 15 editable screens. Read back all 89 click destinations in Figma. Forecasts, pledges and exports use scripted example states. Live application and usability verification are pending. |
 
+| 2026-12-15 | Design | Codex | gpt-6.2-sol | UI design reference | Removed the 15 Figma demo screens and verified that the demo page is empty. The [existing design pack](03-design/FinLife-UI-concepts.pdf) is the screen reference. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
