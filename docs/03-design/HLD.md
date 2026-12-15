@@ -1,6 +1,6 @@
 # FinLife high-level design
 
-**Status:** Proposed for review during 02 Plan · 13 December 2026
+**Status:** Frozen design baseline · 2026-12-15
 
 **Baseline:** [BRD v0.6](../01-requirements-gathering/BRD.md) and [completion tracker](../02-plan/completion-tracker.csv). This design supports the frozen requirements. The release subset, capacity and dates are planning decisions.
 

@@ -61,6 +61,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-15 | Design | Codex | gpt-6.2-sol | UI design reference | Removed the 15 Figma demo screens and verified that the demo page is empty. The [existing design pack](03-design/FinLife-UI-concepts.pdf) is the screen reference. |
 
+| 2026-12-15 | Design freeze | Codex | gpt-6.2-sol | M0–M2 | Recorded user approval of the [design baseline](03-design/README.md), including separate frontend and backend folders, backend-owned business logic and Alembic migrations. Feature and Linear export validation passed. Implementation approval is pending. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

@@ -1,6 +1,6 @@
 # FinLife Foundation low-level design
 
-**Status:** Proposed for review · 13 December 2026
+**Status:** Frozen design baseline · 2026-12-15
 
 **Scope:** M0 runtime and controls, M1 product contracts, and proposed M2 extension contracts. See the [delivery plan](../02-plan/README.md).
 

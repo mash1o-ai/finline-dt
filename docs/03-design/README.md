@@ -2,11 +2,17 @@
 
 Use the [existing FinLife UI design pack](FinLife-UI-concepts.pdf) as the screen reference for demos and design reviews.
 
-**Status:** Upcoming.
+**Status:** Design baseline frozen on 2026-12-15 by user approval.
 
-The [high-level design](HLD.md) and [architecture diagrams](architecture-diagram.md) are available for planning review before the design stage begins.
+- Keep `frontend/` and `backend/` separate from M0. The frontend owns screens and presentation. The backend owns business rules, calculations, authorization and persistence.
+- Keep database schema changes in `backend/alembic/` and version them in Git. Verify SQLite migrations and restore in M0.
+- Use the existing UI design pack and the [test design](../05-test/TDD.md) alongside the HLD and LLD. Deliver in M0 → M1 → M2 order.
 
-The [UI design proposal](ui-design-pack.md) and [six screen concepts](FinLife-UI-concepts.pdf) illustrate mobile onboarding, personal and family dashboards, history, reporting and forecasting for approval.
+The freeze establishes the design reference for delivery. Open decisions in the detailed documents retain their recorded status. Implementation requires separate approval.
+
+The [high-level design](HLD.md) and [architecture diagrams](architecture-diagram.md) describe the frozen architecture baseline.
+
+The [UI design proposal](ui-design-pack.md) and [six screen concepts](FinLife-UI-concepts.pdf) illustrate mobile onboarding, personal and family dashboards, history, reporting and forecasting for design review.
 
 The [Foundation low-level design](foundation-lld.md) covers frontend routes, backend contracts, persistence and verification for M0 and M1, plus proposed M2 extension contracts.
 
