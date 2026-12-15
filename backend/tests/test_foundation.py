@@ -97,3 +97,18 @@ def test_preview_login_accepts_only_configured_origin(tmp_path):
         assert logout.status_code == 204
         assert "partitioned" in logout.headers["set-cookie"].lower()
         assert client.get("/api/v1/me", headers=headers).status_code == 401
+
+
+def test_swagger_docs_and_schema_are_served_locally(client):
+    response = client.get("/api/docs")
+    assert response.status_code == 200
+    assert "/api/openapi.json" in response.text
+    for asset in ("swagger-ui-bundle.js", "swagger-ui.css", "favicon-32x32.png"):
+        url = "/api/docs-assets/" + asset
+        assert url in response.text
+        assert client.get(url).status_code == 200
+    schema = client.get("/api/openapi.json").json()
+    assert "/api/v1/health" in schema["paths"]
+    assert "/api/v1/auth/session" in schema["paths"]
+    parameters = schema["paths"]["/api/v1/auth/session"]["delete"]["parameters"]
+    assert any(item["name"] == "X-CSRF-Token" and item["in"] == "header" for item in parameters)

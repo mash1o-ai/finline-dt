@@ -20,6 +20,9 @@ def verify(origin):
             return error.read()
 
     assert b"FinLife" in call("/")
+    assert b"/api/openapi.json" in call("/api/docs")
+    assert "/api/v1/health" in json.loads(call("/api/openapi.json"))["paths"]
+    assert call("/api/docs-assets/swagger-ui-bundle.js")
     assert json.loads(call("/api/v1/health")) == {"status": "ok"}
     call("/api/v1/me", expected=401)
     session = json.loads(call(

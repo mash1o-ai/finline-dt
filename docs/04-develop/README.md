@@ -51,3 +51,9 @@ docker compose exec backend /app/.venv/bin/python -m app provision demo
 ```
 
 Open http://127.0.0.1:8700 and sign in with the synthetic passphrase you entered. Set `FINLIFE_PORT` to change the host port. Nginx serves the compiled React frontend and forwards `/api/` to the private backend service. The backend runs migrations on startup and persists SQLite in the Compose volume. `docker compose down` stops both services and retains the volume. This configuration is for local M0 validation with synthetic data.
+
+## Development API documentation
+
+Open **Swagger UI** at `/api/docs` on the running service. In the default local setup, use http://127.0.0.1:8765/api/docs. With Docker Compose, use http://127.0.0.1:8700/api/docs. The generated OpenAPI schema is at `/api/openapi.json`. Swagger assets are bundled locally and work without a CDN.
+
+Use **Try it out** to call the health endpoint. For protected endpoints, sign in with a synthetic account in the same browser. Successful sign-in stores an HttpOnly session cookie. The sign-out operation requires the session’s `csrf_token` from `GET /api/v1/me` in the `X-CSRF-Token` header.

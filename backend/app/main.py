@@ -7,12 +7,14 @@ from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
+from swagger_ui_bundle import swagger_ui_path
 from starlette.exceptions import HTTPException as StarletteError
 
 from .storage import PASSWORDS, engine_for
@@ -56,7 +58,30 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
         finally:
             engine.dispose()
 
-    app = FastAPI(title="FinLife Foundation", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(
+        title="FinLife Foundation", version="0.1.0", lifespan=lifespan,
+        openapi_url="/api/openapi.json", docs_url=None, redoc_url=None,
+    )
+
+    # The M0 schema uses OpenAPI 3.0 constructs supported by the bundled UI.
+    app.openapi_version = "3.0.3"
+
+    @app.get("/api/docs", include_in_schema=False)
+    def swagger_docs():
+        return get_swagger_ui_html(
+            openapi_url=app.openapi_url,
+            title="FinLife Foundation API",
+            swagger_js_url="/api/docs-assets/swagger-ui-bundle.js",
+            swagger_css_url="/api/docs-assets/swagger-ui.css",
+            swagger_favicon_url="/api/docs-assets/favicon-32x32.png",
+            swagger_ui_parameters={"validatorUrl": None},
+        )
+
+    @app.get("/docs", include_in_schema=False)
+    def redirect_docs():
+        return RedirectResponse("/api/docs")
+
+    app.mount("/api/docs-assets", StaticFiles(directory=swagger_ui_path), name="swagger-assets")
 
     def error(request, status):
         return JSONResponse(status_code=status, content={
@@ -158,9 +183,9 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
         return identity(request)
 
     @app.delete("/api/v1/auth/session", status_code=204)
-    def logout(request: Request):
+    def logout(request: Request, csrf_token: str = Header(default="", alias="X-CSRF-Token")):
         user = identity(request)
-        if not secrets.compare_digest(request.headers.get("X-CSRF-Token", "").encode(),
+        if not secrets.compare_digest(csrf_token.encode(),
                                       user["csrf_token"].encode()):
             raise HTTPException(403)
         with engine.begin() as connection:

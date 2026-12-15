@@ -75,6 +75,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-15 | M0 progress and handoff plan | Codex | gpt-6.2-sol | M0-01–06 | Added the [implementation plan](04-develop/m0-implementation-plan.md) and [M0 progress tracker](02-plan/m0-progress.csv). Regenerated the Linear CSV and checked status alignment. Five work items have local evidence. M0-06 awaits CI confirmation and acceptance. |
 
+| 2026-12-15 | M0 API documentation | Codex | gpt-6.2-sol | M0-02 | Added offline Swagger UI, its OpenAPI schema and documented the sign-out header. Eight backend tests and both Chromium smoke tests passed. Docker smoke now checks Swagger routes. Local Docker rebuild verification is pending because daemon storage filled. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
