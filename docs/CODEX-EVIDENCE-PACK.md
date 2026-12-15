@@ -77,6 +77,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-15 | M0 API documentation | Codex | gpt-6.2-sol | M0-02 | Added offline Swagger UI, its OpenAPI schema and documented the sign-out header. Eight backend tests and both Chromium smoke tests passed. Docker smoke now checks Swagger routes. Local Docker rebuild verification is pending because daemon storage filled. |
 
+| 2026-12-15 | M0 setup implementation and validation | Codex setup implementer | Not exposed | [M0-02, M0-03, M0-04 and M0-06](02-plan/README.md#m0-application-foundation) | [Clean setup](../backend/tests/test_setup.py) reproduced a SQLite open failure before migration. The [guide](04-develop/README.md#running-the-m0-foundation) now migrates first. Both account IDs survived repeat migration. Each owner could read their sample, received 404 for the other and 401 on replay after sign-out. With `PYTHONPATH` unset, bare pytest failed to import `app`. The [CI command](../.github/workflows/foundation.yml) using `python -m pytest -q` collected and passed all nine tests locally. Feature validation passed for 16 features and 66 cases. Remote CI and M0 acceptance remain pending. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

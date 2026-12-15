@@ -18,12 +18,17 @@ Install Python 3.12, uv, and Node.js 24. From the repository root, install locke
 (cd frontend && npm ci && npm run build)
 ```
 
-Provision a synthetic local account and start the service. Enter a synthetic passphrase when prompted. The service binds to loopback at http://127.0.0.1:8765 and stores data in `backend/local/` by default. Set `FINLIFE_DB` to select another SQLite path.
+**First run.** From the repository root, create the SQLite database and its parent directory before provisioning a synthetic account. Enter a synthetic passphrase of 12–256 characters when prompted. The default database is `backend/local/finlife.sqlite`. If you set `FINLIFE_DB`, use the same path for every command.
 
 ```sh
-cd backend
-uv run --offline --no-sync python -m app provision demo
-uv run --offline --no-sync python -m app serve
+(cd backend && uv run --offline --no-sync python -m app migrate)
+(cd backend && uv run --offline --no-sync python -m app provision demo)
+```
+
+**Start or restart.** Run this from the repository root and sign in as `demo` at http://127.0.0.1:8765. The service runs migrations on startup and reuses the existing account.
+
+```sh
+(cd backend && uv run --offline --no-sync python -m app serve)
 ```
 
 ## Test locations and commands
@@ -32,12 +37,12 @@ Run these commands from the repository root. Install Playwright Chromium once wi
 
 | Area | Cases | Command |
 | --- | --- | --- |
-| API, security and migration | `backend/tests/` | `(cd backend && uv run --offline --no-sync pytest -q)` |
+| API, security and migration | `backend/tests/` | `(cd backend && uv run --offline --no-sync python -m pytest -q)` |
 | Frontend component | `frontend/tests/screen.test.tsx` | `(cd frontend && npm test)` |
 | Frontend type checks and bundle | `frontend/src/` | `(cd frontend && npm run build)` |
 | Local browser | `frontend/tests/foundation.spec.ts` | `(cd frontend && npm run test:browser)` |
 
-The browser smoke test starts FastAPI with a temporary SQLite database and rejects external page requests. The initial schema has no predecessor to upgrade from. M0 remains a local synthetic-data foundation.
+Stop the local service before the browser tests or start it with `serve --port 8766`. Playwright needs port 8765 for its own FastAPI server with a temporary SQLite database. The smoke test rejects external page requests. The initial schema has no predecessor to upgrade from. M0 remains a local synthetic-data foundation.
 
 For an authenticated HTTPS preview behind a proxy, set `FINLIFE_PREVIEW_ORIGIN` to the exact external HTTPS origin with no trailing slash. Preview sign-in requires that origin and issues a Secure session cookie.
 
