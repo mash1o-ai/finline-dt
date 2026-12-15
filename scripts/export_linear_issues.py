@@ -22,12 +22,25 @@ def render():
     )
     if [task[0] for task in tasks] != [f"M0-{number:02}" for number in range(1, 7)]:
         raise ValueError("Expected M0-01 through M0-06 in the delivery plan")
+    with (PLAN / "m0-progress.csv").open(encoding="utf-8", newline="") as source:
+        progress_rows = list(csv.DictReader(source))
+    progress = {row["work_item_id"]: row for row in progress_rows}
+    if len(progress_rows) != len(tasks) or set(progress) != {task[0] for task in tasks}:
+        raise ValueError("M0 progress must contain one row per foundation task")
     for key, name, scope, acceptance in tasks:
         scope = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", scope)
         handoff = ("After M0-01 through M0-05 pass, record M0 acceptance before M1."
                    if key == "M0-06" else "Required for M0-06 handoff.")
         description = f"{scope}\n\n**Acceptance**\n{acceptance}\n\n{handoff} Branch `phase-0-foundation`."
-        writer.writerow((f"{key} · {name}", description, "Backlog", "No priority", "", "", "FinLife M0"))
+        record = progress[key]
+        if record["status"] not in STATUS or (record["status"] == "Complete" and not record["evidence"].strip()):
+            raise ValueError(f"{key} has invalid status or missing completion evidence")
+        if record["evidence"]:
+            description += f"\n\n**Evidence**\n{record['evidence']}"
+        if record["remaining"]:
+            description += f"\n\n**Remaining**\n{record['remaining']}"
+        writer.writerow((f"{key} · {name}", description, STATUS[record["status"]],
+                         "No priority", "", "", "FinLife M0"))
 
     with (PLAN / "completion-tracker.csv").open(encoding="utf-8", newline="") as source:
         rows = list(csv.DictReader(source))

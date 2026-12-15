@@ -1,5 +1,7 @@
 # Development handoff
 
+See the [M0 implementation and handoff plan](m0-implementation-plan.md) for code locations, verification and remaining acceptance steps.
+
 The [design baseline](../03-design/README.md) is frozen. M0 development uses `phase-0-foundation` and the [six M0 work items](../02-plan/README.md#m0-application-foundation) to guide development.
 
 - Set up separate `frontend/` and `backend/` folders. Keep business rules, calculations and authorization in the backend, with versioned migrations in `backend/alembic/`.

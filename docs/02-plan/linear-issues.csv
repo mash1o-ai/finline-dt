@@ -4,37 +4,61 @@
 **Acceptance**
 The frontend builds and opens offline after setup. An unauthenticated user cannot open the protected page.
 
-Required for M0-06 handoff. Branch `phase-0-foundation`.","Backlog","No priority","","","FinLife M0"
+Required for M0-06 handoff. Branch `phase-0-foundation`.
+
+**Evidence**
+React build and Chromium sign-in and protected-view smoke passed at 84169a4.","Done","No priority","","","FinLife M0"
 "M0-02 · Backend","FastAPI scaffold, versioned API, health endpoint, OpenAPI contract and standard error response. Serve the built UI and API from the same local origin.
 
 **Acceptance**
 A smoke check starts the service, calls the health endpoint and verifies a protected API response from the frontend.
 
-Required for M0-06 handoff. Branch `phase-0-foundation`.","Backlog","No priority","","","FinLife M0"
+Required for M0-06 handoff. Branch `phase-0-foundation`.
+
+**Evidence**
+FastAPI health and authenticated API checks passed through Nginx at 84169a4.","Done","No priority","","","FinLife M0"
 "M0-03 · Database","Local SQLite through SQLAlchemy, with Alembic migrations, foreign keys and synthetic accounts. Follow the database design for migration history and portability.
 
 **Acceptance**
 A fresh database migrates successfully, an older fixture upgrades once a prior revision exists, and a restored fixture preserves account identity and constraints.
 
-Required for M0-06 handoff. Branch `phase-0-foundation`.","Backlog","No priority","","","FinLife M0"
+Required for M0-06 handoff. Branch `phase-0-foundation`.
+
+**Evidence**
+Alembic 0001 and backup restore tests passed. Compose retained the account after a backend restart at 84169a4.
+
+**Remaining**
+Historical upgrade fixture applies when a second revision exists.","Done","No priority","","","FinLife M0"
 "M0-04 · Security","Local sign-in, password hashing, expiring and revocable sessions, request forgery protection and a server-side ownership check. Keep the service bound to loopback by default.
 
 **Acceptance**
 Two synthetic accounts can sign in and sign out. Tests deny cross-account access and reuse of a revoked session.
 
-Required for M0-06 handoff. Branch `phase-0-foundation`.","Backlog","No priority","","","FinLife M0"
+Required for M0-06 handoff. Branch `phase-0-foundation`.
+
+**Evidence**
+Backend tests passed for account isolation CSRF throttling expiry and revocation. Preview sign-out returned 204.","Done","No priority","","","FinLife M0"
 "M0-05 · Diagnostics","Structured local logs with request IDs, sanitized API errors and a minimal diagnostic view for the signed-in user.
 
 **Acceptance**
 A synthetic failure has a matching request ID across UI and logs, with credentials and financial values excluded.
 
-Required for M0-06 handoff. Branch `phase-0-foundation`.","Backlog","No priority","","","FinLife M0"
+Required for M0-06 handoff. Branch `phase-0-foundation`.
+
+**Evidence**
+Scoped diagnostics test passed. Preview request IDs and HTTP statuses matched service logs.","Done","No priority","","","FinLife M0"
 "M0-06 · Tooling and handoff","Reproducible setup commands, pinned dependencies, frontend build and lint, backend tests, and a browser smoke test integrated with repository validation. See the CI/CD plan.
 
 **Acceptance**
 A clean checkout runs after setup without network access or provider credentials. Record validation results, commit and CI evidence in the Evidence Pack.
 
-After M0-01 through M0-05 pass, record M0 acceptance before M1. Branch `phase-0-foundation`.","Backlog","No priority","","","FinLife M0"
+After M0-01 through M0-05 pass, record M0 acceptance before M1. Branch `phase-0-foundation`.
+
+**Evidence**
+Seven backend tests and frontend unit build Chromium and Docker smoke passed. Two images verified at 84169a4.
+
+**Remaining**
+Confirm GitHub CI and record milestone acceptance before integrating into M1.","In Progress","No priority","","","FinLife M0"
 "US-12-01 · Sign in and isolate records","BR-12 · Account and data controls
 
 As a FinLife user, I want to sign in and isolate records.

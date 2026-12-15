@@ -73,6 +73,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-15 | M0 container delivery | Codex | gpt-6.2-sol | M0-01–06 | Matched the demo transcript to service request IDs. Seven backend tests, frontend unit and Chromium smoke tests, and build passed. Built separate Nginx and Python images and passed the Compose smoke before and after a backend restart with the same SQLite volume. Added the [Docker setup](04-develop/README.md#running-m0-with-docker-compose) and CI smoke. |
 
+| 2026-12-15 | M0 progress and handoff plan | Codex | gpt-6.2-sol | M0-01–06 | Added the [implementation plan](04-develop/m0-implementation-plan.md) and [M0 progress tracker](02-plan/m0-progress.csv). Regenerated the Linear CSV and checked status alignment. Five work items have local evidence. M0-06 awaits CI confirmation and acceptance. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

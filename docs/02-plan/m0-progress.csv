@@ -1,0 +1,7 @@
+work_item_id,status,evidence,remaining
+M0-01,Complete,React build and Chromium sign-in and protected-view smoke passed at 84169a4.,
+M0-02,Complete,FastAPI health and authenticated API checks passed through Nginx at 84169a4.,
+M0-03,Complete,Alembic 0001 and backup restore tests passed. Compose retained the account after a backend restart at 84169a4.,Historical upgrade fixture applies when a second revision exists.
+M0-04,Complete,Backend tests passed for account isolation CSRF throttling expiry and revocation. Preview sign-out returned 204.,
+M0-05,Complete,Scoped diagnostics test passed. Preview request IDs and HTTP statuses matched service logs.,
+M0-06,In progress,Seven backend tests and frontend unit build Chromium and Docker smoke passed. Two images verified at 84169a4.,Confirm GitHub CI and record milestone acceptance before integrating into M1.
