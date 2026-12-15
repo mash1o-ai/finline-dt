@@ -63,6 +63,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-15 | Design freeze | Codex | gpt-6.2-sol | M0–M2 | Recorded user approval of the [design baseline](03-design/README.md), including separate frontend and backend folders, backend-owned business logic and Alembic migrations. Feature and Linear export validation passed. Implementation approval is pending. |
 
+| 2026-12-15 | M0 handoff planning | Codex | gpt-6.2-sol | M0–M2 | Updated the repository README, SDLC roadmap, delivery plan and development handoff after the design freeze. Recorded `phase-0-foundation` as the next branch from `main`. Feature and Linear export validation passed. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

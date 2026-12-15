@@ -1,13 +1,13 @@
 # FinLife SDLC roadmap
 
-**Current stage:** 02 Plan, active since 13 December 2026. **Kickoff:** 4 December 2026. **Target delivery:** 1 January 2027, subject to capacity review. See the [completion tracker and branch milestones](02-plan/README.md).
+**Current state:** Design frozen. M0 development handoff is next. **Kickoff:** 4 December 2026. **Target delivery:** 1 January 2027, subject to capacity review. See the [completion tracker and branch milestones](02-plan/README.md).
 
 | Stage | Target | Status | Evidence to advance |
 | --- | --- | --- | --- |
 | [01 Requirements gathering](01-requirements-gathering/README.md) | Week 1 | Complete on 13 December | Frozen BRD v0.6, feature specs, acceptance cases, and open decisions carried into planning |
-| [02 Plan](02-plan/README.md) | Started 13 December | Active | Prioritized backlog, effort and capacity check, owners, dependencies, and release target |
+| [02 Plan](02-plan/README.md) | Started 13 December | Milestone sequence agreed. Capacity review remains open. | Prioritized backlog, effort and capacity check, owners, dependencies, and release target |
 | [03 Design](03-design/README.md) | Week 2 | Baseline frozen | Reviewed workflows, data and calculation rules, privacy design, and testable acceptance cases |
-| [04 Develop](04-develop/README.md) | After design review and explicit implementation approval | Upcoming | [M0 foundation](02-plan/README.md#m0-application-foundation) accepted before M1 feature development, with scope and checks linked to requirements |
+| [04 Develop](04-develop/README.md) | After the M0 kickoff | Ready for handoff | [M0 foundation](02-plan/README.md#m0-application-foundation) accepted before M1 feature development, with scope and checks linked to requirements |
 | [05 Test](05-test/README.md) | Weeks 3–4 | Upcoming | Acceptance and regression results, defect disposition, and release recommendation |
 | [06 Deliver](06-deliver/README.md) | End of week 4 | Upcoming | Release decision, deployment verification, rollback readiness, and handoff |
 

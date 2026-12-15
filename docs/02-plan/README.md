@@ -1,6 +1,6 @@
 # FinLife delivery plan
 
-**Status:** Active since 13 December 2026. The user approved [BRD v0.6](../01-requirements-gathering/BRD.md) as the frozen planning baseline. The BR-16 addendum brings the plan to 16 features and 66 product stories. Six foundation tasks bring the total to **72 planned work items**.
+**Status:** Design frozen. Preparing the M0 development handoff. The user approved [BRD v0.6](../01-requirements-gathering/BRD.md) as the frozen planning baseline. The BR-16 addendum brings the plan to 16 features and 66 product stories. Six foundation tasks bring the total to **72 planned work items**.
 
 Record the approved scope baseline, prioritized backlog, estimates, available capacity, owners, dependencies, milestones and risks here. Map backlog items to BRD IDs and identify the first-release scope that fits within the one-month timebox.
 
@@ -19,7 +19,7 @@ Use the [proposed high-level design](../03-design/HLD.md) to estimate the offlin
 
 ## Branch milestones and completion tracker
 
-**M0 → M1 → M2** is the delivery order. The project is in 02 Plan. Review the design and obtain explicit implementation approval before starting M0. Keep 1 January 2027 as the delivery target pending estimates for all three milestones and final regression. The December dates in the story tracker are earlier estimates.
+**M0 → M1 → M2** is the delivery order. The [design baseline](../03-design/README.md) is frozen. At the next kickoff, create `phase-0-foundation` from the latest `main` and start with the six M0 work items. Keep 1 January 2027 as the delivery target pending estimates for all three milestones and final regression. The December dates in the story tracker are earlier estimates.
 
 | Ordered milestone | Branch | Planned scope | Acceptance and handoff |
 | --- | --- | --- | --- |
@@ -53,11 +53,11 @@ Use one FinLife project with the three milestones above in order. Review progres
 | M0-05 Diagnostics | Structured local logs with request IDs, sanitized API errors and a minimal diagnostic view for the signed-in user. | A synthetic failure has a matching request ID across UI and logs, with credentials and financial values excluded. |
 | M0-06 Tooling and handoff | Reproducible setup commands, pinned dependencies, frontend build and lint, backend tests, and a browser smoke test integrated with repository validation. See the [CI/CD plan](../06-deliver/ci-cd-devops.md#continuous-integration). | A clean checkout runs after setup without network access or provider credentials. Record validation results, commit and CI evidence in the Evidence Pack. |
 
-**Gate to M1:** Review the agreed design and obtain explicit approval before starting M0. Once M0 checks pass, record the accepted commit and evidence, integrate that baseline into the M1 branch, and confirm approval to begin feature development. Track M0 acceptance against the six checks above and product acceptance against the story CSV.
+**Gate to M1:** Begin M0 at the development kickoff. Once M0 checks pass, record the accepted commit and evidence, integrate that baseline into the M1 branch, and confirm approval to begin feature development. Track M0 acceptance against the six checks above and product acceptance against the story CSV.
 
 ## Progress as of 13 December 2026
 
-**Active stage:** 02 Plan. The frozen requirements and BR-16 addendum have 66 planned stories and acceptance cases. Application implementation and executable product tests have zero completed stories.
+**Current state:** Design frozen. M0 branch kickoff is next. The frozen requirements and BR-16 addendum have 66 planned stories and acceptance cases. Application implementation and executable product tests have zero completed stories.
 
 | Milestone | Product features | Planned items | Progress |
 | --- | --- | --- | --- |
