@@ -57,6 +57,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-15 | Detailed design and test planning | Codex | gpt-6.2-sol | M0–M2 | Expanded the [HLD](03-design/HLD.md) and [LLD](03-design/foundation-lld.md) with runtime boundaries, recovery and failure behavior. Added the [TDD](05-test/TDD.md) with planned test levels, synthetic fixtures and milestone checks. Verified document links, all six M0 check references, the Linear export and 66 planned product cases. Application tests await implementation. |
 
+| 2026-12-15 | Prototype design | Codex | gpt-6.2-sol | BR-02/06/08/09/10/12 | Created the [FinLife Figma demo](https://www.figma.com/design/WgVUNGUWFKlhd3KX06ZQDC?node-id=1-2) with 15 editable screens. Read back all 89 click destinations in Figma. Forecasts, pledges and exports use scripted example states. Live application and usability verification are pending. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
