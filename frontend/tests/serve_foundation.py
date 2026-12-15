@@ -1,0 +1,15 @@
+"""Start the built application against an isolated synthetic database."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import uvicorn
+
+from app.main import create_app
+from app.storage import migrate, provision
+
+with TemporaryDirectory() as directory:
+    database = Path(directory) / "smoke.sqlite"
+    migrate(database)
+    provision(database, "demo", "synthetic browser passphrase")
+    assets = Path(__file__).resolve().parents[1] / "dist"
+    uvicorn.run(create_app(database, static_dir=assets), host="127.0.0.1", port=8765, access_log=False)

@@ -1,0 +1,18 @@
+import { defineConfig } from '@playwright/test'
+
+export default defineConfig({
+  testMatch: 'foundation.spec.ts',
+  use: {
+    baseURL: 'http://127.0.0.1:8765',
+    launchOptions: process.env.FINLIFE_CHROMIUM
+      ? { executablePath: process.env.FINLIFE_CHROMIUM }
+      : {},
+  },
+  webServer: {
+    command: 'cd ../backend && .venv/bin/python ../frontend/tests/serve_foundation.py',
+    env: { PYTHONPATH: '.' },
+    url: 'http://127.0.0.1:8765/api/v1/health',
+    timeout: 20000,
+    reuseExistingServer: false,
+  },
+})

@@ -2,7 +2,7 @@
 
 FinLife is an India-first personal finance platform for tracking net worth, upcoming commitments, and how income covers obligations.
 
-The design baseline is frozen. The next step is M0 development on a new `phase-0-foundation` branch from `main`.
+The design baseline is frozen. M0 foundation code is on `phase-0-foundation` and is ready for milestone review.
 
 | Milestone | Scope |
 | --- | --- |
@@ -16,3 +16,5 @@ The design baseline is frozen. The next step is M0 development on a new `phase-0
 - [Development handoff](docs/04-develop/README.md)
 - [Test design](docs/05-test/TDD.md)
 - [Codex Evidence Pack](docs/CODEX-EVIDENCE-PACK.md)
+
+See [local setup and test commands](docs/04-develop/README.md#running-the-m0-foundation) to run the M0 foundation.

@@ -42,7 +42,7 @@ Use one FinLife project with the three milestones above in order. Review progres
 
 ## M0 Application foundation
 
-**Status:** Planned. No branch or implementation work has started. M0 establishes a runnable base with synthetic data. Full product workflows and their existing BRD acceptance cases belong to M1 and M2. Use the [Foundation LLD](../03-design/foundation-lld.md) and [security design](../03-design/security-design.md) as design inputs.
+**Status:** The M0 foundation is implemented on `phase-0-foundation` and awaits milestone acceptance. M0 establishes a runnable base with synthetic data. Full product workflows and their existing BRD acceptance cases belong to M1 and M2. Use the [Foundation LLD](../03-design/foundation-lld.md) and [security design](../03-design/security-design.md) as design inputs.
 
 | Work item | Planned deliverable | Evidence to accept |
 | --- | --- | --- |

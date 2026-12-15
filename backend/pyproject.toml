@@ -1,0 +1,18 @@
+[project]
+name = "finlife-foundation"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "anyio==4.12.1",
+    "fastapi==0.116.2",
+    "pwdlib[argon2]>=0.4.2",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.57.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]

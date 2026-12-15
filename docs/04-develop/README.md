@@ -1,8 +1,38 @@
 # Development handoff
 
-The [design baseline](../03-design/README.md) is frozen. At kickoff, branch from the latest `main` into `phase-0-foundation` and use the [six M0 work items](../02-plan/README.md#m0-application-foundation) to guide development.
+The [design baseline](../03-design/README.md) is frozen. M0 development uses `phase-0-foundation` and the [six M0 work items](../02-plan/README.md#m0-application-foundation) to guide development.
 
 - Set up separate `frontend/` and `backend/` folders. Keep business rules, calculations and authorization in the backend, with versioned migrations in `backend/alembic/`.
 - Use synthetic accounts and data. Verify the installed application runs offline.
 - Follow the [test design](../05-test/TDD.md) and [CI/CD plan](../06-deliver/ci-cd-devops.md). Record work item IDs, pull requests, test results and migration evidence in the [Codex Evidence Pack](../CODEX-EVIDENCE-PACK.md).
 - Accept M0 and integrate its baseline into `phase-1-foundation` before M1 feature work. Accept and integrate M1 before starting M2 on `phase-2-intelligence`.
+
+## Running the M0 foundation
+
+Install Python 3.12, uv, and Node.js 24. From the repository root, install locked dependencies and build the frontend.
+
+```sh
+(cd backend && uv sync --locked)
+(cd frontend && npm ci && npm run build)
+```
+
+Provision a synthetic local account and start the service. Enter a synthetic passphrase when prompted. The service binds to loopback at http://127.0.0.1:8765 and stores data in `backend/local/` by default. Set `FINLIFE_DB` to select another SQLite path.
+
+```sh
+cd backend
+uv run --offline --no-sync python -m app provision demo
+uv run --offline --no-sync python -m app serve
+```
+
+## Test locations and commands
+
+Run these commands from the repository root. Install Playwright Chromium once with `(cd frontend && npx playwright install chromium)`, or set `FINLIFE_CHROMIUM` to an installed Chromium executable.
+
+| Area | Cases | Command |
+| --- | --- | --- |
+| API, security and migration | `backend/tests/` | `(cd backend && uv run --offline --no-sync pytest -q)` |
+| Frontend component | `frontend/tests/screen.test.tsx` | `(cd frontend && npm test)` |
+| Frontend type checks and bundle | `frontend/src/` | `(cd frontend && npm run build)` |
+| Local browser | `frontend/tests/foundation.spec.ts` | `(cd frontend && npm run test:browser)` |
+
+The browser smoke test starts FastAPI with a temporary SQLite database and rejects external page requests. The initial schema has no predecessor to upgrade from. M0 remains a local synthetic-data foundation.

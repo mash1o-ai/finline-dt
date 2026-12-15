@@ -65,6 +65,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-15 | M0 handoff planning | Codex | gpt-6.2-sol | M0–M2 | Updated the repository README, SDLC roadmap, delivery plan and development handoff after the design freeze. Recorded `phase-0-foundation` as the next branch from `main`. Feature and Linear export validation passed. |
 
+| 2026-12-15 | M0 development | Codex | gpt-6.2-sol | M0-01–06 | Built the loopback React/FastAPI foundation, local authentication, SQLite revision 0001, diagnostics and foundation CI. The [test commands](04-develop/README.md#test-locations-and-commands) cover six backend tests, one frontend test, one Chromium smoke test and the production build. Smoke blocks external page requests. An earlier migration fixture will become applicable when a second revision exists. Product stories and tests await approval. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

@@ -1,0 +1,182 @@
+import hashlib
+import logging
+import os
+import secrets
+import time
+from collections import deque
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException as StarletteError
+
+from .storage import PASSWORDS, engine_for
+
+COOKIE = "finlife_session"
+SESSION_SECONDS = 8 * 3600
+LOGGER = logging.getLogger("uvicorn.error")
+ERRORS = {401: "Authentication required", 403: "Request denied", 404: "Resource unavailable",
+          422: "Invalid input", 429: "Try again later", 503: "Service unavailable"}
+
+
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+class Credentials(BaseModel):
+    username: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=256)
+
+
+def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time):
+    engine = engine_for(path)
+    dummy_hash = PASSWORDS.hash(secrets.token_urlsafe(32))
+    events = deque(maxlen=100)
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        try:
+            yield
+        finally:
+            engine.dispose()
+
+    app = FastAPI(title="FinLife Foundation", version="0.1.0", lifespan=lifespan)
+
+    def error(request, status):
+        return JSONResponse(status_code=status, content={
+            "code": f"http_{status}", "message": ERRORS.get(status, "Request failed"),
+            "request_id": request.state.request_id,
+        })
+
+    @app.exception_handler(StarletteError)
+    async def http_error(request, exc):
+        return error(request, exc.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request, _exc):
+        return error(request, 422)
+
+    @app.middleware("http")
+    async def diagnostics(request, call_next):
+        request.state.request_id = secrets.token_hex(12)
+        try:
+            response = await call_next(request)
+        except Exception:
+            response = error(request, 503)
+        if request.url.path.startswith("/api/"):
+            if request.scope.get("route"):
+                route = request.scope["route"].path
+            else:
+                route = "unmatched"
+            entry = {"request_id": request.state.request_id, "operation": route,
+                     "status": response.status_code}
+            LOGGER.info("foundation request %s", entry)
+            actor = getattr(request.state, "actor", None)
+            if actor:
+                events.append((actor, entry))
+            response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Request-ID"] = request.state.request_id
+        return response
+
+    def identity(request):
+        token = request.cookies.get(COOKIE)
+        if not token:
+            raise HTTPException(401)
+        with engine.connect() as connection:
+            row = connection.exec_driver_sql(
+                "SELECT account.id, username, csrf FROM session JOIN account "
+                "ON account.id = session.account_id WHERE digest = ? AND expires > ?",
+                (digest(token), int(clock())),
+            ).first()
+        if row is None:
+            raise HTTPException(401)
+        request.state.actor = row.id
+        return {"id": row.id, "username": row.username, "csrf_token": row.csrf}
+
+    @app.get("/api/v1/health")
+    def health():
+        try:
+            with engine.connect() as connection:
+                connection.exec_driver_sql("SELECT id FROM account LIMIT 1")
+        except SQLAlchemyError:
+            raise HTTPException(503) from None
+        return {"status": "ok"}
+
+    @app.post("/api/v1/auth/session")
+    def login(credentials: Credentials, response: Response, request: Request):
+        origin = request.headers.get("origin")
+        if origin and origin != str(request.base_url).rstrip("/"):
+            raise HTTPException(403)
+        username = credentials.username.strip().casefold()
+        now = int(clock())
+        key = digest(username)
+        with engine.begin() as connection:
+            connection.exec_driver_sql("DELETE FROM login_attempt WHERE expires <= ?", (now,))
+            attempt = connection.exec_driver_sql(
+                "INSERT INTO login_attempt VALUES (?, 1, ?) ON CONFLICT(key) "
+                "DO UPDATE SET count = count + 1 RETURNING count",
+                (key, now + 60),
+            ).scalar_one()
+            account = connection.exec_driver_sql(
+                "SELECT * FROM account WHERE username = ?", (username,),
+            ).first()
+        if attempt > throttle_limit:
+            raise HTTPException(429)
+        if not PASSWORDS.verify(credentials.password, account.password_hash if account else dummy_hash) or account is None:
+            raise HTTPException(401)
+        token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+        with engine.begin() as connection:
+            connection.exec_driver_sql("DELETE FROM login_attempt WHERE key = ?", (key,))
+            connection.exec_driver_sql("DELETE FROM session WHERE expires <= ?", (now,))
+            previous = request.cookies.get(COOKIE)
+            if previous:
+                connection.exec_driver_sql("DELETE FROM session WHERE digest = ?", (digest(previous),))
+            connection.exec_driver_sql("INSERT INTO session VALUES (?, ?, ?, ?)",
+                                       (digest(token), account.id, csrf, now + SESSION_SECONDS))
+        response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite="strict")
+        return {"id": account.id, "username": username, "csrf_token": csrf}
+
+    @app.get("/api/v1/me")
+    def me(request: Request):
+        return identity(request)
+
+    @app.delete("/api/v1/auth/session", status_code=204)
+    def logout(request: Request):
+        user = identity(request)
+        if not secrets.compare_digest(request.headers.get("X-CSRF-Token", "").encode(),
+                                      user["csrf_token"].encode()):
+            raise HTTPException(403)
+        with engine.begin() as connection:
+            connection.exec_driver_sql("DELETE FROM session WHERE digest = ?",
+                                       (digest(request.cookies[COOKIE]),))
+        response = Response(status_code=204)
+        response.delete_cookie(COOKIE)
+        return response
+
+    @app.get("/api/v1/synthetic/{owner_id}")
+    def synthetic(owner_id: str, request: Request):
+        if identity(request)["id"] != owner_id:
+            raise HTTPException(404)
+        return {"label": "Protected synthetic record"}
+
+    @app.get("/api/v1/me/activity")
+    def activity(request: Request):
+        user = identity(request)
+        return [entry for owner, entry in tuple(events) if owner == user["id"]]
+
+    if static_dir and static_dir.is_dir():
+        app.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")
+    return app
+
+
+def configured_path():
+    return Path(os.environ.get("FINLIFE_DB", "local/finlife.sqlite"))
+
+
+def local_app():
+    return create_app(configured_path(), static_dir=Path(__file__).resolve().parents[2] / "frontend" / "dist")
