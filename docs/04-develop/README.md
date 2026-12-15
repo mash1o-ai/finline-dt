@@ -38,3 +38,14 @@ Run these commands from the repository root. Install Playwright Chromium once wi
 The browser smoke test starts FastAPI with a temporary SQLite database and rejects external page requests. The initial schema has no predecessor to upgrade from. M0 remains a local synthetic-data foundation.
 
 For an authenticated HTTPS preview behind a proxy, set `FINLIFE_PREVIEW_ORIGIN` to the exact external HTTPS origin with no trailing slash. Preview sign-in requires that origin and issues a Secure session cookie.
+
+## Running M0 with Docker Compose
+
+From the repository root, build the separate Nginx and Python images, start both services, and provision a synthetic test account.
+
+```sh
+docker compose up --build -d --wait
+docker compose exec backend /app/.venv/bin/python -m app provision demo
+```
+
+Open http://127.0.0.1:8700 and sign in with the synthetic passphrase you entered. Set `FINLIFE_PORT` to change the host port. Nginx serves the compiled React frontend and forwards `/api/` to the private backend service. The backend runs migrations on startup and persists SQLite in the Compose volume. `docker compose down` stops both services and retains the volume. This configuration is for local M0 validation with synthetic data.

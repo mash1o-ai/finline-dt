@@ -1,0 +1,21 @@
+services:
+  backend:
+    image: finlife-backend:m0
+    build: ./backend
+    volumes:
+      - finlife-data:/data
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+  frontend:
+    image: finlife-frontend:m0
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FINLIFE_PORT:-8700}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  finlife-data:

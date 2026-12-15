@@ -71,6 +71,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-15 | Preview session fix | Codex | gpt-6.2-sol | M0 authentication | Added partitioned preview cookies, post-login session verification and 401 recovery. Seven backend tests, frontend unit test, build and Chromium smoke passed. Verified preview configuration and session lifecycle at the restarted service. Owner browser remains unverified. |
 
+| 2026-12-15 | M0 container delivery | Codex | gpt-6.2-sol | M0-01–06 | Matched the demo transcript to service request IDs. Seven backend tests, frontend unit and Chromium smoke tests, and build passed. Built separate Nginx and Python images and passed the Compose smoke before and after a backend restart with the same SQLite volume. Added the [Docker setup](04-develop/README.md#running-m0-with-docker-compose) and CI smoke. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

@@ -30,3 +30,11 @@ jobs:
         working-directory: backend
       - run: npm test && npm run build && npm run test:browser
         working-directory: frontend
+      - name: Verify separate container images
+        run: |
+          docker compose up --build --wait
+          docker compose exec -T backend /app/.venv/bin/python -c 'from app.main import configured_path; from app.storage import provision; provision(configured_path(), "container-smoke", "synthetic container passphrase")'
+          python3 backend/tests/container_smoke.py http://127.0.0.1:8700
+      - name: Stop test containers
+        if: always()
+        run: docker compose down --volumes
