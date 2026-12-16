@@ -1,6 +1,6 @@
 # FinLife high-level design
 
-**Status:** Frozen design baseline · 2026-12-15
+**Status:** Frozen baseline dated 15 December 2026 with M1 design detail dated 16 December 2026.
 
 **Baseline:** [BRD v0.6](../01-requirements-gathering/BRD.md) and [completion tracker](../02-plan/completion-tracker.csv). This design supports the frozen requirements. The release subset, capacity and dates are planning decisions.
 
@@ -29,6 +29,26 @@ flowchart LR
     Analysis --> Storage["Private files and authorized retrieval"]
     Analysis -. Opt-in .-> Providers["Model, news and quote adapters"]
 ```
+
+## M1 architecture and delivery decisions
+
+M1 runs on `phase-1-personal-family-planning` from the signed-off M0 baseline. The deployment retains the loopback, same-origin React/FastAPI application and local SQLite. The optional local Compose setup serves the UI through Nginx and proxies the same API. SQLAlchemy and Alembic own schema evolution. M1 introduces domain boundaries within the existing backend process. See the [M1 component and revocation diagrams](architecture-diagram.md#milestone-1-local-application).
+
+| M1 slice | Component responsibility and upstream dependency |
+| --- | --- |
+| 1 · BR-12, BR-09 | Resolve M0 session identity and enforce active membership. Account-bound invitations establish family access before any shared read. |
+| 2 · BR-01, BR-10 | Store owner-scoped instruments and observations. An item grant controls the fields that may enter family views. |
+| 3 · BR-04, BR-03 | Materialize dated occurrences from commitments. Reconcile settlements once and enforce shared capacity when allocating income. |
+| 4 · BR-08 | Build deterministic cash projections from authorized dated balances, remaining occurrences and reviewed rule versions. Keep projected liquidity, unassigned funding and incomplete coverage distinct. |
+| 5 · BR-02 | Publish Individual history, current balances and forecasts, with investment and liability drill-down. Reuse calculation results across the chart, table and explanation. |
+| 6 · BR-11, BR-09, BR-03 | Resolve joint ownership to one instrument and track payer and contribution independently. Share the promise details required for planning while keeping its source private. |
+| 7 · BR-02, BR-10, BR-12 | Assemble Family outputs after filtering inputs. Apply current permissions to history and exports. Verify revocation and account lifecycle against every surface. |
+
+The user starts in Individual. The Family switch appears for active members. Group membership and ownership are independent. Viewing a shared item does not authorize spending, editing or access to its source. Apply permissions before aggregation so counts, totals, chart points and exported rows all follow the same policy. Any persisted export is private and needs a fresh access check before download.
+
+The forecast and net worth are different read models. Spendable cash uses eligible opening cash and dated receipts and payments. Net worth uses dated assets and liabilities with explicit coverage. Use the same dated input snapshot and policy versions when a dashboard requests a chart and its supporting explanation. Forecasts are reproducible from inputs, dates, rules and rounding. An absent rate or balance remains unknown.
+
+M1 acceptance requires the [seven slices](../04-develop/m1-implementation-plan.md#build-order), the [M1 regression matrix](../05-test/TDD.md#m1-personal-and-family-regression) and the signed-off M0 checks. External financial data, AI, ingestion and background provider work belong to later milestones.
 
 ## Component boundaries and traceability
 

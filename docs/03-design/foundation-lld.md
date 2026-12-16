@@ -136,6 +136,34 @@ Use pytest for deterministic, persistence and API tests, and Playwright for offl
 
 For diagnostics, exercise a failed export and a successful sharing change. Verify that the UI request reference matches the operator log, another user cannot read the activity, and synthetic secrets and balances are absent from both logs and copied summaries. Verify that the same route works offline and that a family admin cannot access another member's diagnostics.
 
+## M1 implementation details
+
+### Transactions and contracts
+
+| Operation | Required behavior |
+| --- | --- |
+| Accept invite | Resolve the session account first. In one write transaction check recipient, expiry and invite state, create or resolve the unique family/account membership, and consume the invite. An expired, revoked or wrong-recipient attempt creates neither a membership nor an activity entry revealing private details. |
+| Record or grant edit | Resolve owner or authorized joint editor server-side. Compare the submitted revision and write the update and audit event atomically. A viewing grant authorizes only its disclosed fields. Revoking or leaving changes effective access for subsequent requests. |
+| Post settlement | Compare the occurrence revision and check an actor- and operation-scoped idempotency key. Commit the settlement and remainder together. On a matching retry return the stored outcome after authorizing the request. Conflicting reuse receives 409. |
+| Allocate income | Validate all replacements and available funding inside one write transaction, including other allocations against that income occurrence. Serialize competing writes so accepted assignments cannot exceed eligible funds. An allocation has no cash effect. |
+| Select dated rule | Read approved rule version and effective interval for each accrual segment. Enforce the fixed-rate opening rule and floating reset date. Reject overlapping versions. Preserve settled installments and replace only eligible future occurrences for a confirmed lender revision. |
+| Read dashboard or forecast | Resolve current scope, select eligible inputs before calculating and deduplicate by canonical instrument ID. Return as-of date, currency, horizon, recorded/projected values, coverage, first gap and visible input references. A missing observation stays null. Show allocation gaps separately from liquidity shortfalls. |
+| Deliver export | Bind the request to requesting account and scope. Recheck membership, ownership and item grants immediately before selecting content for download. Refuse stale output or rebuild it from current inputs. Previously downloaded copies are outside server control. |
+
+Place household, inventory, calendar and rule operations behind versioned FastAPI routes and reuse the same scope policy for details, summaries, forecasts and exports. Keep policy lookup and eligible inputs within one consistent read for each response. Use local opaque IDs, integer paise, date-specific valuations and UTC mutation timestamps. Add Alembic revisions after `0001`. Test foreign keys, the old fixture upgrade and a restore without recreating account identities. See the [M1 sequence diagram](architecture-diagram.md#family-report-and-revocation).
+
+### Product Design review of the M1 concepts
+
+Reviewed static PDF pages 1, 2, 3 and 6 from the [existing design pack](FinLife-UI-concepts.pdf). These are design references. Interaction and accessibility checks belong to the M1 test suite.
+
+| PDF step | Implementation behavior | Verification |
+| --- | --- | --- |
+| Page 6 · First bill | Ask for spendable opening cash and a dated bill. Accept incomplete inputs. Show which input is missing and put “Based on known amounts” beside any partial gap. Keep the draft when the user opens and closes an explanation. | TC-08-01 and TC-02-02 |
+| Page 1 · Individual | Keep scope, as-of date and 30/90-day selection visible. Put the first gap and its date before the month-end figure. The chart, table and explanation use the same dated values and labels. | TC-02-07 and TC-08-03 |
+| Page 3 · History | Show the dated current value and the two known endpoints of a comparison. Leave missing November empty in the series and show “No record” in the table. | TC-02-06 |
+| Page 2 · Family | Separate received funds from promises and the remaining gap. Preview precisely the amount, due date and contributor that the family will see before confirmation. Keep source accounts out of the shared view and accessible text. | TC-02-04, TC-03-04 and TC-10-01 |
+| Scope switch and revocation | On switch, hide the prior view and cancel or disregard its outstanding responses. Clear scoped query data on logout, account change and grant loss. Revalidate on focus and drill-down. If permission changes, clear data from chart geometry, tooltips, tables and details and move focus to a meaningful heading or status. | TC-02-03, TC-02-05, TC-02-08, TC-10-02 and TC-12-02 |
+
 ## M2 extension contracts
 
 | Capability | Contract and persistence | Required check |

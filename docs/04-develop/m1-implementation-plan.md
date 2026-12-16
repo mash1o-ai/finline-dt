@@ -4,6 +4,8 @@ M1 kickoff was authorized on 16 December 2026. The working branch is `phase-1-pe
 
 The plan covers the 42 existing M1 stories in the [completion tracker](../02-plan/completion-tracker.csv). Run the local React and FastAPI stack with SQLite, Alembic and synthetic data. The backend owns authorization, financial calculations and rule selection. M1 covers manual financial records, individual and family planning, and the baseline digital twin. Document imports, scenario simulation, the advisor, feeds, automatic pricing and support remain M2 work. Public hosting is a separate decision.
 
+Use the [M1 HLD](../03-design/HLD.md#m1-architecture-and-delivery-decisions) for boundaries, the [M1 LLD](../03-design/foundation-lld.md#m1-implementation-details) for write and UI behavior, the [architecture diagrams](../03-design/architecture-diagram.md#milestone-1-local-application) for runtime and revocation flows, and the [TDD slice matrix](../05-test/TDD.md#m1-test-execution-by-slice) for verification. Follow the same seven-slice order in the [FinLife Linear project](https://linear.app/m-codex/project/finlife-ee0d08dfaff5).
+
 ## Build order
 
 Within each row, implement the stories in the listed order. Story ranges are inclusive. The feature index lists product-level dependencies. The slices below separate prerequisites from the full feature flows so that missing records or membership screens do not prevent testing the underlying policies.

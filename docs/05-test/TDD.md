@@ -1,6 +1,6 @@
 # FinLife test design and test-driven development
 
-This document defines planned verification for M0 → M1 → M2. The [completion tracker](../02-plan/completion-tracker.csv) contains the canonical 66 product stories and acceptance cases. The [M0 plan](../02-plan/README.md#m0-application-foundation) owns the six foundation checks. The [HLD](../03-design/HLD.md) describes system boundaries and the [LLD](../03-design/foundation-lld.md) describes contracts. Application tests await implementation approval.
+This document defines planned verification for M0 → M1 → M2. The [completion tracker](../02-plan/completion-tracker.csv) contains the canonical 66 product stories and acceptance cases. The [M0 plan](../02-plan/README.md#m0-application-foundation) owns the six foundation checks. The [HLD](../03-design/HLD.md) describes system boundaries and the [LLD](../03-design/foundation-lld.md) describes contracts. The M1 cases below are test designs. The story tracker records executable tests and results as they become available.
 
 ## Test workflow
 
@@ -38,6 +38,24 @@ This document defines planned verification for M0 → M1 → M2. The [completion
 | BR-02/08 | Compare October and December observations with November missing. The chart and its accessible table preserve the gap. Resolve a dated loan reset against the effective rule and keep prior dated values reproducible. |
 | BR-09/10/11 | Share a ₹50,000 balance for viewing only. It contributes once to shared net worth and leaves bill funding unchanged. After revocation, the owner retains access and the family view excludes it. |
 | BR-10/12 | Create an export before revoking access and open the download afterward. The old content is withheld. Check dashboard totals, direct URLs and download routes as an unrelated account. |
+
+### M1 test execution by slice
+
+Use the [implementation order](../04-develop/m1-implementation-plan.md#build-order) and the tracker for the steps, expected result and test level of all 42 cases. Run the slice's registered checks plus any prerequisite regression checks before advancing. Test through the same service and browser routes used by the app.
+
+| Slice | Canonical cases | Fixtures and checks |
+| --- | --- | --- |
+| 1 · Accounts and membership | TC-12-01, TC-12-05, TC-09-02 | Seed owner, intended member and unrelated account in independent sessions. Try wrong recipient, expiry and repeat acceptance. Compare the membership count and test access after departure. |
+| 2 · Inventory and grants | TC-01-01 through TC-01-07, TC-10-01 | Seed a dated mixed portfolio, unknown valuation, refund, partial receipt, FD maturity and chit payout. Verify classification, single-counted cash and owner versus family API responses. |
+| 3 · Calendar and allocation | TC-04-01 through TC-04-02, TC-03-01 through TC-03-03 | Freeze the clock. Include month-end rollover, dismissal, closure, partial payment, late income and competing assignments. Retry a settlement with an identical key and then a changed amount. Confirm stored totals and 409 for changed reuse. |
+| 4 · Forecast and rules | TC-08-01 through TC-08-08 | Use a fresh ledger with dated opening balances and approved synthetic rules. Test missing and zero inputs, horizons, partial receipts, FD principal split, interval edges, fixed and floating reset, and verified lender revision with prior history retained. |
+| 5 · Individual Dashboard | TC-02-01, TC-02-02, TC-02-06, TC-02-07, TC-02-09, TC-02-10 | Assert exact amounts and dates in payload, chart table and explanation. Check keyboard access to horizon, explanation and table. Check investment freshness and confirm that unused credit and estimated dues have separate labels. |
+| 6 · Joint records and shared planning | TC-11-01 through TC-11-02, TC-03-04, TC-09-01 | Count a joint instrument once. Try an unauthorized edit, then verify the allowed edit records actor and timestamp. Assert the received-only and projected gaps and verify absence of the original income source. |
+| 7 · Family Dashboard and account controls | TC-02-03, TC-02-04, TC-02-05, TC-02-08, TC-10-02, TC-12-02, TC-12-03, TC-12-04 | Open both dashboards in separate browser contexts. Revoke while the report and a pending export are open. Revalidate, inspect tables, tooltip data, drill-down and download. Delay the old-scope response during a switch and confirm it cannot repopulate the new view. Verify deletion against the approved policy and run the full journey offline after setup. |
+
+**Migration and repeatability.** Create databases at a clean install and at M0 `0001` with synthetic accounts. Migrate both to head, rerun migrations and restore a backup. Verify account IDs, owner access, financial totals and constraints after upgrade and restore. Compare two runs of a forecast with identical inputs and rule versions. Check that no network request is needed after dependency setup.
+
+**Evidence.** Keep each `automation_test` empty until its executable test exists. Register it with the current validation gate, record test and migration results and check the changes on the M1 revision under review. If a fixture depends on an unapproved retention, rounding or cash ordering rule, record the decision as pending before asserting the final result.
 
 ## M2 integration regression
 

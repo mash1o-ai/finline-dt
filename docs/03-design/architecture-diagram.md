@@ -5,38 +5,71 @@
 ## Milestone 1 local application
 
 ```mermaid
-flowchart TB
-    Person["Individual user or family member"]
-    subgraph Device["Local computer · offline after setup"]
-        UI["Browser · React and TypeScript<br/>Dashboards and Diagnostics"]
-        subgraph Backend["FastAPI · one backend process"]
-            API["Same-origin API · /api/v1"]
-            Access["Local sessions · membership · item permissions"]
-            Records["Financial inventory · payments · family contributions"]
-            Forecast["Python calculation engine<br/>Forecasts · effective-dated rules"]
-            Report["Dashboard figures · charts · exports"]
-            Activity["Authorized user activity"]
+flowchart LR
+    User["Individual or family member"]
+    subgraph Local["Local computer · offline after setup"]
+        UI["React + TypeScript<br/>Individual and Family views"]
+        Edge["Same origin<br/>FastAPI static serving or local Nginx proxy"]
+        subgraph App["FastAPI backend · /api/v1"]
+            API["Typed routes and response schemas"]
+            Policy["Session, membership and item policy"]
+            Write["Inventory, calendar, allocation and family writes"]
+            Read["Authorized dashboard and export inputs"]
+            Engine["Deterministic forecast and dated rule selection"]
         end
-        DB[("SQLite<br/>Records · permissions · rule versions · audit history")]
-        Logs["Local operator logs"]
+        Data[("SQLite<br/>Accounts, grants, financial events, rules, audit")]
+        Migration["Alembic · upgrade from 0001"]
+        Log["Sanitized diagnostics"]
     end
-
-    Person --> UI
-    UI <-->|Requests and results| API
-    API --> Access
-    Access -->|Authorized requests only| Records
-    Access -->|Authorized queries only| Report
-    Access -->|Own activity only| Activity
-    Activity --> DB
-    API -->|Sanitized request events| Logs
-    Access -->|Read membership and sharing| DB
-    Records -->|Read and write eligible records| DB
-    Report -->|Request eligible inputs| Records
-    Report -->|Calculate using eligible inputs| Forecast
-    DB -->|Versioned rules| Forecast
+    User <--> UI
+    UI <--> Edge
+    Edge <--> API
+    API --> Policy
+    Policy -->|Authorized writes| Write
+    Policy -->|Scope-limited reads| Read
+    Policy -->|Current identity and grants| Data
+    Write -->|Transactional updates| Data
+    Read -->|Eligible records only| Data
+    Read -->|Authorized snapshot and versions| Engine
+    Engine -->|Computed amounts and coverage| Read
+    Read -->|Chart, table, explanation or export| API
+    Migration --> Data
+    API --> Log
 ```
 
-Family reporting filters records before calculating totals, charts or forecasts. The calculation engine uses the applicable rule versions and the same dated inputs across dashboard and export views.
+The browser sends a scope selection. The backend resolves effective access and selects eligible records before computing any totals. The calculation engine receives only authorized input, and reports use its results across chart, table and explanation.
+
+## Family report and revocation
+
+```mermaid
+sequenceDiagram
+    actor Owner
+    actor Member
+    participant UI as React
+    participant API as FastAPI scope policy
+    participant DB as SQLite
+    participant Calc as Forecast and aggregation
+    Member->>UI: Open Family Dashboard
+    UI->>API: Request family report
+    API->>DB: Read active membership, grants and eligible rows
+    API->>Calc: Calculate from authorized snapshot
+    Calc-->>API: Return computed results
+    API-->>UI: Deliver scoped totals, series and details
+    Owner->>API: Revoke item grant
+    API->>DB: Commit revocation and audit event
+    Member->>UI: Refresh, refocus or request export
+    UI->>API: Revalidate scope and request results
+    API->>DB: Recheck membership and current grants
+    alt Access to family remains
+        API->>Calc: Recompute with revoked item excluded
+        API-->>UI: Replace scoped results and reject or regenerate stale export
+    else Family access ended
+        API-->>UI: Reject access
+    end
+    UI-->>Member: Discard stale rows and earlier scope responses
+```
+
+The sequence applies on revalidation. M1 does not require a remote push service to invalidate an unattended tab.
 
 ## Milestone 2 and future integration points
 

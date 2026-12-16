@@ -101,6 +101,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-16 | M1 kickoff and planning | Codex | gpt-6.2-sol | BR-01–04 and BR-08–12 | Renamed the GitHub milestone branch to `phase-1-personal-family-planning` and fast-forwarded from `ce99f8c` to M0 sign-off `228a280`. The [M1 implementation plan](04-develop/m1-implementation-plan.md) sequences 42 stories and their acceptance tests. Updated the branch in the tracker, validator, generated Linear export and milestone references. Validated unique coverage and the base revision. Runtime implementation starts with the account and membership slice. |
 
+| 2026-12-16 | M1 detailed design and test planning | Codex | gpt-6.2-sol | BR-01–04 and BR-08–12 | Expanded the [HLD](03-design/HLD.md#m1-architecture-and-delivery-decisions), [LLD](03-design/foundation-lld.md#m1-implementation-details), [TDD](05-test/TDD.md#m1-test-execution-by-slice) and [runtime and revocation diagrams](03-design/architecture-diagram.md#milestone-1-local-application). Applied Product Design guidance to rendered PDF concepts 1, 2, 3 and 6. This was a static concept review. Updated the [Linear milestone](https://linear.app/m-codex/project/finlife-ee0d08dfaff5) with the seven-slice order, branch and acceptance gates. Verified all 42 M1 test IDs appear once in the matrix. Local feature validation, export validation, links and whitespace checks passed. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
