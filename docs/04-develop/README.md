@@ -33,6 +33,12 @@ Install Python 3.12, uv, and Node.js 24. From the repository root, install locke
 (cd backend && uv run --offline --no-sync python -m app serve)
 ```
 
+## Try M1 family membership locally
+
+Use the existing setup to provision two distinct synthetic accounts. Sign into each in a separate browser profile or private window. Create a family in the **Families** section, choose it, and invite the second account by local username. On the second account, refresh families and accept the invitation. Invitations expire after seven days. Resending replaces an active invitation.
+
+Transfer administration from the member list before the creator leaves. Membership controls family access. Each account keeps its own synthetic sample private. Use `backend/.venv/bin/python scripts/validate_features.py` from the repository root to run the three registered API acceptance cases.
+
 ## Test locations and commands
 
 Run these commands from the repository root. Install Playwright Chromium once with `(cd frontend && npx playwright install chromium)`, or set `FINLIFE_CHROMIUM` to an installed Chromium executable.
@@ -44,7 +50,7 @@ Run these commands from the repository root. Install Playwright Chromium once wi
 | Frontend type checks and bundle | `frontend/src/` | `(cd frontend && npm run build)` |
 | Local browser | `frontend/tests/foundation.spec.ts` | `(cd frontend && npm run test:browser)` |
 
-Stop the local service before the browser tests or start it with `serve --port 8766`. Playwright needs port 8765 for its own FastAPI server with a temporary SQLite database. The smoke test rejects external page requests. The initial schema has no predecessor to upgrade from. M0 remains a local synthetic-data foundation.
+Stop the local service before the browser tests or start it with `serve --port 8766`. Playwright needs port 8765 for its own FastAPI server with a temporary SQLite database. The smoke test rejects external page requests. On M1, the migration suite also upgrades an M0 database from revision `0001`. M0 remains a local synthetic-data foundation.
 
 For an authenticated HTTPS preview behind a proxy, set `FINLIFE_PREVIEW_ORIGIN` to the exact external HTTPS origin with no trailing slash. Preview sign-in requires that origin and issues a Secure session cookie.
 

@@ -10,8 +10,8 @@ Record passed and failed checks, disposition of release-blocking defects, and th
 
 ## Automated validation gate
 
-The [completion tracker](../02-plan/completion-tracker.csv) lists 66 planned M1 and M2 cases. None has a registered executable test. Use synthetic data and record reproducible checks for each story.
+The [completion tracker](../02-plan/completion-tracker.csv) lists 66 planned M1 and M2 cases. The tracker records which cases have registered executable tests. Use synthetic data and record reproducible checks for each story.
 
-Run `git config core.hooksPath .githooks` in each checkout to enable the local commit hook. It validates the staged snapshot. Run `python3 scripts/validate_features.py` directly for the same feature checks against the working tree. GitHub Actions defines separate [feature validation](../../.github/workflows/feature-validation.yml) and [M0 application](../../.github/workflows/foundation.yml) workflows. Review both results before merging. The [required merge check](../06-deliver/ci-cd-devops.md) remains unenforced.
+Run `git config core.hooksPath .githooks` in each checkout to enable the local commit hook. It validates the staged snapshot. Install the locked backend development dependencies with `(cd backend && uv sync --locked)`. Run `backend/.venv/bin/python scripts/validate_features.py` from the root for the same feature checks against the working tree. GitHub Actions defines separate [feature validation](../../.github/workflows/feature-validation.yml) and [M0 application](../../.github/workflows/foundation.yml) workflows. Review both results before merging. The [required merge check](../06-deliver/ci-cd-devops.md) remains unenforced.
 
 As features are implemented, register each executable check in `automation_test` using its dotted `unittest` method under `tests`, such as `tests.test_forecast.ForecastTest.test_gap`. Use a unittest method to drive integration or browser checks where needed. The gate reruns every registered test and rejects failed, skipped, or missing tests. Mark a story Complete only with a test selector and a link or reference to completion evidence.

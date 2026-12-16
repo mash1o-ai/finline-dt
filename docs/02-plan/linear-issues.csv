@@ -69,7 +69,7 @@ Sign in as two members, open the other member's private item and try an expired 
 **Expected result**
 Deny both attempts and allow the caller to access their own records.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-12"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-12"
 "US-12-02 · Recheck export permissions after request","BR-12 · Account and data controls
 
 As a FinLife user, I want to recheck export permissions after request.
@@ -113,7 +113,7 @@ Issue an in-app invite. Try another account, an expired invite, the intended acc
 **Expected result**
 Deny the wrong account and expired invite. Allow the intended account once and create only one membership.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-12"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-12"
 "US-10-01 · Control visibility per item","BR-10 · Item privacy and sharing
 
 As a FinLife user, I want to control visibility per item.
@@ -410,7 +410,7 @@ Open a family plan before accepting an invite, accept, then leave.
 **Expected result**
 Deny access before acceptance and after departure. Preserve the departing member's private records.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-09"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-09"
 "US-02-01 · See net worth and monthly cash flow","BR-02 · Individual and Family Dashboards
 
 As a FinLife user, I want to see net worth and monthly cash flow.

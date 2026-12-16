@@ -20,7 +20,7 @@ def engine_for(path):
     return engine
 
 
-def migrate(path):
+def migrate(path, revision="head"):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     config = Config()
     config.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "alembic"))
@@ -28,7 +28,7 @@ def migrate(path):
     try:
         with engine.begin() as connection:
             config.attributes["connection"] = connection
-            command.upgrade(config, "head")
+            command.upgrade(config, revision)
     finally:
         engine.dispose()
 

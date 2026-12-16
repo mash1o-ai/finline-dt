@@ -1,19 +1,9 @@
 import React, { useEffect, useState } from 'react'
 
-type Session = { id: string; username: string; csrf_token: string }
+import { request, SessionError, type Session } from './api'
+import { Families } from './Families'
+
 type Activity = { request_id: string; operation: string; status: number }
-
-class SessionError extends Error {}
-
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const result = await fetch('/api/v1' + path, options)
-  if (!result.ok) {
-    const error = await result.json()
-    const Failure = result.status === 401 && (path !== "/auth/session" || options?.method === "DELETE") ? SessionError : Error
-    throw new Failure(error.message + ' · Reference ' + error.request_id)
-  }
-  return result.status === 204 ? undefined as T : result.json()
-}
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -77,6 +67,11 @@ export function App() {
             setSession(null)
           })}>Sign out</button>
         </div>
+        <Families key={session.id} session={session} onSessionExpired={() => {
+          setSession(null)
+          setRecord('')
+          setActivity(null)
+        }} />
         {record && <p role="status">{record}</p>}
         {activity && <section aria-label="Diagnostics">
           <h2>Recent activity</h2>

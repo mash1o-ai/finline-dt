@@ -1,8 +1,13 @@
 #!/bin/sh
 set -eu
 git diff --cached --check
+repo_root=$(git rev-parse --show-toplevel)
+python=python3
+if test -x "$repo_root/backend/.venv/bin/python"; then
+    python="$repo_root/backend/.venv/bin/python"
+fi
 snapshot=$(mktemp -d)
 trap 'rm -rf "$snapshot"' EXIT
 git checkout-index --all --prefix="$snapshot/"
 cd "$snapshot"
-python3 scripts/validate_features.py
+"$python" scripts/validate_features.py

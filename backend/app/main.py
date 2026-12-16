@@ -17,13 +17,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from swagger_ui_bundle import swagger_ui_path
 from starlette.exceptions import HTTPException as StarletteError
 
+from .families import family_router
 from .storage import PASSWORDS, engine_for
 
 COOKIE = "finlife_session"
 SESSION_SECONDS = 8 * 3600
 LOGGER = logging.getLogger("uvicorn.error")
 ERRORS = {401: "Authentication required", 403: "Request denied", 404: "Resource unavailable",
-          422: "Invalid input", 429: "Try again later", 503: "Service unavailable"}
+          409: "Request conflicts with current state", 422: "Invalid input", 429: "Try again later", 503: "Service unavailable"}
 
 
 def digest(value):
@@ -119,7 +120,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
         response.headers["X-Request-ID"] = request.state.request_id
         return response
 
-    def identity(request):
+    def identity(request: Request):
         token = request.cookies.get(cookie_name)
         if not token:
             raise HTTPException(401)
@@ -205,6 +206,8 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
     def activity(request: Request):
         user = identity(request)
         return [entry for owner, entry in tuple(events) if owner == user["id"]]
+
+    app.include_router(family_router(engine, identity, clock, preview_origin))
 
     if static_dir and static_dir.is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")

@@ -105,6 +105,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-16 | Delivery platform assessment | Codex | gpt-6.2-sol | Hosted deployment feasibility | Added the [Vercel feasibility assessment](06-deliver/vercel-feasibility.md) and linked it from the delivery index and CI/CD plan. Reviewed the SQLite backend and Vercel documentation. Checked local links, feature validation, export consistency and whitespace. Deployment and runtime verification remain pending. |
 
+| 2026-12-16 | M1 slice 1 implementation and local validation | Codex | gpt-6.2-sol | US-12-01, US-12-05, US-09-02 | Added additive Alembic revision `0002`, private local family membership, seven-day account-bound invitations, and transactional admin transfer. Verified 3 registered API scenarios, 10 backend tests with fresh migration and upgrade from M0, frontend type check, 1 component test, build, and 3 Chromium tests including the two-account story with external page requests blocked. The updated feature gate runs registered cases from the staged snapshot and on GitHub. The product tracker and generated export record the three completed stories. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

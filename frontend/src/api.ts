@@ -1,0 +1,21 @@
+export type Session = { id: string; username: string; csrf_token: string }
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message)
+  }
+}
+
+export class SessionError extends ApiError {}
+
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch('/api/v1' + path, options)
+  if (!response.ok) {
+    const error = await response.json()
+    const Failure = response.status === 401 && (path !== '/auth/session' || options?.method === 'DELETE')
+      ? SessionError
+      : ApiError
+    throw new Failure(response.status, error.message + ' · Reference ' + error.request_id)
+  }
+  return response.status === 204 ? undefined as T : response.json()
+}

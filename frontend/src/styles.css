@@ -12,3 +12,8 @@ button:disabled { opacity: .65; }
 .actions { display: flex; flex-wrap: wrap; gap: .65rem; }
 li { overflow-wrap: anywhere; }
 [role=alert] { color: #a23821; }
+
+.families { margin-block: 1.5rem; padding-top: 1rem; border-top: 1px solid #e5e7eb; }
+.families button { margin: .25rem .5rem .25rem 0; }
+.families form { margin-bottom: .5rem; }
+.families li { margin-block: .5rem; overflow-wrap: anywhere; }
