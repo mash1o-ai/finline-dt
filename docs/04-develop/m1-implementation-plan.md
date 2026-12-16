@@ -20,6 +20,8 @@ Within each row, implement the stories in the listed order. Story ranges are inc
 | 6 | **Joint records and family planning.** Build on slice 1 membership, slice 2 grants and the forecast. Add joint ownership and an audit history. Keep private funding sources separate from shared promises and distinguish received from pledged funds. | US-11-01–02, US-03-04, US-09-01 | Joint balances count once. Payer and ownership are distinct. Unauthorized edits fail. Pledges affect projected coverage once and carry no private income-source details into family output. |
 | 7 | **Family dashboard, revocation and account controls.** Roll authorized shared amounts into current, historical and forecast results. Build exports and deletion after their ownership and membership rules can be enforced end to end. | US-02-03, US-02-04, US-02-05, US-10-02, US-02-08, US-12-02, US-12-03, US-12-04 | Scope switches replace old data. Each family result and drill-down honors current item sharing. A revoked grant removes derived values and invalidates stale exports. Verify deletion against approved retention rules. Demonstrate the entire flow offline using two accounts. |
 
+Slice 4 implementation and API behavior are described in the [baseline forecast guide](m1-baseline-forecast.md).
+
 BR-09 membership starts early because item sharing needs a trusted group. BR-10 grant evaluation starts before aggregation and finishes with revocation across every output. The Individual Dashboard can ship to the test environment before family aggregation is ready. Start any report implementation with deterministic fixtures so both dashboards can use the same authorized inputs and projection results.
 
 ## Implementation and verification

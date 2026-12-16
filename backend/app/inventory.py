@@ -75,6 +75,7 @@ class CashEventInput(BaseModel):
     due_on: date | None = None
     gross_paise: Money | None = None
     credit_paise: Money = 0
+    expected_interest_paise: Money | None = None
     certainty: Literal["estimated", "confirmed"] = "estimated"
 
     @model_validator(mode="after")
@@ -82,6 +83,9 @@ class CashEventInput(BaseModel):
         if self.credit_paise and (self.kind != "chit_instalment" or
                                   self.gross_paise is None or self.credit_paise > self.gross_paise):
             raise ValueError("A chit credit needs a known gross amount that covers it")
+        if self.expected_interest_paise is not None and (self.kind not in PAYOUTS or
+                self.gross_paise is None or self.expected_interest_paise > self.gross_paise):
+            raise ValueError("Expected interest requires a payout with a known total")
         return self
 
 
@@ -289,7 +293,7 @@ def inventory_router(engine, identity, clock, preview_origin):
 
     def event_values(body):
         return (body.label, body.kind, body.due_on.isoformat() if body.due_on else None,
-                body.gross_paise, body.credit_paise, body.certainty)
+                body.gross_paise, body.credit_paise, body.certainty, body.expected_interest_paise)
 
     @router.post("/instruments/{instrument_id}/events", status_code=201)
     def create_event(instrument_id: str, body: CashEventInput, user=Depends(write_identity)):
@@ -298,8 +302,8 @@ def inventory_router(engine, identity, clock, preview_origin):
             if owned_instrument(connection, user["id"], instrument_id)["archived"]:
                 raise HTTPException(409)
             connection.exec_driver_sql(
-                "INSERT INTO cash_event (id, instrument_id, label, kind, due_on, gross_paise, credit_paise, certainty)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (event_id, instrument_id, *event_values(body)),
+                "INSERT INTO cash_event (id, instrument_id, label, kind, due_on, gross_paise, credit_paise, certainty, expected_interest_paise)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (event_id, instrument_id, *event_values(body)),
             )
             return event_view(connection, owned_event(connection, user["id"], event_id), today())
 
@@ -321,7 +325,7 @@ def inventory_router(engine, identity, clock, preview_origin):
                 raise HTTPException(409)
             connection.exec_driver_sql(
                 "UPDATE cash_event SET label = ?, kind = ?, due_on = ?, gross_paise = ?, "
-                "credit_paise = ?, certainty = ?, revision = revision + 1 WHERE id = ?", (*event_values(body), event_id),
+                "credit_paise = ?, certainty = ?, expected_interest_paise = ?, revision = revision + 1 WHERE id = ?", (*event_values(body), event_id),
             )
             return event_view(connection, owned_event(connection, user["id"], event_id), today())
 

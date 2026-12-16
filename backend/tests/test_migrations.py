@@ -17,7 +17,7 @@ def test_migration_is_repeatable_and_backup_restores_ownership(tmp_path):
     migrate(restored)
     with sqlite3.connect(restored) as copy:
         assert copy.execute("SELECT id FROM account").fetchall() == expected
-        assert copy.execute("SELECT version_num FROM alembic_version").fetchone() == ("0004",)
+        assert copy.execute("SELECT version_num FROM alembic_version").fetchone() == ("0005",)
         copy.execute("PRAGMA foreign_keys=ON")
         with pytest.raises(sqlite3.IntegrityError):
             copy.execute("INSERT INTO session VALUES ('digest', 'missing', 'csrf', 0)")
@@ -36,7 +36,7 @@ def test_m1_additive_upgrade_preserves_m0_account_and_session(tmp_path):
     with sqlite3.connect(path) as upgraded:
         assert upgraded.execute("SELECT * FROM account").fetchone() == account
         assert upgraded.execute("SELECT * FROM session").fetchone() == session
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0004",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0005",)
         assert upgraded.execute("PRAGMA foreign_key_check").fetchall() == []
         assert upgraded.execute("SELECT count(*) FROM family_membership").fetchone() == (0,)
 
@@ -53,7 +53,7 @@ def test_inventory_upgrade_preserves_existing_family_membership(tmp_path):
                        "VALUES ('family', ?, 'admin', 123)", (account,))
     migrate(path)
     with sqlite3.connect(path) as upgraded:
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0004",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0005",)
         assert upgraded.execute("SELECT account_id, role FROM family_membership").fetchone() == (account, "admin")
         assert upgraded.execute("SELECT count(*) FROM instrument").fetchone() == (0,)
         assert upgraded.execute("PRAGMA foreign_key_check").fetchall() == []
@@ -74,9 +74,31 @@ def test_calendar_upgrade_preserves_manual_cash_activity(tmp_path):
                        "VALUES ('payment', 'bill', 'legacy-key', '2026-12-18', 300000)")
     migrate(path)
     with sqlite3.connect(path) as upgraded:
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0004",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0005",)
         assert upgraded.execute("SELECT id, commitment_id, certainty FROM cash_event").fetchone() == (
             "bill", None, "estimated",
         )
         assert upgraded.execute("SELECT amount_paise FROM cash_settlement").fetchone() == (300000,)
+        assert upgraded.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def test_forecast_upgrade_preserves_calendar_and_accepts_new_payout_fields(tmp_path):
+    path = tmp_path / "forecast-upgrade.sqlite"
+    migrate(path, "0004")
+    provision(path, "fixture", "synthetic fixture passphrase")
+    with sqlite3.connect(path) as legacy:
+        account = legacy.execute("SELECT id FROM account").fetchone()[0]
+        legacy.execute("INSERT INTO instrument (id, owner_id, label, category, kind, notes) "
+                       "VALUES ('income', ?, 'Income', 'income', 'Salary', '')", (account,))
+        legacy.execute("INSERT INTO commitment (id, instrument_id, label, kind, frequency, starts_on, "
+                       "gross_paise, credit_paise, certainty) VALUES "
+                       "('series', 'income', 'Salary', 'earned_income', 'monthly', '2027-01-05', 500000, 0, 'confirmed')")
+        legacy.execute("INSERT INTO cash_event (id, instrument_id, label, kind, due_on, gross_paise, credit_paise, "
+                       "commitment_id, scheduled_on) VALUES "
+                       "('salary', 'income', 'Salary', 'earned_income', '2027-01-05', 500000, 0, 'series', '2027-01-05')")
+    migrate(path)
+    with sqlite3.connect(path) as upgraded:
+        assert upgraded.execute("SELECT commitment_id, scheduled_on, expected_interest_paise "
+                                "FROM cash_event").fetchone() == ("series", "2027-01-05", None)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0005",)
         assert upgraded.execute("PRAGMA foreign_key_check").fetchall() == []

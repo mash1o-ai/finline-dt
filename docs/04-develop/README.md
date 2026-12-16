@@ -2,6 +2,7 @@
 
 Use the [M1 implementation plan](m1-implementation-plan.md) for the build order and acceptance gates.
 See [M1 validation](../05-test/m1-validation.md) for implemented behavior, data regressions and calendar performance.
+Open **Forecast** for the personal 30- and 90-day projections. Use the [baseline forecast guide](m1-baseline-forecast.md) for opening balances, calculation previews and lender revisions.
 
 See the [M0 implementation and handoff plan](m0-implementation-plan.md) for code locations and verification. The [sign-off](../06-deliver/m0-signoff.md) records the accepted revision.
 
@@ -69,7 +70,7 @@ Run these commands from the repository root. Install Playwright Chromium once wi
 | Frontend type checks and bundle | `frontend/src/` | `(cd frontend && npm run build)` |
 | Local browser | `frontend/tests/foundation.spec.ts` | `(cd frontend && npm run test:browser)` |
 
-Stop the local service before the browser tests or start it with `serve --port 8766`. Playwright needs port 8765 for its own FastAPI server with a temporary SQLite database. The smoke test rejects external page requests. On M1, the migration suite upgrades a foundation database from `0001` a family database from `0002`, and an inventory database from `0003`. M0 remains a local synthetic-data foundation.
+Stop the local service before the browser tests or start it with `serve --port 8766`. Playwright needs port 8765 for its own FastAPI server with a temporary SQLite database. The smoke test rejects external page requests. On M1, the migration suite upgrades a foundation database from `0001` a family database from `0002`, an inventory database from `0003`, and a calendar database from `0004`. M0 remains a local synthetic-data foundation.
 
 For an authenticated HTTPS preview behind a proxy, set `FINLIFE_PREVIEW_ORIGIN` to the exact external HTTPS origin with no trailing slash. Preview sign-in requires that origin and issues a Secure session cookie.
 

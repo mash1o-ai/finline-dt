@@ -25,3 +25,10 @@ li { overflow-wrap: anywhere; }
 .inventory select, .inventory textarea { display: block; max-width: 100%; font: inherit; margin-top: .35rem; }
 .inventory dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .8rem; }
 .inventory dd { margin: 0; }
+.forecast-table { overflow-x: auto; }
+.forecast table { width: 100%; border-collapse: collapse; text-align: left; }
+.forecast caption { font-weight: 650; text-align: left; margin-block: .5rem; }
+.forecast th, .forecast td { border-bottom: 1px solid #d5e2dd; padding: .55rem; vertical-align: top; }
+.forecast td ul { margin-block: .35rem; padding-inline-start: 1.1rem; }
+.forecast-check { display: flex; align-items: baseline; gap: .5rem; }
+.forecast-check input { width: auto; }

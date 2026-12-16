@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 
 import { request, SessionError, type Session } from './api'
+import { Forecast } from './Forecast'
 import { Families } from './Families'
 import { Inventory } from './Inventory'
 
@@ -11,7 +12,7 @@ export function App() {
   const [record, setRecord] = useState('')
   const [error, setError] = useState('')
   const [activity, setActivity] = useState<Activity[] | null>(null)
-  const [showInventory, setShowInventory] = useState(false)
+  const [page, setPage] = useState<'family' | 'inventory' | 'forecast'>('family')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     request<Session>('/me').then(setSession).catch(() => setSession(null))
@@ -62,20 +63,22 @@ export function App() {
           <button disabled={busy} onClick={() => void act(async () => {
             setActivity(await request<Activity[]>('/me/activity'))
           })}>Diagnostics</button>
-          <button type="button" onClick={() => setShowInventory(value => !value)} aria-pressed={showInventory}>My money</button>
+          <button type="button" onClick={() => setPage(page === 'inventory' ? 'family' : 'inventory')} aria-pressed={page === 'inventory'}>My money</button>
+          <button type="button" onClick={() => setPage(page === 'forecast' ? 'family' : 'forecast')}
+            aria-pressed={page === 'forecast'}>Forecast</button>
           <button disabled={busy} onClick={() => void act(async () => {
             await request('/auth/session', { method: 'DELETE', headers: { 'X-CSRF-Token': session.csrf_token } })
             setRecord('')
             setActivity(null)
             setSession(null)
-            setShowInventory(false)
+            setPage('family')
           })}>Sign out</button>
         </div>
-        {React.createElement(showInventory ? Inventory : Families, { key: session.id, session, onSessionExpired: () => {
+        {React.createElement(page === 'inventory' ? Inventory : page === 'forecast' ? Forecast : Families, { key: session.id, session, onSessionExpired: () => {
           setSession(null)
           setRecord('')
           setActivity(null)
-          setShowInventory(false)
+          setPage('family')
         } })}
         {record && <p role="status">{record}</p>}
         {activity && <section aria-label="Diagnostics">

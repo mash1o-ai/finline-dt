@@ -42,7 +42,7 @@ type Settlement = {
 }
 type CashEvent = {
   id: string; instrument_id: string; label: string; kind: EventKind; due_on: string | null
-  gross_paise: number | null; credit_paise: number; net_paise: number | null; remaining_paise: number | null
+  gross_paise: number | null; expected_interest_paise: number | null; credit_paise: number; net_paise: number | null; remaining_paise: number | null
   settled_paise: number; settlements: Settlement[]; revision: number
   direction: 'in' | 'out'; overdue: boolean; status: string
   certainty: 'estimated' | 'confirmed'; allocation_priority: number
@@ -143,6 +143,8 @@ function EventForm({ event, recurring = false, busy, submit }: {
       <option value="estimated">Estimated</option><option value="confirmed">Confirmed</option>
     </select></label>}
     <Amount name="gross" label="Expected amount in INR" value={amountInput(event?.gross_paise ?? null)} />
+    {!recurring && (kind === 'fd_maturity' || kind === 'chit_payout') &&
+      <Amount name="expected_interest" label="Expected interest or income in INR" value={amountInput(event?.expected_interest_paise ?? null)} />}
     {kind === 'chit_instalment' && <Amount name="credit" label="Confirmed credit in INR" value={amountInput(event?.credit_paise ?? null)} />}
     <button disabled={busy}>{recurring ? 'Create commitment' : event ? 'Save event changes' : 'Add cash event'}</button>
   </form>
@@ -547,5 +549,5 @@ function BillAllocation({ event, allocation, sources, busy, submit }: {
 function cashPayload(form: FormData) {
   return { label: text(form, 'label'), kind: text(form, 'kind'), due_on: dateValue(form, 'due_on'),
     gross_paise: paise(form, 'gross'), credit_paise: paise(form, 'credit') ?? 0,
-    certainty: text(form, 'certainty') || 'estimated' }
+    certainty: text(form, 'certainty') || 'estimated', expected_interest_paise: paise(form, 'expected_interest') }
 }

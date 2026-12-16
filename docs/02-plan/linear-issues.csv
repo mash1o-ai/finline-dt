@@ -289,7 +289,7 @@ Enter ₹8,000 opening cash and a ₹10,000 bill without an inflow date.
 **Expected result**
 Show a ₹2,000 gap on known inputs and flag missing inflows.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-08"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-08"
 "US-08-02 · Reconcile balances and cash movements","BR-08 · Baseline financial digital twin
 
 As a FinLife user, I want to reconcile balances and cash movements.
@@ -300,7 +300,7 @@ Enter a dated opening balance reflecting an earlier payment and a maturity of �
 **Expected result**
 Do not replay the earlier payment. Increase spendable cash by ₹1,05,000 and income by ₹5,000 on maturity.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-08"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-08"
 "US-08-03 · Compare near-term and full forecast","BR-08 · Baseline financial digital twin
 
 As a FinLife user, I want to compare near-term and full forecast.
@@ -311,7 +311,7 @@ Add events on days 20 and 60 and open the 30- and 90-day views.
 **Expected result**
 Show the same day-20 result in both and the day-60 event only in the 90-day view.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-08"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-08"
 "US-08-04 · Forecast the remaining portion of an expected receipt","BR-08 · Baseline financial digital twin
 
 As a FinLife user, I want to forecast the remaining portion of an expected receipt.
@@ -322,7 +322,7 @@ Record ₹4,000 of a ₹6,000 reimbursement in opening cash and reschedule the r
 **Expected result**
 Forecast only ₹2,000 once on the revised date and label it expected.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-08"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-08"
 "US-08-05 · Forecast using the rules in force for each period","BR-08 · Baseline financial digital twin
 
 As a FinLife user, I want to forecast using the rules in force for each period.
@@ -333,7 +333,7 @@ Accrue illustrative simple interest on ₹1,00,000 for one day at 5% and one day
 **Expected result**
 Show ₹32.88 and both rule versions. For an opening-date rule at 5%, retain that rate over both days.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-08"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-08"
 "US-08-06 · See when an applicable rule is missing","BR-08 · Baseline financial digital twin
 
 As a FinLife user, I want to see when an applicable rule is missing.
@@ -344,7 +344,7 @@ Load overlapping rule intervals, then try an accrual that spans a gap in a separ
 **Expected result**
 Reject overlaps and flag the date with no applicable rule without guessing a rate.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-08"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-08"
 "US-08-07 · Forecast loan rates from the correct reset date","BR-08 · Baseline financial digital twin
 
 As a FinLife user, I want to forecast loan rates from the correct reset date.
@@ -355,7 +355,7 @@ Use an 8% benchmark plus 1% spread. Change the benchmark to 9% on 1 January and 
 **Expected result**
 Keep the floating loan at 9% until the reset and apply 10% from 1 February. Keep the fixed loan at 9%.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-08"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-08"
 "US-08-08 · See how a lender revision changes upcoming payments","BR-08 · Baseline financial digital twin
 
 As a FinLife user, I want to see how a lender revision changes upcoming payments.
@@ -366,7 +366,7 @@ Replace a ₹22,000 EMI with a verified ₹23,500 EMI from 5 February. Repeat wi
 **Expected result**
 Preserve January history. Show one ₹23,500 February obligation and recalculate the forecast. With missing terms, flag the forecast and keep the last confirmed schedule visible.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-08"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-08"
 "US-11-01 · Count joint balances once","BR-11 · Joint records and change history
 
 As a FinLife user, I want to count joint balances once.

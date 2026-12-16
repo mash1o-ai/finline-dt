@@ -1,6 +1,6 @@
-# M1 validation through slice 3
+# M1 validation through slice 4
 
-The [M0 sign-off](../06-deliver/m0-signoff.md) covers the accepted foundation. This report adds evidence for the three implemented M1 slices on `phase-1-personal-family-planning`. The [completion tracker](../02-plan/completion-tracker.csv) holds the 16 completed stories and their registered acceptance selectors. The [implementation plan](../04-develop/m1-implementation-plan.md) tracks later slices.
+The [M0 sign-off](../06-deliver/m0-signoff.md) covers the accepted foundation. This report adds evidence for the four implemented M1 slices on `phase-1-personal-family-planning`. The [completion tracker](../02-plan/completion-tracker.csv) holds the 24 completed stories and their registered acceptance selectors. The [implementation plan](../04-develop/m1-implementation-plan.md) tracks later slices.
 
 | Implemented area | Behavior covered | Evidence |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ The [M0 sign-off](../06-deliver/m0-signoff.md) covers the accepted foundation. T
 | 1. Accounts and family membership | Private accounts, seven-day invitations, revoke and resend, member access, admin transfer and departure | US-09-01–03 in the tracker and [browser flow](../../frontend/tests/families.spec.ts) |
 | 2. Financial inventory and sharing | Item lifecycle, dated valuations and cash events, linked items, payout splits, single-bill funding preview, explicit grants and revocation | US-01-01–07 and US-10-01 in the tracker and [browser flow](../../frontend/tests/inventory.spec.ts) |
 | 3. Calendar, reminders and income allocation | Recurring occurrences, dated partial settlements, reminders and per-date dismissal, priority allocation of confirmed income | US-03-01–03 and US-04-01–02 in the tracker and [browser flow](../../frontend/tests/calendar.spec.ts) |
+| 4. Baseline financial forecast | Cash projection and partial inputs, dated opening reconciliation, 30/90-day consistency, payout splits, rule changes and loan revisions | US-08-01–08 in the tracker, [acceptance cases](../../tests/test_forecast_acceptance.py), and [browser flow](../../frontend/tests/forecast.spec.ts) |
 
 ## Data correctness and privacy regressions
 
@@ -36,6 +37,10 @@ A synthetic SQLite fixture with 1,000 matching events and their settlements repr
 Each timing is the median of five in-process API requests. CI enforces the query count and response correctness. Timings describe this fixture. Response size and memory use still grow with the result set.
 
 For future larger datasets, benchmark mixed reads and writes, aged reminder history and schedules with long gaps. Measure response size, memory and latency distributions against production-like workloads before choosing a pagination strategy. Add historical field revisions only if users need to reproduce earlier forecasts after an event is edited.
+
+## Forecast-specific regression checks
+
+The [BR-08 suite](../../tests/test_forecast_acceptance.py) checks missing cash and inflow dates, settlement replay, maturity principal and income, partial reimbursements, overlapping windows, rule conflicts and missing periods, fixed and floating loan resets, and verified schedule changes. Additional cases cover private rule and forecast data, an idempotent tenure change, and a reducing-balance repayment example. The [migration suite](../../backend/tests/test_migrations.py) verifies that an upgrade from `0004` preserves existing scheduled records.
 
 ## Repeat the checks
 

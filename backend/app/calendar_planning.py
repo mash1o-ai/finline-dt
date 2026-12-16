@@ -20,6 +20,7 @@ ELIGIBLE_INCOME = {"earned_income", "passive_income"} | PAYOUTS
 
 
 class CommitmentInput(CashEventInput):
+    expected_interest_paise: None = None
     instrument_id: str
     starts_on: date
     frequency: Literal["weekly", "monthly", "yearly"]
