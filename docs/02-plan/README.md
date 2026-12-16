@@ -24,7 +24,7 @@ Use the [frozen high-level design](../03-design/HLD.md) to estimate the offline 
 | Ordered milestone | Branch | Planned scope | Acceptance and handoff |
 | --- | --- | --- | --- |
 | M0 · Application foundation | `phase-0-foundation` | 6 tasks, M0-01 through M0-06 | Demonstrate offline startup, two isolated accounts, database migration and restore, safe diagnostics and passing build and smoke checks. Record acceptance and integrate the accepted commit into M1. |
-| M1 · Foundation and family planning | `phase-1-foundation` | 42 stories across BR-01–04 and BR-08–12 | Start after M0 acceptance, integration and approval for feature work. Pass M0 regression and the agreed personal and family cases, including cash reconciliation, revocation and export isolation. Record M1 acceptance and integrate its commit into M2. |
+| M1 · Foundation and family planning | `phase-1-personal-family-planning` | 42 stories across BR-01–04 and BR-08–12 | Start after M0 acceptance, integration and approval for feature work. Pass M0 regression and the agreed personal and family cases, including cash reconciliation, revocation and export isolation. Record M1 acceptance and integrate its commit into M2. |
 | M2 · Imports, simulations, assistant and support | `phase-2-intelligence` | 24 stories across BR-05–07 and BR-13–16 | Start after M1 acceptance and integration. Rerun earlier checks and verify import review, isolated simulations, authorized citations, model consent, quote freshness and ticket privacy. Submit regression results and rollback evidence for the release decision. |
 
 Record the accepted commit, test results, scope decisions and unresolved issues in the [Evidence Pack](../CODEX-EVIDENCE-PACK.md) at each handoff. Use reviewed pull requests with passing validation and keep `main` as the release branch.
@@ -55,7 +55,7 @@ The [accepted M0 baseline](../06-deliver/m0-signoff.md) is `199ebd6` on `phase-0
 | M0-05 Diagnostics | Structured local logs with request IDs, sanitized API errors and a minimal diagnostic view for the signed-in user. | A synthetic failure has a matching request ID across UI and logs, with credentials and financial values excluded. |
 | M0-06 Tooling and handoff | Reproducible setup commands, pinned dependencies, frontend build and lint, backend tests, and a browser smoke test integrated with repository validation. See the [CI/CD plan](../06-deliver/ci-cd-devops.md#continuous-integration). | A clean checkout runs after setup without network access or provider credentials. Record validation results, commit and CI evidence in the Evidence Pack. |
 
-**Gate to M1** — The [Evidence Pack](../CODEX-EVIDENCE-PACK.md#m0-handoff-review) records the M0 decision and accepted commit. Integrate that baseline into the M1 branch and confirm approval to begin feature development.
+**Gate to M1** — The [Evidence Pack](../CODEX-EVIDENCE-PACK.md#m0-handoff-review) records the M0 decision and accepted commit. The project owner authorized M1 kickoff on 16 December 2026. The M1 branch includes the signed-off baseline.
 
 ## Current milestone progress
 
@@ -64,7 +64,7 @@ As of 16 December 2026, all 66 product stories are planned. No product tests are
 | Milestone | Product features | Planned items | Progress |
 | --- | --- | --- | --- |
 | M0 Application foundation | — | 6 tasks | All six tasks complete. Offline verification and both GitHub workflows passed. [Signed off](../06-deliver/m0-signoff.md) for local use. |
-| M1 Foundation and family planning | 9 | 42 | Awaiting integration and authorization. Sixteen M1 story dates fell before the 15 December 2026 review. They remain estimates. No dates changed. |
+| M1 Foundation and family planning | 9 | 42 | Kickoff authorized. The signed-off foundation is integrated. See the [M1 implementation order](../04-develop/m1-implementation-plan.md). Sixteen M1 story dates fell before the 15 December 2026 review. They remain estimates. No dates changed. |
 | M2 Imports, simulations, assistant and support | 7 | 24 | Includes the approved [BR-16 support ticket enhancement](../01-requirements-gathering/features/16-in-app-support.md). Confirm support ownership and response targets and re-estimate M2 capacity. |
 
 - **Planning baseline:** BRD v0.6 plus the BR-16 addendum and the [CSV tracker](completion-tracker.csv) cover 16 features and 66 planned cases.

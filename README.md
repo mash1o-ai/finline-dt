@@ -2,7 +2,7 @@
 
 FinLife is an India-first personal finance platform for tracking net worth, upcoming commitments, and how income covers obligations.
 
-The design baseline is frozen. The [M0 foundation](docs/06-deliver/m0-signoff.md) was signed off on 16 December 2026 at `199ebd6` on `phase-0-foundation` for local development with synthetic data. M1 awaits integration and explicit approval to start product work.
+The design baseline is frozen. The [M0 foundation](docs/06-deliver/m0-signoff.md) was signed off on 16 December 2026 at `199ebd6` on `phase-0-foundation` for local development with synthetic data. M1 kickoff is authorized and its branch includes the accepted M0 baseline. See the [M1 implementation plan](docs/04-develop/m1-implementation-plan.md).
 
 | Milestone | Scope |
 | --- | --- |

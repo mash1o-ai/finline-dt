@@ -14,7 +14,7 @@ DOCS = ROOT / "docs"
 REQUIREMENTS = DOCS / "01-requirements-gathering"
 TRACKER = DOCS / "02-plan" / "completion-tracker.csv"
 MILESTONES = {
-    "M1": ("phase-1-foundation", date(2026, 12, 20)),
+    "M1": ("phase-1-personal-family-planning", date(2026, 12, 20)),
     "M2": ("phase-2-intelligence", date(2026, 12, 30)),
 }
 FIELDS = (

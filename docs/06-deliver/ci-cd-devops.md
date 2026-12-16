@@ -11,7 +11,7 @@ The [installed local suite](../04-develop/m0-implementation-plan.md) passed with
 
 ## Branch and promotion flow
 
-Use short-lived work branches and pull requests into the active milestone branch. The foundation branch is `phase-0-foundation`. Promote the accepted M0 commit into `phase-1-foundation` before M1 work begins. Integrate the accepted M1 baseline into `phase-2-intelligence` before dependent work. Keep `main` as the release baseline and publish release artifacts from reviewed commits.
+Use short-lived work branches and pull requests into the active milestone branch. The foundation branch is `phase-0-foundation`. Promote the accepted M0 commit into `phase-1-personal-family-planning` before M1 work begins. Integrate the accepted M1 baseline into `phase-2-intelligence` before dependent work. Keep `main` as the release baseline and publish release artifacts from reviewed commits.
 
 Before merging, confirm the expected checks passed on the latest revision, review the affected acceptance cases and record evidence. Make passing checks and review mandatory in GitHub when the repository can enforce them. Until then, apply the gate through review and record the lack of server-side enforcement in release evidence.
 

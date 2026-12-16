@@ -26,4 +26,4 @@ See the [setup commands](../04-develop/README.md#running-the-m0-foundation), [te
 
 This decision covers the local foundation only. Real financial data, public hosting and production release require separate approval. [Open findings](../04-develop/m0-implementation-plan.md#review-findings-for-consideration) include Nginx request logging, incomplete OpenAPI response schemas, session recovery, accessibility and database concurrency. Required GitHub merge checks remain unenforced.
 
-All 66 product stories remain planned. Integrate the accepted baseline into `phase-1-foundation` and obtain explicit authorization before starting M1 feature development. M2 remains dependent on M1 acceptance and integration.
+All 66 product stories remain planned. Integrate the accepted baseline into `phase-1-personal-family-planning` and obtain explicit authorization before starting M1 feature development. M2 remains dependent on M1 acceptance and integration.

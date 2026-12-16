@@ -1,5 +1,7 @@
 # Development handoff
 
+Use the [M1 implementation plan](m1-implementation-plan.md) for the build order and acceptance gates.
+
 See the [M0 implementation and handoff plan](m0-implementation-plan.md) for code locations and verification. The [sign-off](../06-deliver/m0-signoff.md) records the accepted revision.
 
 The [design baseline](../03-design/README.md) is frozen. M0 development uses `phase-0-foundation` and the [six M0 work items](../02-plan/README.md#m0-application-foundation) to guide development.
@@ -7,7 +9,7 @@ The [design baseline](../03-design/README.md) is frozen. M0 development uses `ph
 - Set up separate `frontend/` and `backend/` folders. Keep business rules, calculations and authorization in the backend, with versioned migrations in `backend/alembic/`.
 - Use synthetic accounts and data. Verify the installed application runs offline.
 - Follow the [test design](../05-test/TDD.md) and [CI/CD plan](../06-deliver/ci-cd-devops.md). Record work item IDs, pull requests, test results and migration evidence in the [Codex Evidence Pack](../CODEX-EVIDENCE-PACK.md).
-- Integrate the accepted M0 baseline into `phase-1-foundation` and confirm authorization before M1 feature work. Accept and integrate M1 before starting M2 on `phase-2-intelligence`.
+- M1 kickoff is authorized on `phase-1-personal-family-planning`, which includes the accepted M0 baseline. Accept and integrate M1 before starting M2 on `phase-2-intelligence`.
 
 ## Running the M0 foundation
 

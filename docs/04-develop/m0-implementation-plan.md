@@ -39,4 +39,4 @@ These proposals are outside the approved setup work. The Product Design review u
 
 1. Both GitHub workflows passed on `199ebd6`. The [sign-off](../06-deliver/m0-signoff.md) links the runs for that commit.
 2. The [Evidence Pack](../CODEX-EVIDENCE-PACK.md#m0-handoff-review) records acceptance at the owner's request for [M0-06](https://linear.app/m-codex/issue/M-7/m0-06-tooling-and-handoff).
-3. Integrate the accepted commit into `phase-1-foundation` and confirm approval before M1 feature work. M2 requires M1 acceptance and integration. Review capacity against the [16 M1 estimates before 15 December 2026](../02-plan/README.md#current-milestone-progress). No schedule changed.
+3. Integrate the accepted commit into `phase-1-personal-family-planning` and confirm approval before M1 feature work. M2 requires M1 acceptance and integration. Review capacity against the [16 M1 estimates before 15 December 2026](../02-plan/README.md#current-milestone-progress). No schedule changed.
