@@ -1,6 +1,7 @@
 # Development handoff
 
 Use the [M1 implementation plan](m1-implementation-plan.md) for the build order and acceptance gates.
+See [M1 validation](../05-test/m1-validation.md) for implemented behavior, data regressions and calendar performance.
 
 See the [M0 implementation and handoff plan](m0-implementation-plan.md) for code locations and verification. The [sign-off](../06-deliver/m0-signoff.md) records the accepted revision.
 

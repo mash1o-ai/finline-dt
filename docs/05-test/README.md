@@ -1,4 +1,5 @@
 # Test
+See [implemented M1 coverage and regression evidence](m1-validation.md) for the first three slices.
 
 M0 has [local results](../04-develop/m0-implementation-plan.md) and [signed-off CI evidence](../06-deliver/m0-signoff.md). Use the [setup and test commands](../04-develop/README.md#test-locations-and-commands) to repeat them. The [test design](TDD.md#m0-foundation-checks) defines the six foundation checks.
 

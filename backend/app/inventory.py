@@ -1,5 +1,6 @@
 """Private inventory, manually dated cash activity and explicit read-only grants."""
 
+from collections import defaultdict
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 from uuid import uuid4
@@ -152,10 +153,31 @@ def event_view(connection, event, as_of):
         "WHERE event_id = ? AND settled_on <= ? ORDER BY settled_on, id",
         (event["id"], as_of),
     ).mappings().all()
+    return render_event(event, as_of, settlements)
+
+
+def event_views(connection, query, parameters, as_of):
+    """Fetch the selected events and their dated settlements in one read snapshot."""
+    rows = connection.exec_driver_sql(query, parameters).mappings().all()
+    settlements = defaultdict(list)
+    if rows:
+        for payment in connection.exec_driver_sql(
+            "SELECT s.event_id, s.id, s.settled_on, s.amount_paise, s.interest_paise, s.principal_paise "
+            f"FROM cash_settlement s JOIN ({query}) selected ON selected.id = s.event_id "
+            "WHERE s.settled_on <= ? ORDER BY s.settled_on, s.id",
+            (*parameters, as_of),
+        ).mappings():
+            payload = dict(payment)
+            settlements[payload.pop("event_id")].append(payload)
+    return [render_event(row, as_of, settlements[row["id"]]) for row in rows]
+
+
+def render_event(event, as_of, settlements):
     actual = sum(row["amount_paise"] for row in settlements)
     due = net_due(event)
     remaining = due - actual if due is not None else None
-    cancelled = event["cancelled_at"] is not None
+    cancelled_at = event["cancelled_at"]
+    cancelled = cancelled_at is not None and datetime.fromtimestamp(cancelled_at, UTC).date().isoformat() <= as_of
     if cancelled:
         remaining = 0
     overdue = remaining != 0 and event["due_on"] is not None and event["due_on"] < as_of
@@ -262,10 +284,8 @@ def inventory_router(engine, identity, clock, preview_origin):
         day = as_of.isoformat() if as_of else today()
         with engine.connect() as connection:
             connection.exec_driver_sql("BEGIN")
-            rows = connection.exec_driver_sql(
-                EVENTS + " ORDER BY e.due_on IS NULL, e.due_on, e.id", (user["id"],),
-            ).mappings().all()
-            return [event_view(connection, row, day) for row in rows]
+            return event_views(connection, EVENTS + " ORDER BY e.due_on IS NULL, e.due_on, e.id",
+                               (user["id"],), day)
 
     def event_values(body):
         return (body.label, body.kind, body.due_on.isoformat() if body.due_on else None,

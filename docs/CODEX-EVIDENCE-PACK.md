@@ -111,6 +111,9 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-16 | M1 slice 3 implementation and local validation | Codex | gpt-6.2-sol | US-03-01 through US-03-03 and US-04-01 through US-04-02 | Added [recurring commitments, reminders and saved assignments](04-develop/README.md#try-m1-calendar-and-income-allocation). Tested migration `0004` on fresh SQLite and existing `0003` activity, plus downgrade and re-upgrade on a disposable database. Five new registered API cases and twelve backend tests passed. Type checking, build, one component test and five Chromium cases passed. The calendar browser flow covered reminder dismissal, allocation, partial payment and schedule closure with external page requests blocked. Updated the story tracker and generated Linear export. |
 
+| 2026-12-16 | M1 regression planning and review | Codex | gpt-6.2-sol | Implemented M1 slices 1–3 | Applied Superpowers brainstorming, test-driven development and verification. Mapped all 16 completed stories to acceptance coverage in the [validation report](05-test/m1-validation.md). No tracker status changes. |
+| 2026-12-16 | M1 implementation and performance validation | Codex | gpt-6.2-sol | US-01-04, US-03-01–03, US-04-01–02 and US-10-01 | Added [nine regression cases](../backend/tests/test_m1_hardening.py). The first run reproduced three failures. After correcting dated cancellation and batching settlements, all 21 backend tests and 16 registered acceptance cases passed. The 1,000-record fixture dropped from 1,002 to three SELECTs per request on both read endpoints. Frontend component, type checks, build and five browser tests with system Chromium passed. Local Docker daemon access was denied. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

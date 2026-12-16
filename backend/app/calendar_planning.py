@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 from .families import locked_write, mutation_identity
 from .inventory import (
     EVENTS, INFLOWS, PAYOUTS, CashEventInput, PositiveMoney, Revision,
-    event_view, net_due, owned_event, owned_instrument,
+    event_view, event_views, net_due, owned_event, owned_instrument,
 )
 
 HORIZON_DAYS = 90
@@ -275,14 +275,13 @@ def calendar_router(engine, identity, clock, preview_origin):
         day = today()
         with engine.connect() as connection:
             connection.exec_driver_sql("BEGIN")
-            rows = connection.exec_driver_sql(
-                EVENTS + " AND e.due_on <= ? AND e.cancelled_at IS NULL AND NOT EXISTS ("
+            events = event_views(
+                connection, EVENTS + " AND e.due_on <= ? AND e.cancelled_at IS NULL AND NOT EXISTS ("
                 "SELECT 1 FROM reminder_dismissal r WHERE r.event_id = e.id AND r.due_on = e.due_on)"
-                " ORDER BY e.due_on, e.id", (user["id"], (day + timedelta(days=7)).isoformat()),
-            ).mappings().all()
+                " ORDER BY e.due_on, e.id", (user["id"], (day + timedelta(days=7)).isoformat()), day.isoformat(),
+            )
             outstanding = []
-            for row in rows:
-                event = event_view(connection, row, day.isoformat())
+            for event in events:
                 if event["remaining_paise"] != 0:
                     outstanding.append({"id": event["id"], "label": event["label"], "due_on": event["due_on"],
                                         "remaining_paise": event["remaining_paise"], "overdue": event["overdue"]})
