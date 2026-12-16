@@ -1,0 +1,206 @@
+"""Eight tracked M1 inventory and privacy acceptance cases."""
+
+from contextlib import ExitStack
+from datetime import UTC, datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+
+from fastapi.testclient import TestClient
+
+from backend.app.main import create_app
+from backend.app.storage import migrate, provision
+
+PASSWORD = "synthetic inventory passphrase"
+
+
+class InventoryAcceptanceTest(TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        path = Path(stack.enter_context(TemporaryDirectory())) / "inventory.sqlite"
+        now = datetime(2026, 12, 16, tzinfo=UTC).timestamp()
+        migrate(path)
+        self.app = create_app(path, clock=lambda: now)
+        self.clients, self.users = {}, {}
+        for username in ("owner", "admin", "outsider"):
+            provision(path, username, PASSWORD)
+            client = stack.enter_context(TestClient(self.app))
+            signed_in = client.post("/api/v1/auth/session", json={"username": username, "password": PASSWORD})
+            self.assertEqual(signed_in.status_code, 200)
+            self.clients[username] = client
+            self.users[username] = signed_in.json()
+
+    def call(self, method, url, body=None, expected=200, user="owner", key=None):
+        headers = {"X-CSRF-Token": self.users[user]["csrf_token"]}
+        if key:
+            headers["Idempotency-Key"] = key
+        result = self.clients[user].request(method, "/api/v1" + url, json=body, headers=headers)
+        self.assertEqual(result.status_code, expected, result.text)
+        self.assertEqual(result.headers["Cache-Control"], "no-store")
+        return result.json() if expected != 204 else None
+
+    def item(self, label, category, kind=None, **extras):
+        return self.call("POST", "/instruments", {
+            "label": label, "category": category, "kind": kind or label, **extras,
+        }, 201)
+
+    def value(self, item, amount, day="2026-12-01"):
+        return self.call("POST", f"/instruments/{item['id']}/valuations",
+                         {"observed_on": day, "amount_paise": amount}, 201)
+
+    def event(self, item, kind, amount, due="2026-12-08", credit=0):
+        return self.call("POST", f"/instruments/{item['id']}/events", {
+            "label": kind, "kind": kind, "gross_paise": amount, "due_on": due, "credit_paise": credit,
+        }, 201)
+
+    def settle(self, event, amount, key, day="2026-12-08", expected=201, **extras):
+        return self.call("POST", f"/inventory/events/{event['id']}/settlements", {
+            "settled_on": day, "amount_paise": amount, "revision": event["revision"], **extras,
+        }, expected, key=key)
+
+    def summary(self, as_of=None):
+        return self.call("GET", "/inventory/summary" + ("?as_of=" + as_of if as_of else ""))
+
+    def events(self):
+        return {row["id"]: row for row in self.call("GET", "/inventory/events")}
+
+    def join(self, family):
+        invitation = self.call("POST", f"{family}/invitations", {"username": "owner"}, 201, user="admin")
+        self.call("POST", f"/invitations/{invitation['id']}/accept")
+
+    def test_portfolio_and_sip(self):
+        holding = self.item("Index fund", "investment", "Mutual fund")
+        self.value(holding, 4_000_000)
+        self.value(holding, 4_200_000, "2026-12-20")
+        debt = self.item("Home loan", "liability")
+        self.value(debt, 1_000_000)
+        self.event(holding, "investment_contribution", 500_000, "2026-12-21")
+        current = self.summary()
+        self.assertEqual(current["assets_paise"], 4_000_000)
+        self.assertEqual(current["liabilities_paise"], 1_000_000)
+        self.assertEqual(len(self.events()), 1)
+        self.assertEqual(next(iter(self.events().values()))["remaining_paise"], 500_000)
+        self.assertEqual(self.summary("2026-12-22")["assets_paise"], 4_200_000)
+        self.assertEqual(len(self.call("GET", f"/instruments/{holding['id']}/valuations")), 2)
+
+    def test_custom_renewal_and_unknown_value(self):
+        service = self.item("Membership", "custom", "Gym membership")
+        renewal = self.event(service, "bill", 42_000, "2026-12-12")
+        unknown = self.item("Vehicle", "asset")
+        self.value(unknown, None)
+        self.assertEqual(self.summary()["missing_assets"], 1)
+        self.assertEqual(self.events()[renewal["id"]]["due_on"], "2026-12-12")
+        self.value(unknown, 0)
+        self.assertEqual(self.summary()["missing_assets"], 0)
+        url = f"/instruments/{unknown['id']}"
+        edit = {"label": "Vehicle", "category": "asset", "kind": "Vehicle", "revision": 1, "archived": True}
+        self.assertTrue(self.call("PATCH", url, edit)["archived"])
+        self.call("PATCH", url, edit, 409)
+        self.assertEqual(len(self.call("GET", url + "/valuations")), 2)
+
+    def test_passive_income_and_goal(self):
+        income = self.item("Rent", "income")
+        cash = self.event(income, "passive_income", 1_500_000)
+        self.settle(cash, 1_500_000, "rent")
+        goal = self.item("Travel", "goal", target_paise=6_000_000, target_date="2027-04-01")
+        contribution = self.event(goal, "goal_contribution", 500_000)
+        self.settle(contribution, 500_000, "goal")
+        totals = self.summary()
+        self.assertEqual(totals["passive_income_paise"], 1_500_000)
+        self.assertEqual(totals["cash_received_paise"], 1_500_000)
+        self.assertEqual((totals["goals"][0]["target_paise"], totals["goals"][0]["contributed_paise"]),
+                         (6_000_000, 500_000))
+
+    def test_partial_invoice_retry(self):
+        source = self.item("Freelance", "income", "Invoice")
+        invoice = self.event(source, "earned_income", 2_000_000)
+        settle = self.settle(invoice, 800_000, "invoice-part")
+        self.assertEqual(self.settle(invoice, 800_000, "invoice-part"), settle)
+        self.settle(invoice, 800_001, "invoice-part", expected=409)
+        current = self.events()[invoice["id"]]
+        self.assertEqual((current["settled_paise"], current["remaining_paise"]), (800_000, 1_200_000))
+        self.assertTrue(current["overdue"])
+        self.settle(current, 1_200_001, "too-much", expected=409)
+        moved = self.call("PATCH", f"/inventory/events/{invoice['id']}", {
+            "label": "Freelance invoice", "kind": "earned_income", "revision": current["revision"],
+            "gross_paise": 2_000_000, "due_on": "2026-12-19",
+        })
+        self.assertEqual(moved["remaining_paise"], 1_200_000)
+        self.assertFalse(moved["overdue"])
+        self.assertEqual(self.summary()["cash_received_paise"], 800_000)
+
+    def test_one_off_refund(self):
+        source = self.item("Tax refund", "income", "Refund")
+        refund = self.event(source, "refund", 600_000)
+        self.settle(refund, 600_000, "refund")
+        future = self.call("GET", "/inventory/events?as_of=2027-01-16")
+        self.assertEqual(len(future), 1)
+        self.assertEqual(future[0]["status"], "settled")
+        self.assertEqual(self.summary()["refunds_paise"], 600_000)
+        self.assertEqual(self.summary()["earned_income_paise"], 0)
+
+    def test_fd_principal_interest_split(self):
+        deposit = self.item("FD", "investment", "Fixed deposit")
+        maturity = self.event(deposit, "fd_maturity", 10_500_000)
+        self.settle(maturity, 10_500_000, "maturity-invalid", interest_paise=1, principal_paise=1, expected=422)
+        self.settle(maturity, 10_500_000, "maturity", interest_paise=500_000, principal_paise=10_000_000)
+        summary = self.summary()
+        self.assertEqual(summary["cash_received_paise"], 10_500_000)
+        self.assertEqual(summary["passive_income_paise"], 500_000)
+        self.assertEqual(summary["returned_principal_paise"], 10_000_000)
+        unknown = self.event(deposit, "fd_maturity", None)
+        self.settle(unknown, 100_000, "unknown")
+        self.assertEqual(self.summary()["unknown_payout_splits"], 1)
+        self.assertEqual(self.summary()["passive_income_paise"], 500_000)
+
+    def test_chit_funding_and_retained_instalments(self):
+        chit = self.item("Chit", "investment", "Chit fund")
+        bill = self.event(chit, "chit_instalment", 800_000, "2027-04-12", 50_000)
+        next_bill = self.event(chit, "chit_instalment", 800_000, "2027-05-12")
+        deposit = self.item("FD", "investment", "Fixed deposit")
+        maturity = self.event(deposit, "fd_maturity", 10_500_000)
+        receipt = self.settle(maturity, 10_500_000, "maturity", interest_paise=500_000,
+                              principal_paise=10_000_000)
+        funding = self.call("POST", "/inventory/funding-preview", {"bill_id": bill["id"], "settlement_id": receipt["id"]})
+        self.assertEqual((funding["covered_paise"], funding["gap_paise"]), (500_000, 250_000))
+        late = self.event(chit, "chit_instalment", 800_000, "2026-12-01")
+        funding = self.call("POST", "/inventory/funding-preview", {"bill_id": late["id"], "settlement_id": receipt["id"]})
+        self.assertEqual(funding["covered_paise"], 0)
+        payout = self.event(chit, "chit_payout", 7_500_000, "2026-03-12")
+        self.settle(payout, 7_500_000, "chit", "2026-03-12")
+        self.settle(payout, 7_500_000, "chit", "2026-03-12")
+        self.assertEqual(self.summary()["cash_received_paise"], 18_000_000)
+        self.assertEqual(self.summary()["passive_income_paise"], 500_000)
+        events = self.events()
+        self.assertEqual(events[bill["id"]]["remaining_paise"], 750_000)
+        self.assertEqual(events[next_bill["id"]]["remaining_paise"], 800_000)
+
+    def test_item_sharing_is_owner_controlled(self):
+        family = "/families/" + self.call("POST", "/families", {"name": "Family"}, 201, user="admin")["id"]
+        self.join(family)
+        private = self.item("Private deposit", "investment", "Fixed deposit")
+        item = self.item("Shared savings", "account", "Savings account", related_id=private["id"], notes="Private notes")
+        self.value(private, 2_000_000)
+        self.value(item, 5_000_000)
+        scope = family + "/shared-items"
+        grant = family + "/grants/" + item["id"]
+        self.assertEqual(self.call("GET", scope, user="admin"), [])
+        preview = self.call("GET", grant)
+        self.assertEqual(preview, {"label": "Shared savings", "category": "account",
+                                   "amount_paise": 5_000_000, "observed_on": "2026-12-01"})
+        self.call("PUT", grant, {**preview, "amount_paise": 1}, 409)
+        self.call("PUT", grant, preview, 404, user="admin")
+        self.call("PUT", grant, preview)
+        self.assertEqual(self.call("GET", scope, user="admin"), [preview])
+        self.call("GET", scope, expected=404, user="outsider")
+        self.call("GET", f"/instruments/{item['id']}", expected=404, user="admin")
+        self.assertEqual(self.call("GET", "/instruments", user="admin"), [])
+        self.assertEqual(len(self.call("GET", "/instruments")), 2)
+        self.call("DELETE", grant, expected=204)
+        self.assertEqual(self.call("GET", scope, user="admin"), [])
+        self.call("PUT", grant, preview)
+        self.call("DELETE", family + "/members/" + self.users["owner"]["id"], expected=204)
+        self.assertEqual(self.call("GET", scope, user="admin"), [])
+        self.join(family)
+        self.assertEqual(self.call("GET", scope, user="admin"), [])

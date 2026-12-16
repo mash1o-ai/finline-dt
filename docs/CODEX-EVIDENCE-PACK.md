@@ -107,6 +107,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-16 | M1 slice 1 implementation and local validation | Codex | gpt-6.2-sol | US-12-01, US-12-05, US-09-02 | Added additive Alembic revision `0002`, private local family membership, seven-day account-bound invitations, and transactional admin transfer. Verified 3 registered API scenarios, 10 backend tests with fresh migration and upgrade from M0, frontend type check, 1 component test, build, and 3 Chromium tests including the two-account story with external page requests blocked. The updated feature gate runs registered cases from the staged snapshot and on GitHub. The product tracker and generated export record the three completed stories. |
 
+| 2026-12-16 | M1 slice 2 implementation and local validation | Codex | gpt-6.2-sol | US-01-01 through US-01-07 and US-10-01 | Implemented [My money](04-develop/README.md#try-m1-financial-inventory-locally), manual dated activity, settlement idempotency, a single-bill funding preview, and explicit owner-controlled family disclosure. Migration `0003` passed fresh installation and upgrades from `0001` and `0002`. Eight inventory and three family acceptance cases, eleven backend tests, the component test, build and four Chromium tests passed locally. The inventory browser case checks disclosures and revocation with two accounts and external page requests blocked. The [M1 tracker](02-plan/completion-tracker.csv) and generated Linear export record the eight new completions. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

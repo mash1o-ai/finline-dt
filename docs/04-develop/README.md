@@ -39,6 +39,14 @@ Use the existing setup to provision two distinct synthetic accounts. Sign into e
 
 Transfer administration from the member list before the creator leaves. Membership controls family access. Each account keeps its own synthetic sample private. Use `backend/.venv/bin/python scripts/validate_features.py` from the repository root to run the three registered API acceptance cases.
 
+## Try M1 financial inventory locally
+
+Sign in with a synthetic account and open **My money**. Add an item, select it from the list, and use **Dated valuations** to record an amount and observation date. Leave the amount blank for an unknown value. A linked item can represent a relationship such as a property and its loan. Archiving keeps prior valuations and cash activity and revokes existing grants.
+
+Add a cash event under the selected item. Open its dated entry in **Cash calendar** to edit the expected event or record a receipt or payment. Enter payout income and principal together when the split is known. The single-bill preview compares the unpaid amount with one eligible receipt by the due date. It does not reserve that receipt. The calendar lists entered dates. Recurrence generation, reminders and saved allocations come in the next slice.
+
+To share an item, join a family, select it under **Shared items**, then open **Preview sharing selected item** and confirm the disclosure. The preview contains the label, category, latest value and its date. Notes, related records and cash activity stay private. A second signed-in family member can see the disclosed fields in **Shared items**. Refresh that view after the owner stops sharing to verify removal.
+
 ## Test locations and commands
 
 Run these commands from the repository root. Install Playwright Chromium once with `(cd frontend && npx playwright install chromium)`, or set `FINLIFE_CHROMIUM` to an installed Chromium executable.
@@ -50,7 +58,7 @@ Run these commands from the repository root. Install Playwright Chromium once wi
 | Frontend type checks and bundle | `frontend/src/` | `(cd frontend && npm run build)` |
 | Local browser | `frontend/tests/foundation.spec.ts` | `(cd frontend && npm run test:browser)` |
 
-Stop the local service before the browser tests or start it with `serve --port 8766`. Playwright needs port 8765 for its own FastAPI server with a temporary SQLite database. The smoke test rejects external page requests. On M1, the migration suite also upgrades an M0 database from revision `0001`. M0 remains a local synthetic-data foundation.
+Stop the local service before the browser tests or start it with `serve --port 8766`. Playwright needs port 8765 for its own FastAPI server with a temporary SQLite database. The smoke test rejects external page requests. On M1, the migration suite upgrades a foundation database from `0001` and a family database from `0002`. M0 remains a local synthetic-data foundation.
 
 For an authenticated HTTPS preview behind a proxy, set `FINLIFE_PREVIEW_ORIGIN` to the exact external HTTPS origin with no trailing slash. Preview sign-in requires that origin and issues a Secure session cookie.
 

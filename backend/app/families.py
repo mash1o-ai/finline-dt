@@ -81,9 +81,7 @@ def locked_write(engine):
         yield connection
 
 
-def family_router(engine, identity, clock, preview_origin):
-    router = APIRouter(prefix="/api/v1", tags=["Families"])
-
+def mutation_identity(identity, preview_origin):
     def write_identity(request: Request, token: str = Header(default="", alias="X-CSRF-Token")):
         user = identity(request)
         origin = request.headers.get("origin")
@@ -93,6 +91,13 @@ def family_router(engine, identity, clock, preview_origin):
         if not secrets.compare_digest(token.encode(), user["csrf_token"].encode()):
             raise HTTPException(403)
         return user
+
+    return write_identity
+
+
+def family_router(engine, identity, clock, preview_origin):
+    router = APIRouter(prefix="/api/v1", tags=["Families"])
+    write_identity = mutation_identity(identity, preview_origin)
 
     @router.get("/families", response_model=list[FamilySummary])
     def families(user=Depends(identity)):

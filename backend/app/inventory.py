@@ -1,0 +1,443 @@
+"""Private inventory, manually dated cash activity and explicit read-only grants."""
+
+from datetime import UTC, date, datetime
+from typing import Annotated, Literal
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from pydantic import BaseModel, Field, StringConstraints, model_validator
+
+from .families import family_scope, locked_write, mutation_identity
+
+Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+Money = Annotated[int, Field(strict=True, ge=0, le=1_000_000_000_000_000)]
+PositiveMoney = Annotated[int, Field(strict=True, gt=0, le=1_000_000_000_000_000)]
+Revision = Annotated[int, Field(strict=True, ge=1)]
+Category = Literal["account", "investment", "asset", "liability", "insurance", "bill", "income", "goal", "custom"]
+EventKind = Literal[
+    "earned_income", "passive_income", "refund", "other_receipt", "transfer_in", "loan_proceeds",
+    "asset_sale", "fd_maturity", "chit_payout", "bill", "investment_contribution", "chit_instalment",
+    "goal_contribution", "debt_payment", "transfer_out",
+]
+INFLOWS = {
+    "earned_income", "passive_income", "refund", "other_receipt", "transfer_in", "loan_proceeds",
+    "asset_sale", "fd_maturity", "chit_payout",
+}
+PAYOUTS = {"fd_maturity", "chit_payout"}
+FUNDING_EXCLUSIONS = {"transfer_in", "loan_proceeds"}
+
+
+class InstrumentInput(BaseModel):
+    label: Label
+    category: Category
+    kind: Label
+    notes: str = Field(default="", max_length=2000)
+    related_id: str | None = None
+    target_paise: Money | None = None
+    target_date: date | None = None
+
+    @model_validator(mode="after")
+    def valid_target(self):
+        if self.category != "goal" and (self.target_paise is not None or self.target_date is not None):
+            raise ValueError("Targets belong to goals")
+        return self
+
+
+class InstrumentEdit(InstrumentInput):
+    revision: Revision
+    archived: bool = False
+
+
+class ValuationInput(BaseModel):
+    observed_on: date
+    amount_paise: Money | None
+
+
+class SharedItem(BaseModel):
+    label: str
+    category: Category
+    amount_paise: int | None
+    observed_on: date | None
+
+
+class InstrumentView(InstrumentInput):
+    id: str
+    revision: int
+    archived: bool
+    amount_paise: int | None
+    observed_on: date | None
+
+
+class CashEventInput(BaseModel):
+    label: Label
+    kind: EventKind
+    due_on: date | None = None
+    gross_paise: Money | None = None
+    credit_paise: Money = 0
+
+    @model_validator(mode="after")
+    def valid_credit(self):
+        if self.credit_paise and (self.kind != "chit_instalment" or
+                                  self.gross_paise is None or self.credit_paise > self.gross_paise):
+            raise ValueError("A chit credit needs a known gross amount that covers it")
+        return self
+
+
+class CashEventEdit(CashEventInput):
+    revision: Revision
+
+
+class SettlementInput(BaseModel):
+    revision: Revision
+    settled_on: date
+    amount_paise: PositiveMoney
+    interest_paise: Money | None = None
+    principal_paise: Money | None = None
+
+    @model_validator(mode="after")
+    def valid_split(self):
+        split = (self.interest_paise, self.principal_paise)
+        if split != (None, None) and (None in split or sum(split) != self.amount_paise):
+            raise ValueError("Both payout components must add up to the amount received")
+        return self
+
+
+class FundingInput(BaseModel):
+    settlement_id: str
+    bill_id: str
+
+
+INSTRUMENTS = """
+SELECT i.*, v.amount_paise, v.observed_on
+FROM instrument i LEFT JOIN valuation v ON v.id = (
+    SELECT id FROM valuation WHERE instrument_id = i.id AND observed_on <= ?
+    ORDER BY observed_on DESC, id DESC LIMIT 1
+)
+"""
+EVENTS = """
+SELECT e.* FROM cash_event e JOIN instrument i ON i.id = e.instrument_id
+WHERE i.owner_id = ?
+"""
+
+
+def owned_instrument(connection, account_id, instrument_id):
+    item = connection.exec_driver_sql(
+        "SELECT * FROM instrument WHERE owner_id = ? AND id = ?", (account_id, instrument_id),
+    ).mappings().first()
+    if item is None:
+        raise HTTPException(404)
+    return item
+
+
+def owned_event(connection, account_id, event_id):
+    event = connection.exec_driver_sql(EVENTS + " AND e.id = ?", (account_id, event_id)).mappings().first()
+    if event is None:
+        raise HTTPException(404)
+    return event
+
+
+def projection(row):
+    return SharedItem(**row)
+
+
+def net_due(event):
+    gross = event["gross_paise"]
+    return None if gross is None else gross - event["credit_paise"]
+
+
+def event_view(connection, event, as_of):
+    settlements = connection.exec_driver_sql(
+        "SELECT id, settled_on, amount_paise, interest_paise, principal_paise FROM cash_settlement "
+        "WHERE event_id = ? AND settled_on <= ? ORDER BY settled_on, id",
+        (event["id"], as_of),
+    ).mappings().all()
+    actual = sum(row["amount_paise"] for row in settlements)
+    due = net_due(event)
+    remaining = due - actual if due is not None else None
+    overdue = remaining != 0 and event["due_on"] is not None and event["due_on"] < as_of
+    return {**event, "direction": "in" if event["kind"] in INFLOWS else "out", "net_paise": due,
+            "settled_paise": actual, "remaining_paise": remaining, "overdue": overdue,
+            "status": ("settled" if remaining == 0 else "partial" if actual and remaining is not None
+                       else "amount_unknown" if due is None else "overdue" if overdue else "expected"),
+            "settlements": [dict(row) for row in settlements]}
+
+
+def inventory_router(engine, identity, clock, preview_origin):
+    router = APIRouter(prefix="/api/v1", tags=["Inventory"])
+    write_identity = mutation_identity(identity, preview_origin)
+
+    def today():
+        return datetime.fromtimestamp(clock(), UTC).date().isoformat()
+
+    def owner_view(connection, actor, item_id, as_of):
+        result = connection.exec_driver_sql(
+            INSTRUMENTS + " WHERE i.owner_id = ? AND i.id = ?", (as_of, actor, item_id),
+        ).mappings().first()
+        if result is None:
+            raise HTTPException(404)
+        return result
+
+    def check_link(connection, actor, related_id, item_id=None):
+        if related_id is None:
+            return
+        if related_id == item_id:
+            raise HTTPException(422)
+        owned_instrument(connection, actor, related_id)
+
+    @router.get("/instruments", response_model=list[InstrumentView])
+    def list_items(as_of: date | None = None, user=Depends(identity)):
+        with engine.connect() as connection:
+            return connection.exec_driver_sql(
+                INSTRUMENTS + " WHERE i.owner_id = ? ORDER BY i.archived, i.label, i.id",
+                (as_of.isoformat() if as_of else today(), user["id"]),
+            ).mappings().all()
+
+    @router.get("/instruments/{instrument_id}", response_model=InstrumentView)
+    def detail(instrument_id: str, as_of: date | None = None, user=Depends(identity)):
+        with engine.connect() as connection:
+            return owner_view(connection, user["id"], instrument_id, as_of.isoformat() if as_of else today())
+
+    def item_values(body):
+        return (body.label, body.category, body.kind, body.notes, body.related_id,
+                body.target_paise, body.target_date.isoformat() if body.target_date else None)
+
+    @router.post("/instruments", response_model=InstrumentView, status_code=201)
+    def create(body: InstrumentInput, user=Depends(write_identity)):
+        instrument_id = uuid4().hex
+        with locked_write(engine) as connection:
+            check_link(connection, user["id"], body.related_id)
+            connection.exec_driver_sql(
+                "INSERT INTO instrument (id, owner_id, label, category, kind, notes, related_id, "
+                "target_paise, target_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (instrument_id, user["id"], *item_values(body)),
+            )
+            return owner_view(connection, user["id"], instrument_id, today())
+
+    @router.patch("/instruments/{instrument_id}", response_model=InstrumentView)
+    def edit(instrument_id: str, body: InstrumentEdit, user=Depends(write_identity)):
+        with locked_write(engine) as connection:
+            item = owned_instrument(connection, user["id"], instrument_id)
+            if item["revision"] != body.revision:
+                raise HTTPException(409)
+            check_link(connection, user["id"], body.related_id, instrument_id)
+            connection.exec_driver_sql(
+                "UPDATE instrument SET label = ?, category = ?, kind = ?, notes = ?, related_id = ?, "
+                "target_paise = ?, target_date = ?, archived = ?, revision = revision + 1 WHERE id = ?",
+                (*item_values(body), body.archived, instrument_id),
+            )
+            if body.archived:
+                connection.exec_driver_sql(
+                    "UPDATE instrument_grant SET revoked_at = ? WHERE instrument_id = ? AND revoked_at IS NULL",
+                    (int(clock()), instrument_id),
+                )
+            return owner_view(connection, user["id"], instrument_id, today())
+
+    @router.get("/instruments/{instrument_id}/valuations", response_model=list[ValuationInput])
+    def valuations(instrument_id: str, user=Depends(identity)):
+        with engine.connect() as connection:
+            owned_instrument(connection, user["id"], instrument_id)
+            return connection.exec_driver_sql(
+                "SELECT observed_on, amount_paise FROM valuation WHERE instrument_id = ? "
+                "ORDER BY observed_on DESC, id DESC", (instrument_id,),
+            ).mappings().all()
+
+    @router.post("/instruments/{instrument_id}/valuations", response_model=ValuationInput, status_code=201)
+    def value(instrument_id: str, body: ValuationInput, user=Depends(write_identity)):
+        with locked_write(engine) as connection:
+            if owned_instrument(connection, user["id"], instrument_id)["archived"]:
+                raise HTTPException(409)
+            connection.exec_driver_sql(
+                "INSERT INTO valuation (instrument_id, observed_on, amount_paise) VALUES (?, ?, ?)",
+                (instrument_id, body.observed_on.isoformat(), body.amount_paise),
+            )
+        return body
+
+    @router.get("/inventory/events")
+    def calendar(as_of: date | None = None, user=Depends(identity)):
+        day = as_of.isoformat() if as_of else today()
+        with engine.connect() as connection:
+            connection.exec_driver_sql("BEGIN")
+            rows = connection.exec_driver_sql(
+                EVENTS + " ORDER BY e.due_on IS NULL, e.due_on, e.id", (user["id"],),
+            ).mappings().all()
+            return [event_view(connection, row, day) for row in rows]
+
+    def event_values(body):
+        return (body.label, body.kind, body.due_on.isoformat() if body.due_on else None,
+                body.gross_paise, body.credit_paise)
+
+    @router.post("/instruments/{instrument_id}/events", status_code=201)
+    def create_event(instrument_id: str, body: CashEventInput, user=Depends(write_identity)):
+        event_id = uuid4().hex
+        with locked_write(engine) as connection:
+            if owned_instrument(connection, user["id"], instrument_id)["archived"]:
+                raise HTTPException(409)
+            connection.exec_driver_sql(
+                "INSERT INTO cash_event (id, instrument_id, label, kind, due_on, gross_paise, credit_paise)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)", (event_id, instrument_id, *event_values(body)),
+            )
+            return event_view(connection, owned_event(connection, user["id"], event_id), today())
+
+    @router.patch("/inventory/events/{event_id}")
+    def edit_event(event_id: str, body: CashEventEdit, user=Depends(write_identity)):
+        with locked_write(engine) as connection:
+            event = owned_event(connection, user["id"], event_id)
+            actual = connection.exec_driver_sql(
+                "SELECT coalesce(sum(amount_paise), 0) FROM cash_settlement WHERE event_id = ?", (event_id,),
+            ).scalar_one()
+            due = body.gross_paise - body.credit_paise if body.gross_paise is not None else None
+            if (event["revision"] != body.revision or (actual and event["kind"] != body.kind)
+                    or (due is not None and actual > due)):
+                raise HTTPException(409)
+            connection.exec_driver_sql(
+                "UPDATE cash_event SET label = ?, kind = ?, due_on = ?, gross_paise = ?, "
+                "credit_paise = ?, revision = revision + 1 WHERE id = ?", (*event_values(body), event_id),
+            )
+            return event_view(connection, owned_event(connection, user["id"], event_id), today())
+
+    @router.post("/inventory/events/{event_id}/settlements", status_code=201)
+    def settle(event_id: str, body: SettlementInput,
+               key: Annotated[Label, Header(alias="Idempotency-Key")], user=Depends(write_identity)):
+        values = (body.settled_on.isoformat(), body.amount_paise, body.interest_paise, body.principal_paise)
+        with locked_write(engine) as connection:
+            event = owned_event(connection, user["id"], event_id)
+            previous = connection.exec_driver_sql(
+                "SELECT id, settled_on, amount_paise, interest_paise, principal_paise "
+                "FROM cash_settlement WHERE event_id = ? AND request_key = ?", (event_id, key),
+            ).first()
+            if previous:
+                if tuple(previous)[1:] != values:
+                    raise HTTPException(409)
+                return dict(previous._mapping)
+            if values[0] > today() or (body.interest_paise is not None and event["kind"] not in PAYOUTS):
+                raise HTTPException(422)
+            actual = connection.exec_driver_sql(
+                "SELECT coalesce(sum(amount_paise), 0) FROM cash_settlement WHERE event_id = ?", (event_id,),
+            ).scalar_one()
+            due = net_due(event)
+            if event["revision"] != body.revision or (due is not None and actual + body.amount_paise > due):
+                raise HTTPException(409)
+            settlement_id = uuid4().hex
+            connection.exec_driver_sql(
+                "INSERT INTO cash_settlement VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (settlement_id, event_id, key, *values),
+            )
+            connection.exec_driver_sql("UPDATE cash_event SET revision = revision + 1 WHERE id = ?", (event_id,))
+            return {"id": settlement_id, **body.model_dump(exclude={"revision"})}
+
+    @router.get("/inventory/summary")
+    def summary(as_of: date | None = None, user=Depends(identity)):
+        day = as_of.isoformat() if as_of else today()
+        with engine.connect() as connection:
+            connection.exec_driver_sql("BEGIN")
+            items = connection.exec_driver_sql(
+                INSTRUMENTS + " WHERE i.owner_id = ? AND NOT i.archived", (day, user["id"]),
+            ).mappings().all()
+            actuals = connection.exec_driver_sql(
+                "SELECT e.instrument_id, e.kind, s.amount_paise, s.interest_paise, s.principal_paise "
+                "FROM cash_settlement s JOIN cash_event e ON s.event_id = e.id "
+                "JOIN instrument i ON e.instrument_id = i.id WHERE i.owner_id = ? AND s.settled_on <= ?",
+                (user["id"], day),
+            ).mappings().all()
+        assets = [row["amount_paise"] for row in items if row["category"] in {"account", "asset", "investment"}]
+        debts = [row["amount_paise"] for row in items if row["category"] == "liability"]
+        asset_total = sum(v for v in assets if v is not None)
+        debt_total = sum(v for v in debts if v is not None)
+        return {"as_of": day, "assets_paise": asset_total, "liabilities_paise": debt_total,
+                "net_worth_paise": asset_total - debt_total, "missing_assets": assets.count(None),
+                "missing_liabilities": debts.count(None),
+                "cash_received_paise": sum(r["amount_paise"] for r in actuals if r["kind"] in INFLOWS),
+                "earned_income_paise": sum(r["amount_paise"] for r in actuals if r["kind"] == "earned_income"),
+                "passive_income_paise": sum(
+                    r["amount_paise"] if r["kind"] == "passive_income" else (r["interest_paise"] or 0)
+                    for r in actuals if r["kind"] == "passive_income" or r["kind"] in PAYOUTS),
+                "refunds_paise": sum(r["amount_paise"] for r in actuals if r["kind"] == "refund"),
+                "returned_principal_paise": sum((r["principal_paise"] or 0) for r in actuals),
+                "unknown_payout_splits": sum(r["kind"] in PAYOUTS and r["interest_paise"] is None for r in actuals),
+                "goals": [{"id": i["id"], "label": i["label"], "target_paise": i["target_paise"],
+                           "target_date": i["target_date"], "contributed_paise": sum(
+                               r["amount_paise"] for r in actuals
+                               if r["instrument_id"] == i["id"] and r["kind"] == "goal_contribution")}
+                          for i in items if i["category"] == "goal"]}
+
+    @router.post("/inventory/funding-preview")
+    def preview_funding(body: FundingInput, user=Depends(identity)):
+        with engine.connect() as connection:
+            connection.exec_driver_sql("BEGIN")
+            bill = owned_event(connection, user["id"], body.bill_id)
+            receipt = connection.exec_driver_sql(
+                "SELECT s.*, e.kind FROM cash_settlement s JOIN cash_event e ON e.id = s.event_id "
+                "JOIN instrument i ON i.id = e.instrument_id WHERE s.id = ? AND i.owner_id = ?",
+                (body.settlement_id, user["id"]),
+            ).mappings().first()
+            if receipt is None:
+                raise HTTPException(404)
+            if bill["kind"] in INFLOWS or bill["due_on"] is None or net_due(bill) is None:
+                raise HTTPException(422)
+            remaining = event_view(connection, bill, today())["remaining_paise"]
+            eligible = receipt["kind"] in INFLOWS - FUNDING_EXCLUSIONS and receipt["settled_on"] <= bill["due_on"]
+            if receipt["kind"] in PAYOUTS:
+                available = receipt["interest_paise"] or 0
+            else:
+                available = receipt["amount_paise"]
+            covered = min(remaining, available) if eligible else 0
+            return {"bill_id": body.bill_id, "remaining_paise": remaining,
+                    "covered_paise": covered, "gap_paise": remaining - covered}
+
+    @router.get("/families/{family_id}/shared-items", response_model=list[SharedItem])
+    def shared_items(family_id: str, user=Depends(identity)):
+        with engine.connect() as connection:
+            connection.exec_driver_sql("BEGIN")
+            family_scope(connection, family_id, user["id"])
+            rows = connection.exec_driver_sql(
+                INSTRUMENTS + " JOIN instrument_grant g ON g.instrument_id = i.id "
+                "JOIN family_membership m ON m.family_id = g.family_id AND m.account_id = i.owner_id "
+                "WHERE g.family_id = ? AND g.revoked_at IS NULL AND NOT i.archived "
+                "AND m.departed_at IS NULL AND m.invitation_id IS g.membership_invitation_id "
+                "ORDER BY i.label, i.id", (today(), family_id),
+            ).mappings().all()
+            return [projection(row) for row in rows]
+
+    def grant_item(connection, family_id, instrument_id, account_id):
+        family_scope(connection, family_id, account_id)
+        item = owner_view(connection, account_id, instrument_id, today())
+        if item["archived"]:
+            raise HTTPException(409)
+        return projection(item)
+
+    @router.get("/families/{family_id}/grants/{instrument_id}", response_model=SharedItem)
+    def share_preview(family_id: str, instrument_id: str, user=Depends(identity)):
+        with engine.connect() as connection:
+            connection.exec_driver_sql("BEGIN")
+            return grant_item(connection, family_id, instrument_id, user["id"])
+
+    @router.put("/families/{family_id}/grants/{instrument_id}", response_model=SharedItem)
+    def grant(family_id: str, instrument_id: str, body: SharedItem, user=Depends(write_identity)):
+        with locked_write(engine) as connection:
+            current = grant_item(connection, family_id, instrument_id, user["id"])
+            if current != body:
+                raise HTTPException(409)
+            membership = connection.exec_driver_sql(
+                "SELECT invitation_id FROM family_membership WHERE family_id = ? AND account_id = ?",
+                (family_id, user["id"]),
+            ).scalar_one()
+            connection.exec_driver_sql(
+                "INSERT INTO instrument_grant (family_id, instrument_id, membership_invitation_id) VALUES (?, ?, ?) "
+                "ON CONFLICT(family_id, instrument_id) DO UPDATE SET "
+                "membership_invitation_id = excluded.membership_invitation_id, revoked_at = NULL",
+                (family_id, instrument_id, membership),
+            )
+            return current
+
+    @router.delete("/families/{family_id}/grants/{instrument_id}", status_code=204)
+    def revoke(family_id: str, instrument_id: str, user=Depends(write_identity)):
+        with locked_write(engine) as connection:
+            family_scope(connection, family_id, user["id"])
+            owned_instrument(connection, user["id"], instrument_id)
+            connection.exec_driver_sql(
+                "UPDATE instrument_grant SET revoked_at = ? WHERE family_id = ? AND instrument_id = ? ",
+                (int(clock()), family_id, instrument_id),
+            )
+        return Response(status_code=204)
+
+    return router

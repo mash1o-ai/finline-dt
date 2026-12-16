@@ -1,0 +1,452 @@
+import React, { useEffect, useState } from 'react'
+import { ApiError, request, SessionError, type Session } from './api'
+
+const categories = {
+  account: ['Bank account', 'Salary account', 'Current account', 'Savings account', 'Wallet', 'Cash'],
+  investment: ['Stock', 'Mutual fund', 'SIP holding', 'Fixed deposit', 'Recurring deposit', 'PPF', 'EPF', 'NPS', 'Gold', 'Crypto', 'Chit fund'],
+  asset: ['Property', 'Vehicle'],
+  liability: ['Credit card', 'Home loan', 'Car loan', 'Personal loan', 'Gold loan', 'Insurance policy loan'],
+  insurance: ['Life insurance', 'Term insurance', 'Health insurance', 'Vehicle insurance'],
+  bill: ['Subscription', 'Utility', 'Household expense'],
+  income: ['Salary', 'Bonus', 'Commission', 'Overtime', 'Invoice', 'Gig work', 'Business earnings', 'Rent',
+    'Pension', 'Annuity', 'Benefits', 'Maintenance', 'Recurring gift or remittance', 'Refund', 'Dividend', 'Interest'],
+  goal: ['Personal goal'],
+  custom: ['Custom'],
+} as const
+
+const categoryLabels = {
+  account: 'Accounts and cash', investment: 'Investments', asset: 'Other assets', liability: 'Liabilities',
+  insurance: 'Insurance', bill: 'Bills and subscriptions', income: 'Income and receipts', goal: 'Goals', custom: 'Custom',
+}
+
+const eventKinds = {
+  earned_income: 'Earned income', passive_income: 'Passive income', refund: 'Refund or reimbursement',
+  other_receipt: 'Other receipt', transfer_in: 'Transfer in', loan_proceeds: 'Loan proceeds',
+  asset_sale: 'Asset sale', fd_maturity: 'FD or RD maturity', chit_payout: 'Chit payout', bill: 'Bill or renewal',
+  investment_contribution: 'Investment contribution or SIP', chit_instalment: 'Chit instalment',
+  goal_contribution: 'Goal contribution', debt_payment: 'Debt payment', transfer_out: 'Transfer out',
+}
+
+type Category = keyof typeof categories
+type EventKind = keyof typeof eventKinds
+type Valuation = { observed_on: string | null; amount_paise: number | null }
+type Shared = Valuation & { label: string; category: Category }
+type Instrument = Shared & {
+  id: string; kind: string; notes: string; revision: number; archived: boolean
+  related_id: string | null; target_paise: number | null; target_date: string | null
+}
+type Family = { id: string; name: string }
+type Settlement = {
+  id: string; settled_on: string; amount_paise: number; principal_paise: number | null; interest_paise: number | null
+}
+type CashEvent = {
+  id: string; instrument_id: string; label: string; kind: EventKind; due_on: string | null
+  gross_paise: number | null; credit_paise: number; net_paise: number | null; remaining_paise: number | null
+  settled_paise: number; settlements: Settlement[]; revision: number
+  direction: 'in' | 'out'; overdue: boolean; status: string
+}
+type Summary = {
+  as_of: string; assets_paise: number; liabilities_paise: number; net_worth_paise: number
+  missing_assets: number; missing_liabilities: number; cash_received_paise: number
+  earned_income_paise: number; passive_income_paise: number; refunds_paise: number
+  returned_principal_paise: number; unknown_payout_splits: number
+  goals: Array<{ id: string; label: string; target_paise: number | null; target_date: string | null; contributed_paise: number }>
+}
+type Funding = { remaining_paise: number; covered_paise: number; gap_paise: number }
+type InventoryData = { items: Instrument[]; events: CashEvent[]; summary: Summary; families: Family[] }
+
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 })
+const money = (paise: number | null) => paise === null ? 'Unknown' : rupees.format(paise / 100)
+const amountInput = (paise: number | null) => paise === null ? '' : (paise / 100).toFixed(2)
+const isoToday = () => new Date().toISOString().slice(0, 10)
+const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
+const dateValue = (data: FormData, name: string) => text(data, name) || null
+
+function paise(data: FormData, name: string): number | null {
+  const value = text(data, name)
+  if (!value) return null
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) throw new Error('Enter a rupee amount with up to two decimal places.')
+  const [whole, fraction = ''] = value.split('.')
+  const result = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))
+  if (result > 1_000_000_000_000_000n) throw new Error('The amount exceeds the supported limit.')
+  return Number(result)
+}
+
+function Amount({ name, label, value = '', required = false }: {
+  name: string; label: string; value?: string; required?: boolean
+}) {
+  return <label>{label}<input name={name} inputMode="decimal" defaultValue={value} required={required} /></label>
+}
+
+function ItemForm({ item, items, busy, submit }: {
+  item?: Instrument; items: Instrument[]; busy: boolean; submit: (data: FormData) => void
+}) {
+  const [category, setCategory] = useState<Category>(item?.category ?? 'account')
+  const options: readonly string[] = categories[category]
+  const [kind, setKind] = useState<string>(item ? (options.includes(item.kind) ? item.kind : 'manual') : options[0])
+  return <form aria-label={item ? "Edit inventory item" : "New inventory item"} onSubmit={event => {
+    event.preventDefault()
+    submit(new FormData(event.currentTarget))
+  }}>
+    <label>Item label<input name="label" required maxLength={80} defaultValue={item?.label} /></label>
+    <label>Category<select name="category" value={category} onChange={event => {
+      const value = event.target.value as Category
+      setCategory(value)
+      setKind(categories[value][0])
+    }}>{Object.entries(categoryLabels).map(([value, title]) => <option key={value} value={value}>{title}</option>)}</select></label>
+    <label>Type<select value={kind} onChange={event => setKind(event.target.value)} name="type">
+      {categories[category].map(value => <option key={value}>{value}</option>)}
+      <option value="manual">Other type</option>
+    </select></label>
+    {kind === 'manual' && <label>Custom type<input name="custom_kind" required maxLength={80} defaultValue={item?.kind} /></label>}
+    <label>Private notes<textarea name="notes" maxLength={2000} defaultValue={item?.notes} /></label>
+    <label>Related item<select name="related_id" defaultValue={item?.related_id ?? ''}>
+      <option value="">None</option>
+      {items.filter(row => row.id !== item?.id).map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
+    </select></label>
+    {category === 'goal' && <>
+      <Amount name="target" label="Goal target in INR" value={amountInput(item?.target_paise ?? null)} />
+      <label>Goal target date<input type="date" name="target_date" defaultValue={item?.target_date ?? ''} /></label>
+    </>}
+    <button disabled={busy}>{item ? 'Save item changes' : 'Add private item'}</button>
+  </form>
+}
+
+function EventForm({ event, busy, submit }: {
+  event?: CashEvent; busy: boolean; submit: (data: FormData) => void
+}) {
+  const [kind, setKind] = useState<EventKind>(event?.kind ?? 'bill')
+  return <form onSubmit={e => { e.preventDefault(); submit(new FormData(e.currentTarget)) }}>
+    <label>Event label<input name="label" required maxLength={80} defaultValue={event?.label} /></label>
+    <label>Event type<select name="kind" value={kind} onChange={e => setKind(e.target.value as EventKind)}>
+      {Object.entries(eventKinds).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+    </select></label>
+    <label>Expected date<input type="date" name="due_on" defaultValue={event?.due_on ?? ''} /></label>
+    <Amount name="gross" label="Expected amount in INR" value={amountInput(event?.gross_paise ?? null)} />
+    {kind === 'chit_instalment' && <Amount name="credit" label="Confirmed credit in INR" value={amountInput(event?.credit_paise ?? null)} />}
+    <button disabled={busy}>{event ? 'Save event changes' : 'Add cash event'}</button>
+  </form>
+}
+
+function SettlementForm({ event, busy, submit }: {
+  event: CashEvent; busy: boolean; submit: (data: FormData, key: string) => Promise<boolean>
+}) {
+  const [key, setKey] = useState(() => crypto.randomUUID())
+  return <form onSubmit={async e => {
+    e.preventDefault()
+    const form = e.currentTarget
+    if (await submit(new FormData(form), key)) {
+      form.reset()
+      setKey(crypto.randomUUID())
+    }
+  }}>
+    <label>Actual date<input name="settled_on" type="date" required defaultValue={isoToday()} /></label>
+    <Amount name="actual" label="Actual amount in INR" required />
+    {(event.kind === 'fd_maturity' || event.kind === 'chit_payout') && <>
+      <Amount name="interest" label="Known interest or income in INR" />
+      <Amount name="principal" label="Known returned principal in INR" />
+    </>}
+    <button disabled={busy}>{event.direction === 'in' ? 'Record receipt' : 'Record payment'}</button>
+  </form>
+}
+
+export function Inventory({ session, onSessionExpired }: { session: Session; onSessionExpired: () => void }) {
+  const [data, setData] = useState<InventoryData | null>(null)
+  const [revision, setRevision] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [selected, setSelected] = useState('')
+  const [history, setHistory] = useState<Valuation[] | null>(null)
+  const [category, setCategory] = useState('')
+  const [familyId, setFamilyId] = useState('')
+  const [shared, setShared] = useState<{ familyId: string; items: Shared[] } | null>(null)
+  const [preview, setPreview] = useState<{ familyId: string; itemId: string; item: Shared } | null>(null)
+  const [funding, setFunding] = useState<Funding | null>(null)
+
+  function reload() {
+    setShared(null)
+    setHistory(null)
+    setFunding(null)
+    setRevision(value => value + 1)
+  }
+
+  useEffect(() => {
+    window.addEventListener('focus', reload)
+    return () => window.removeEventListener('focus', reload)
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const options = { signal: controller.signal }
+    void Promise.all([
+      request<Instrument[]>('/instruments', options),
+      request<CashEvent[]>('/inventory/events', options),
+      request<Summary>('/inventory/summary', options),
+      request<Family[]>('/families', options),
+    ]).then(([items, events, summary, families]) => {
+      if (!controller.signal.aborted) setData({ items, events, summary, families })
+    }).catch((failure: Error) => {
+      if (!controller.signal.aborted) {
+        if (failure instanceof SessionError) onSessionExpired()
+        else setError(failure.message)
+      }
+    })
+    return () => controller.abort()
+  }, [revision, session.id])
+
+  useEffect(() => {
+    if (!familyId) return
+    const controller = new AbortController()
+    void request<Shared[]>('/families/' + familyId + '/shared-items', { signal: controller.signal })
+      .then(items => { if (!controller.signal.aborted) setShared({ familyId, items }) })
+      .catch((failure: Error) => {
+        if (controller.signal.aborted) return
+        if (failure instanceof SessionError) onSessionExpired()
+        else if (failure instanceof ApiError && failure.status === 404) {
+          setShared(null)
+          setPreview(null)
+          setFamilyId('')
+          setError('Access to the selected family changed.')
+        } else setError(failure.message)
+      })
+    return () => controller.abort()
+  }, [familyId, revision, session.id])
+
+  useEffect(() => {
+    if (!selected) return
+    const controller = new AbortController()
+    void request<Valuation[]>('/instruments/' + selected + '/valuations', { signal: controller.signal })
+      .then(rows => { if (!controller.signal.aborted) setHistory(rows) })
+      .catch((failure: Error) => {
+        if (!controller.signal.aborted) {
+          if (failure instanceof SessionError) onSessionExpired()
+          else setError(failure.message)
+        }
+      })
+    return () => controller.abort()
+  }, [selected, revision, session.id])
+
+  async function action(operation: () => Promise<void>) {
+    setBusy(true)
+    setError('')
+    try {
+      await operation()
+      return true
+    } catch (failure) {
+      if (failure instanceof SessionError) onSessionExpired()
+      else setError(failure instanceof Error ? failure.message : 'Inventory action failed.')
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function write<T>(path: string, method: string, body?: object, key?: string) {
+    return request<T>(path, {
+      method,
+      headers: { 'X-CSRF-Token': session.csrf_token, ...(body && { 'Content-Type': 'application/json' }),
+        ...(key && { 'Idempotency-Key': key }) },
+      body: body && JSON.stringify(body),
+    })
+  }
+
+  function itemPayload(form: FormData) {
+    return {
+      label: text(form, 'label'), category: text(form, 'category'),
+      kind: text(form, 'type') === 'manual' ? text(form, 'custom_kind') : text(form, 'type'),
+      notes: text(form, 'notes'), related_id: text(form, 'related_id') || null,
+      target_paise: paise(form, 'target'), target_date: dateValue(form, 'target_date'),
+    }
+  }
+
+  const item = data?.items.find(row => row.id === selected)
+  const summary = data?.summary
+  const itemPath = '/instruments/' + selected
+  const grantPath = '/families/' + familyId + '/grants/' + selected
+
+  return <section className="inventory" aria-label="My money">
+    <h2>My money</h2>
+    <p>Individual · Items start private. Amounts are in INR.</p>
+    <button type="button" onClick={reload} disabled={busy}>Refresh inventory</button>
+    {error && <p role="alert">{error}</p>}
+    {!data && !error && <p role="status">Loading inventory…</p>}
+    {summary && <section aria-label="Inventory summary">
+      <h3>Recorded balances as of {summary.as_of}</h3>
+      <dl>
+        <dt>Known assets</dt><dd>{money(summary.assets_paise)}</dd>
+        <dt>Known liabilities</dt><dd>{money(summary.liabilities_paise)}</dd>
+        <dt>Net worth from known values</dt><dd>{money(summary.net_worth_paise)}</dd>
+      </dl>
+      {Boolean(summary.missing_assets + summary.missing_liabilities) &&
+        <p>Incomplete values: {summary.missing_assets} assets and {summary.missing_liabilities} liabilities.</p>}
+      <h3>Recorded receipts through {summary.as_of}</h3>
+      <dl>
+        <dt>Cash received</dt><dd>{money(summary.cash_received_paise)}</dd>
+        <dt>Earned income</dt><dd>{money(summary.earned_income_paise)}</dd>
+        <dt>Passive income</dt><dd>{money(summary.passive_income_paise)}</dd>
+        <dt>Refunds</dt><dd>{money(summary.refunds_paise)}</dd>
+        <dt>Returned principal</dt><dd>{money(summary.returned_principal_paise)}</dd>
+      </dl>
+      {summary.unknown_payout_splits > 0 && <p>{summary.unknown_payout_splits} payouts have an unknown income split.</p>}
+      {summary.goals.map(goal => <p key={goal.id}>{goal.label}: {money(goal.contributed_paise)} contributed toward {money(goal.target_paise)}{goal.target_date ? ' by ' + goal.target_date : ''}</p>)}
+    </section>}
+    {data && <>
+      <details>
+        <summary>Add an item</summary>
+        <ItemForm items={data.items} busy={busy} submit={form => void action(async () => {
+          const created = await write<Instrument>('/instruments', 'POST', itemPayload(form))
+          setSelected(created.id)
+          setPreview(null)
+          reload()
+        })} />
+      </details>
+      <label>Filter inventory<select value={category} onChange={e => setCategory(e.target.value)}>
+        <option value="">All categories</option>
+        {Object.entries(categoryLabels).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+      </select></label>
+      <ul>{data.items.filter(row => !category || row.category === category).map(row => <li key={row.id}>
+        <button type="button" aria-pressed={row.id === selected} onClick={() => {
+          if (row.id === selected) return
+          setHistory(null)
+          setPreview(null)
+          setSelected(row.id)
+        }}>{row.label}</button> {row.kind} · {money(row.amount_paise)} {row.observed_on ?? ''}{row.archived && ' · Archived'}
+      </li>)}</ul>
+      {item && <section aria-label="Selected inventory item">
+        <h3>{item.label}</h3>
+        <details key={item.id + ':' + item.revision}><summary>Edit item</summary>
+          <ItemForm item={item} items={data.items} busy={busy} submit={form => void action(async () => {
+            await write(itemPath, 'PATCH', { ...itemPayload(form), revision: item.revision, archived: item.archived })
+            setPreview(null)
+            reload()
+          })} />
+        </details>
+        <button type="button" disabled={busy} onClick={() => {
+          if (item.archived || window.confirm('Archive this item and stop sharing it? Dated records will be kept.')) {
+            void action(async () => {
+              const { label, category, kind, notes, related_id, target_paise, target_date, revision } = item
+              await write(itemPath, 'PATCH', { label, category, kind, notes, related_id, target_paise,
+                target_date, revision, archived: !item.archived })
+              setPreview(null)
+              reload()
+            })
+          }
+        }}>{item.archived ? 'Restore item' : 'Archive item'}</button>
+        <details><summary>Dated valuations</summary>
+          <ul>{history?.map((value, index) => <li key={index}>{value.observed_on} · {money(value.amount_paise)}</li>)}</ul>
+          {!item.archived && <form key={item.id} onSubmit={e => {
+            e.preventDefault()
+            const form = new FormData(e.currentTarget)
+            void action(async () => {
+              await write(itemPath + '/valuations', 'POST', {
+                observed_on: dateValue(form, 'observed_on'), amount_paise: paise(form, 'amount'),
+              })
+              setPreview(null)
+              reload()
+            })
+          }}>
+            <label>Valuation date<input name="observed_on" type="date" required defaultValue={isoToday()} /></label>
+            <Amount name="amount" label="Valuation in INR (leave blank if unknown)" />
+            <button disabled={busy}>Save dated valuation</button>
+          </form>}
+        </details>
+        {!item.archived && <details><summary>Add cash activity</summary>
+          <EventForm key={item.id} busy={busy} submit={form => void action(async () => {
+            await write(itemPath + '/events', 'POST', cashPayload(form))
+            reload()
+          })} />
+        </details>}
+        {familyId && !item.archived && <div>
+          <button type="button" disabled={busy} onClick={() => void action(async () => {
+            const disclosure = await request<Shared>(grantPath)
+            setPreview({ itemId: item.id, familyId, item: disclosure })
+          })}>Preview sharing selected item</button>
+          <button type="button" disabled={busy} onClick={() => {
+            if (window.confirm('Stop sharing this item with the selected family?')) void action(async () => {
+              await write(grantPath, 'DELETE')
+              setPreview(null)
+              reload()
+            })
+          }}>Stop sharing selected item</button>
+        </div>}
+        {preview && preview.itemId === item.id && preview.familyId === familyId &&
+          <section aria-label="Sharing preview">
+            <h4>Family disclosure preview</h4>
+            <p>{preview.item.label} · {categoryLabels[preview.item.category]} · {money(preview.item.amount_paise)} · {preview.item.observed_on ?? 'No valuation date'}</p>
+            <p>The family can view these fields and their updates. Previously saved copies cannot be recalled.</p>
+            <button type="button" disabled={busy} onClick={() => void action(async () => {
+              await write(grantPath, 'PUT', preview.item)
+              setPreview(null)
+              reload()
+            })}>Confirm sharing</button>
+            <button type="button" onClick={() => setPreview(null)}>Cancel sharing preview</button>
+          </section>}
+      </section>}
+      <section aria-label="Family shared items">
+        <h3>Shared items</h3>
+        <label>Family for sharing<select value={familyId} onChange={e => {
+          setShared(null)
+          setPreview(null)
+          setFamilyId(e.target.value)
+        }}><option value="">Choose a family</option>
+          {data.families.map(family => <option key={family.id} value={family.id}>{family.name}</option>)}
+        </select></label>
+        {shared && shared.familyId === familyId && (shared.items.length === 0 ? <p>No shared items yet.</p> :
+          <ul>{shared.items.map((row, index) => <li key={index}>
+            {row.label} · {categoryLabels[row.category]} · {money(row.amount_paise)}{row.observed_on && ' · ' + row.observed_on}
+          </li>)}</ul>)}
+      </section>
+      <section aria-label="Dated cash calendar">
+        <h3>Cash calendar</h3>
+        <p>Dates come from your recorded events.</p>
+        {data.events.length === 0 && <p>No cash events yet.</p>}
+        {data.events.map(event => <details key={event.id}>
+          <summary>{event.due_on ?? 'Date unknown'} · {event.label} · {money(event.net_paise)} · {event.overdue ? 'Overdue' : event.status.replaceAll('_', ' ')}</summary>
+          <p>{eventKinds[event.kind]} · Gross {money(event.gross_paise)} · Credit {money(event.credit_paise)} · Recorded {money(event.settled_paise)} · Remaining {money(event.remaining_paise)}</p>
+          <ul>{event.settlements.map(payment => <li key={payment.id}>
+            {payment.settled_on} · {money(payment.amount_paise)}
+            {payment.interest_paise !== null && ' · Income ' + money(payment.interest_paise) + ' · Principal ' + money(payment.principal_paise)}
+          </li>)}</ul>
+          <details><summary>Edit event</summary><EventForm key={event.revision} event={event} busy={busy}
+            submit={form => void action(async () => {
+              await write('/inventory/events/' + event.id, 'PATCH', { ...cashPayload(form), revision: event.revision })
+              reload()
+            })} /></details>
+          {event.remaining_paise !== 0 && <SettlementForm event={event} busy={busy} submit={(form, key) => action(async () => {
+            await write('/inventory/events/' + event.id + '/settlements', 'POST', {
+              revision: event.revision, settled_on: dateValue(form, 'settled_on'), amount_paise: paise(form, 'actual'),
+              interest_paise: paise(form, 'interest'), principal_paise: paise(form, 'principal'),
+            }, key)
+            reload()
+          })} />}
+        </details>)}
+      </section>
+      <details><summary>Preview funding for a bill</summary>
+        <form onSubmit={e => {
+          e.preventDefault()
+          const form = new FormData(e.currentTarget)
+          setFunding(null)
+          void action(async () => setFunding(await write<Funding>('/inventory/funding-preview', 'POST', {
+            bill_id: text(form, 'bill'), settlement_id: text(form, 'receipt'),
+          })))
+        }}>
+          <label>Bill<select name="bill" required><option value="">Choose a bill</option>
+            {data.events.filter(e => e.direction === 'out' && e.due_on && e.remaining_paise !== null && e.remaining_paise > 0)
+              .map(e => <option key={e.id} value={e.id}>{e.label} · {e.due_on}</option>)}
+          </select></label>
+          <label>Recorded receipt<select name="receipt" required><option value="">Choose a receipt</option>
+            {data.events.filter(e => e.direction === 'in').flatMap(e => e.settlements.map(s =>
+              <option key={s.id} value={s.id}>{e.label} · {s.settled_on} · {money(s.amount_paise)}</option>))}
+          </select></label>
+          <button disabled={busy}>Calculate funding preview</button>
+        </form>
+        {funding && <p role="status">Bill remaining {money(funding.remaining_paise)} · Covered {money(funding.covered_paise)} · Gap {money(funding.gap_paise)}</p>}
+      </details>
+    </>}
+  </section>
+}
+
+function cashPayload(form: FormData) {
+  return { label: text(form, 'label'), kind: text(form, 'kind'), due_on: dateValue(form, 'due_on'),
+    gross_paise: paise(form, 'gross'), credit_paise: paise(form, 'credit') ?? 0 }
+}

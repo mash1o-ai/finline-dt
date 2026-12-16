@@ -124,7 +124,7 @@ Share a ₹50,000 account, keep a ₹20,000 deposit private and check the visibi
 **Expected result**
 Show only the shared account and its amount in family outputs and both items to their owner.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-10"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-10"
 "US-10-02 · Revoke sharing across family outputs","BR-10 · Item privacy and sharing
 
 As a FinLife user, I want to revoke sharing across family outputs.
@@ -146,7 +146,7 @@ Create a ₹40,000 mutual fund holding, a ₹5,000 SIP and a loan balance.
 **Expected result**
 Show ₹40,000 as an asset, one ₹5,000 scheduled outflow and the loan as a liability.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-01"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-01"
 "US-01-02 · Save custom and incomplete records","BR-01 · Financial inventory
 
 As a FinLife user, I want to save custom and incomplete records.
@@ -157,7 +157,7 @@ Save a custom membership due 12 Dec and an asset with unknown value.
 **Expected result**
 Show the membership in the calendar and mark the affected asset total incomplete.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-01"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-01"
 "US-01-03 · Track income and goals","BR-01 · Financial inventory
 
 As a FinLife user, I want to track income and goals.
@@ -168,7 +168,7 @@ Add ₹15,000 passive income and a ₹60,000 goal with a dated contribution.
 **Expected result**
 Classify income once and show the goal target and contribution separately.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-01"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-01"
 "US-01-04 · Record partial invoice receipts","BR-01 · Financial inventory
 
 As a FinLife user, I want to record partial invoice receipts.
@@ -179,7 +179,7 @@ Record a ₹20,000 invoice and receive ₹8,000 on 8 December.
 **Expected result**
 Show ₹8,000 received and ₹12,000 outstanding without counting the receipt twice.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-01"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-01"
 "US-01-05 · Record one-off refunds","BR-01 · Financial inventory
 
 As a FinLife user, I want to record one-off refunds.
@@ -190,7 +190,7 @@ Record a ₹6,000 tax refund with a single receipt date.
 **Expected result**
 Show one cash receipt classified as a refund, with no recurrence.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-01"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-01"
 "US-01-06 · Separate interest from returned principal","BR-01 · Financial inventory
 
 As a FinLife user, I want to separate interest from returned principal.
@@ -201,7 +201,7 @@ Record an FD maturity of ₹1,00,000 principal and ₹5,000 interest.
 **Expected result**
 Show ₹1,05,000 available and ₹5,000 passive income. Flag a missing split without counting the full payout as income.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-01"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-01"
 "US-01-07 · Track my chit contributions, payout and remaining instalments","BR-01 · Financial inventory
 
 As a FinLife user, I want to track my chit contributions, payout and remaining instalments.
@@ -212,7 +212,7 @@ Apply a ₹500 credit to a ₹8,000 instalment, assign ₹5,000 FD interest and 
 **Expected result**
 Show a ₹2,500 funding gap, count the payout once and retain both remaining instalments.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-01"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-01"
 "US-04-01 · Track recurring events and reminders","BR-04 · Calendar and reminders
 
 As a FinLife user, I want to track recurring events and reminders.

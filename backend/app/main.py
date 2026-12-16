@@ -18,6 +18,7 @@ from swagger_ui_bundle import swagger_ui_path
 from starlette.exceptions import HTTPException as StarletteError
 
 from .families import family_router
+from .inventory import inventory_router
 from .storage import PASSWORDS, engine_for
 
 COOKIE = "finlife_session"
@@ -208,6 +209,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
         return [entry for owner, entry in tuple(events) if owner == user["id"]]
 
     app.include_router(family_router(engine, identity, clock, preview_origin))
+    app.include_router(inventory_router(engine, identity, clock, preview_origin))
 
     if static_dir and static_dir.is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")

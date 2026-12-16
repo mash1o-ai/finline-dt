@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 
 import { request, SessionError, type Session } from './api'
 import { Families } from './Families'
+import { Inventory } from './Inventory'
 
 type Activity = { request_id: string; operation: string; status: number }
 
@@ -10,6 +11,7 @@ export function App() {
   const [record, setRecord] = useState('')
   const [error, setError] = useState('')
   const [activity, setActivity] = useState<Activity[] | null>(null)
+  const [showInventory, setShowInventory] = useState(false)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     request<Session>('/me').then(setSession).catch(() => setSession(null))
@@ -60,18 +62,21 @@ export function App() {
           <button disabled={busy} onClick={() => void act(async () => {
             setActivity(await request<Activity[]>('/me/activity'))
           })}>Diagnostics</button>
+          <button type="button" onClick={() => setShowInventory(value => !value)} aria-pressed={showInventory}>My money</button>
           <button disabled={busy} onClick={() => void act(async () => {
             await request('/auth/session', { method: 'DELETE', headers: { 'X-CSRF-Token': session.csrf_token } })
             setRecord('')
             setActivity(null)
             setSession(null)
+            setShowInventory(false)
           })}>Sign out</button>
         </div>
-        <Families key={session.id} session={session} onSessionExpired={() => {
+        {React.createElement(showInventory ? Inventory : Families, { key: session.id, session, onSessionExpired: () => {
           setSession(null)
           setRecord('')
           setActivity(null)
-        }} />
+          setShowInventory(false)
+        } })}
         {record && <p role="status">{record}</p>}
         {activity && <section aria-label="Diagnostics">
           <h2>Recent activity</h2>
