@@ -55,10 +55,10 @@ A clean checkout runs after setup without network access or provider credentials
 After M0-01 through M0-05 pass, record M0 acceptance before M1. Branch `phase-0-foundation`.
 
 **Evidence**
-On 16 December 2026 the installed caba82c suite passed with only loopback available in one test container. Nine backend tests, TypeScript, one component test, build and both Chromium cases passed. Compose smoke passed separately.
+Signed off on 16 December 2026 at 199ebd6 for offline development with synthetic data. GitHub Actions passed Feature validation (49690054498) and M0 foundation (49690054450). Nine backend tests, one component test, type checking, build and two browser tests passed. Offline and Compose smoke checks passed.
 
 **Remaining**
-Record both GitHub Actions results for the candidate and obtain explicit owner acceptance before closing M0-06. Integrate the accepted commit and confirm approval before M1 work.","In Progress","No priority","","","FinLife M0"
+M1 requires integration of the accepted baseline and explicit product development approval.","Done","No priority","","","FinLife M0"
 "US-12-01 · Sign in and isolate records","BR-12 · Account and data controls
 
 As a FinLife user, I want to sign in and isolate records.

@@ -65,4 +65,4 @@ All nine backend tests, TypeScript checking, one component test, the build and t
 
 ## Limits
 
-The [M0 review findings](../04-develop/m0-implementation-plan.md) and screenshots support developer testing. Recovery from a session check timeout or 503, keyboard-only use, screen reader announcements and mobile reflow still require separate checks. Log inspection for the rejected sign-in covered FastAPI only. Accessibility compliance and public deployment readiness remain unverified. M0 acceptance remains open in the [tracker](../02-plan/m0-progress.csv).
+The [M0 review findings](../04-develop/m0-implementation-plan.md) and screenshots support developer testing. Recovery from a session check timeout or 503, keyboard-only use, screen reader announcements and mobile reflow still require separate checks. Log inspection for the rejected sign-in covered FastAPI only. Accessibility compliance and public deployment readiness remain unverified. The [M0 sign-off](../06-deliver/m0-signoff.md) covers offline development with synthetic data.

@@ -1,6 +1,6 @@
 # Deliver
 
-**Status:** Upcoming.
+The [M0 sign-off](m0-signoff.md) covers the local development foundation. Product release and hosted deployment remain pending.
 
 The [CI/CD and DevOps plan](ci-cd-devops.md) defines milestone checks, local delivery, and the proposed hosted promotion and rollback process.
 

@@ -1,6 +1,6 @@
 # FinLife delivery plan
 
-The design is frozen and [M0 acceptance](../04-develop/m0-implementation-plan.md#handoff-order) is pending. The user approved [BRD v0.6](../01-requirements-gathering/BRD.md) as the frozen planning baseline. The BR-16 addendum brings the plan to 16 features and 66 product stories. Six foundation tasks bring the total to **72 planned work items**.
+The design is frozen. [M0 was signed off](../06-deliver/m0-signoff.md) on 16 December 2026. The user approved [BRD v0.6](../01-requirements-gathering/BRD.md) as the frozen planning baseline. The BR-16 addendum brings the plan to 16 features and 66 product stories. Six foundation tasks bring the total to **72 planned work items**.
 
 Record the approved scope baseline, prioritized backlog, estimates, available capacity, owners, dependencies, milestones and risks here. Map backlog items to BRD IDs and identify the first-release scope that fits within the one-month timebox.
 
@@ -33,7 +33,7 @@ The [completion tracker](completion-tracker.csv) has one row per user story. Fea
 
 ## Linear project plan
 
-The [FinLife project](https://linear.app/m-codex/project/finlife-ee0d08dfaff5) uses these three milestones. Linear calls M1 “Personal finance and family planning”. [M0-06](https://linear.app/m-codex/issue/M-7/m0-06-tooling-and-handoff) blocks all 42 M1 issues.
+The [FinLife project](https://linear.app/m-codex/project/finlife-ee0d08dfaff5) uses these three milestones. Linear calls M1 “Personal finance and family planning”. [M0-06](https://linear.app/m-codex/issue/M-7/m0-06-tooling-and-handoff) is the completed prerequisite for all 42 M1 issues. Integration and product approval are separate steps.
 
 The [completion tracker](completion-tracker.csv) is authoritative for M1 and M2. The M0 table below supplies foundation scope and [M0 progress](m0-progress.csv) supplies status and evidence. The [Linear issue CSV](linear-issues.csv) is generated from both sources. Edit the sources and run `python3 scripts/export_linear_issues.py` to regenerate it. Feature validation rejects a stale export. The export carries the story and test IDs, branch, test steps, expected result and mapped status. Existing estimates and due dates are managed in the plan or Linear and are excluded from the import snapshot.
 
@@ -44,7 +44,7 @@ The [completion tracker](completion-tracker.csv) is authoritative for M1 and M2.
 
 ## M0 Application foundation
 
-**Status:** The M0 foundation is implemented on `phase-0-foundation` and awaits milestone acceptance. M0 establishes a runnable base with synthetic data. Full product workflows and their existing BRD acceptance cases belong to M1 and M2. Use the [Foundation LLD](../03-design/foundation-lld.md) and [security design](../03-design/security-design.md) as design inputs.
+The [accepted M0 baseline](../06-deliver/m0-signoff.md) is `199ebd6` on `phase-0-foundation`. M0 establishes a runnable base with synthetic data. Full product workflows and their existing BRD acceptance cases belong to M1 and M2. Use the [Foundation LLD](../03-design/foundation-lld.md) and [security design](../03-design/security-design.md) as design inputs.
 
 | Work item | Planned deliverable | Evidence to accept |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ The [completion tracker](completion-tracker.csv) is authoritative for M1 and M2.
 | M0-05 Diagnostics | Structured local logs with request IDs, sanitized API errors and a minimal diagnostic view for the signed-in user. | A synthetic failure has a matching request ID across UI and logs, with credentials and financial values excluded. |
 | M0-06 Tooling and handoff | Reproducible setup commands, pinned dependencies, frontend build and lint, backend tests, and a browser smoke test integrated with repository validation. See the [CI/CD plan](../06-deliver/ci-cd-devops.md#continuous-integration). | A clean checkout runs after setup without network access or provider credentials. Record validation results, commit and CI evidence in the Evidence Pack. |
 
-**Gate to M1** — Once M0 checks pass, record owner acceptance and the accepted commit in the [Evidence Pack](../CODEX-EVIDENCE-PACK.md). Integrate that baseline into the M1 branch and confirm approval to begin feature development.
+**Gate to M1** — The [Evidence Pack](../CODEX-EVIDENCE-PACK.md#m0-handoff-review) records the M0 decision and accepted commit. Integrate that baseline into the M1 branch and confirm approval to begin feature development.
 
 ## Current milestone progress
 
@@ -63,8 +63,8 @@ As of 16 December 2026, all 66 product stories are planned. No product tests are
 
 | Milestone | Product features | Planned items | Progress |
 | --- | --- | --- | --- |
-| M0 Application foundation | — | 6 tasks | Five tasks complete with local evidence. The installed suite passed offline. M0-06 awaits CI results for the candidate and owner acceptance. |
-| M1 Foundation and family planning | 9 | 42 | Blocked by M0. Sixteen M1 story dates fell before the 15 December 2026 review. They remain estimates. No dates changed. |
+| M0 Application foundation | — | 6 tasks | All six tasks complete. Offline verification and both GitHub workflows passed. [Signed off](../06-deliver/m0-signoff.md) for local use. |
+| M1 Foundation and family planning | 9 | 42 | Awaiting integration and authorization. Sixteen M1 story dates fell before the 15 December 2026 review. They remain estimates. No dates changed. |
 | M2 Imports, simulations, assistant and support | 7 | 24 | Includes the approved [BR-16 support ticket enhancement](../01-requirements-gathering/features/16-in-app-support.md). Confirm support ownership and response targets and re-estimate M2 capacity. |
 
 - **Planning baseline:** BRD v0.6 plus the BR-16 addendum and the [CSV tracker](completion-tracker.csv) cover 16 features and 66 planned cases.

@@ -7,7 +7,7 @@ The pre-commit hook checks the staged snapshot. GitHub Actions defines two workf
 - [Feature validation](../../.github/workflows/feature-validation.yml) checks requirements, trackers and the generated Linear export.
 - [M0 foundation](../../.github/workflows/foundation.yml) installs locked dependencies, runs backend and component tests, builds the frontend, runs Chromium tests and checks the two services through Compose. The [frontend scripts](../../frontend/package.json) use `tsc --noEmit` for both `lint` and the type check in `build`. There is no separate linter.
 
-The [installed local suite](../04-develop/m0-implementation-plan.md) passed with only loopback available. The CI workflow blocks external page requests in Chromium. It does not disable external networking for the entire job. Candidate CI results are pending. GitHub denied the earlier ruleset request, so the required merge check remains unenforced. Deployment is a proposal.
+The [installed local suite](../04-develop/m0-implementation-plan.md) passed with only loopback available. The CI workflow blocks external page requests in Chromium. It does not disable external networking for the entire job. Both [M0 acceptance runs](m0-signoff.md#acceptance-evidence) passed at `199ebd6`. GitHub denied the earlier ruleset request, so the required merge check remains unenforced. Deployment is a proposal.
 
 ## Branch and promotion flow
 

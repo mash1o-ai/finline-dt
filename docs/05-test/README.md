@@ -1,6 +1,6 @@
 # Test
 
-M0 has [local results and open acceptance checks](../04-develop/m0-implementation-plan.md). Use the [setup and test commands](../04-develop/README.md#test-locations-and-commands) to repeat them. The [test design](TDD.md#m0-foundation-checks) defines the six foundation checks.
+M0 has [local results](../04-develop/m0-implementation-plan.md) and [signed-off CI evidence](../06-deliver/m0-signoff.md). Use the [setup and test commands](../04-develop/README.md#test-locations-and-commands) to repeat them. The [test design](TDD.md#m0-foundation-checks) defines the six foundation checks.
 
 The [M0 browser walkthrough](m0-setup-walkthrough.md) includes offline results, six trace frames and a separate [rejected sign-in screenshot and log comparison](m0-setup-walkthrough.md#m0-05-rejected-sign-in).
 

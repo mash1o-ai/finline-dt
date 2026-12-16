@@ -1,6 +1,6 @@
 # M0 implementation and handoff
 
-**M0-06 remains open.** As of 16 December 2026, five [foundation tasks](../02-plan/m0-progress.csv) had local evidence on `phase-0-foundation`. M0 supports synthetic accounts, sessions, a protected sample and diagnostics. All [66 product stories](../02-plan/completion-tracker.csv) remain planned. The design and scope are frozen.
+**M0 signed off on 16 December 2026.** All six [foundation tasks](../02-plan/m0-progress.csv) passed acceptance on `phase-0-foundation`. See the [sign-off and CI evidence](../06-deliver/m0-signoff.md). M0 supports synthetic accounts, sessions, a protected sample and diagnostics. All [66 product stories](../02-plan/completion-tracker.csv) remain planned. The design and scope are frozen.
 
 ## Setup fixes and local results
 
@@ -37,6 +37,6 @@ These proposals are outside the approved setup work. The Product Design review u
 
 ## Handoff order
 
-1. Check [GitHub Actions](https://github.com/mash1o-ai/finline-dt/actions) for the exact candidate. The 15 December lookup found no runs for remote tip `84169a4`. Record both workflow results and the reviewed commit.
-2. Obtain explicit owner acceptance and record it in the [Evidence Pack](../CODEX-EVIDENCE-PACK.md) before closing [M0-06](https://linear.app/m-codex/issue/M-7/m0-06-tooling-and-handoff).
+1. Both GitHub workflows passed on `199ebd6`. The [sign-off](../06-deliver/m0-signoff.md) links the runs for that commit.
+2. The [Evidence Pack](../CODEX-EVIDENCE-PACK.md#m0-handoff-review) records acceptance at the owner's request for [M0-06](https://linear.app/m-codex/issue/M-7/m0-06-tooling-and-handoff).
 3. Integrate the accepted commit into `phase-1-foundation` and confirm approval before M1 feature work. M2 requires M1 acceptance and integration. Review capacity against the [16 M1 estimates before 15 December 2026](../02-plan/README.md#current-milestone-progress). No schedule changed.
