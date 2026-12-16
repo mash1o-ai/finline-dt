@@ -114,6 +114,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-16 | M1 regression planning and review | Codex | gpt-6.2-sol | Implemented M1 slices 1–3 | Applied Superpowers brainstorming, test-driven development and verification. Mapped all 16 completed stories to acceptance coverage in the [validation report](05-test/m1-validation.md). No tracker status changes. |
 | 2026-12-16 | M1 implementation and performance validation | Codex | gpt-6.2-sol | US-01-04, US-03-01–03, US-04-01–02 and US-10-01 | Added [nine regression cases](../backend/tests/test_m1_hardening.py). The first run reproduced three failures. After correcting dated cancellation and batching settlements, all 21 backend tests and 16 registered acceptance cases passed. The 1,000-record fixture dropped from 1,002 to three SELECTs per request on both read endpoints. Frontend component, type checks, build and five browser tests with system Chromium passed. Local Docker daemon access was denied. |
 
+| 2026-12-16 | M1 delivery verification | GitHub Actions | N/A (tool only) | M1 hardening commit `9c2be51` | [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/49874457668) and the [foundation workflow](https://github.com/mash1o-ai/finline-dt/actions/runs/49874457775) passed, including the separate-image Docker smoke test. Git remote verification confirmed the M0 branch at its signed-off commit `228a280`. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
