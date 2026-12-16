@@ -29,6 +29,8 @@ An absent parent directory must work. Repeating migration must preserve the firs
 
 ## 2. Reconcile handoff evidence
 
-- [ ] Record the repository review, verification results and open gates in the [M0 handoff](m0-implementation-plan.md) and [tracker](../02-plan/m0-progress.csv). Keep design and product scope frozen.
-- [ ] Regenerate with `python3 scripts/export_linear_issues.py`. Update the existing six Linear issues by work item ID. Verify titles, milestones and statuses for all 72 rows and confirm M0-06 still blocks every M1 issue.
-- [ ] Run `python3 scripts/export_linear_issues.py --check`, `python3 scripts/validate_features.py` and `git diff --cached --check`. Commit planning and evidence together. Record any missing CI or sign-off separately.
+- [x] Record the repository review, verification results and open gates in the [M0 handoff](m0-implementation-plan.md) and [tracker](../02-plan/m0-progress.csv). Keep design and product scope frozen.
+- [x] Regenerate with `python3 scripts/export_linear_issues.py`. Update the existing six Linear issues by work item ID. Verify titles, milestones and statuses for all 72 rows and confirm M0-06 still blocks every M1 issue.
+- [x] Run `python3 scripts/export_linear_issues.py --check`, `python3 scripts/validate_features.py` and `git diff --cached --check`. Commit planning and evidence together. Record any missing CI or sign-off separately.
+
+The [handoff](m0-implementation-plan.md#handoff-order) tracks CI and sign-off separately. See the [browser walkthrough and offline results](../05-test/m0-setup-walkthrough.md) for local evidence.

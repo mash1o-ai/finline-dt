@@ -23,7 +23,7 @@ The 15 December verification included a clean archive with `uv sync --locked` an
 
 ## Review findings for consideration
 
-These proposals are outside the approved setup work. Product Design suggestions come from the source code. No interactive design audit was performed and the [UI pack](../03-design/ui-design-pack.md) is unchanged.
+These proposals are outside the approved setup work. The Product Design review used the source code and [six frames from the browser tests](../05-test/m0-setup-walkthrough.md). These checks cover the successful flow. Interactive accessibility testing remains open. The [UI pack](../03-design/ui-design-pack.md) is unchanged.
 
 | Priority and finding | Proposed verification if approved |
 | --- | --- |
