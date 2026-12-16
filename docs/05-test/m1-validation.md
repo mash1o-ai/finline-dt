@@ -5,7 +5,7 @@ The [M0 sign-off](../06-deliver/m0-signoff.md) covers the accepted foundation. T
 | Implemented area | Behavior covered | Evidence |
 | --- | --- | --- |
 | M0 foundation | Local setup and sign-in, isolated records, diagnostics, migrations and frontend/backend startup | [M0 sign-off](../06-deliver/m0-signoff.md), [browser walkthrough](m0-setup-walkthrough.md) |
-| 1. Accounts and family membership | Private accounts, seven-day invitations, revoke and resend, member access, admin transfer and departure | US-09-01–03 in the tracker and [browser flow](../../frontend/tests/families.spec.ts) |
+| 1. Accounts and family membership | Private accounts, seven-day invitations, revoke and resend, member access, admin transfer and departure | US-12-01, US-12-05 and US-09-02 in the tracker and [browser flow](../../frontend/tests/families.spec.ts) |
 | 2. Financial inventory and sharing | Item lifecycle, dated valuations and cash events, linked items, payout splits, single-bill funding preview, explicit grants and revocation | US-01-01–07 and US-10-01 in the tracker and [browser flow](../../frontend/tests/inventory.spec.ts) |
 | 3. Calendar, reminders and income allocation | Recurring occurrences, dated partial settlements, reminders and per-date dismissal, priority allocation of confirmed income | US-03-01–03 and US-04-01–02 in the tracker and [browser flow](../../frontend/tests/calendar.spec.ts) |
 | 4. Baseline financial forecast | Cash projection and partial inputs, dated opening reconciliation, 30/90-day consistency, payout splits, rule changes and loan revisions | US-08-01–08 in the tracker, [acceptance cases](../../tests/test_forecast_acceptance.py), and [browser flow](../../frontend/tests/forecast.spec.ts) |

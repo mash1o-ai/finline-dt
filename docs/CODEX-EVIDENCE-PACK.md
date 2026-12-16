@@ -119,6 +119,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-16 | M1 slice 4 design and implementation | Codex | Not exposed | US-08-01 through US-08-08 | Implemented the [personal baseline cash forecast](04-develop/m1-baseline-forecast.md) with dated reconciliation, 30- and 90-day windows, explicit missing inputs, a private effective-dated rule catalog, modeled interest and loan rates, and audited lender revisions. Migration `0005` preserves existing calendar entries. Updated the tracker and generated Linear export. |
 | 2026-12-16 | M1 slice 4 verification | Codex | Not exposed | BR-08 and M0–M1 regression | [Validation evidence](05-test/m1-validation.md) covers the eight registered forecast cases, additional catalog privacy, tenure retry and repayment cases, 22 backend tests, one component test, build and six local Chromium tests. The [offline forecast browser case](../frontend/tests/forecast.spec.ts) checks a ₹2,000 cash shortfall in both windows. |
 
+| 2026-12-16 | M1 slice 4 delivery verification | GitHub Actions | N/A (tool only) | Forecast commit `fe97aac` on the M1 branch | [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/49877297719) passed all 24 registered acceptance tests. The [foundation workflow](https://github.com/mash1o-ai/finline-dt/actions/runs/49877297709) passed backend, frontend and separate-image Docker verification. Remote M0 remained at `228a280`. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
