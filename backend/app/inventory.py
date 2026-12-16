@@ -74,6 +74,7 @@ class CashEventInput(BaseModel):
     due_on: date | None = None
     gross_paise: Money | None = None
     credit_paise: Money = 0
+    certainty: Literal["estimated", "confirmed"] = "estimated"
 
     @model_validator(mode="after")
     def valid_credit(self):
@@ -154,10 +155,13 @@ def event_view(connection, event, as_of):
     actual = sum(row["amount_paise"] for row in settlements)
     due = net_due(event)
     remaining = due - actual if due is not None else None
+    cancelled = event["cancelled_at"] is not None
+    if cancelled:
+        remaining = 0
     overdue = remaining != 0 and event["due_on"] is not None and event["due_on"] < as_of
     return {**event, "direction": "in" if event["kind"] in INFLOWS else "out", "net_paise": due,
             "settled_paise": actual, "remaining_paise": remaining, "overdue": overdue,
-            "status": ("settled" if remaining == 0 else "partial" if actual and remaining is not None
+            "status": ("cancelled" if cancelled else "settled" if remaining == 0 else "partial" if actual and remaining is not None
                        else "amount_unknown" if due is None else "overdue" if overdue else "expected"),
             "settlements": [dict(row) for row in settlements]}
 
@@ -252,6 +256,7 @@ def inventory_router(engine, identity, clock, preview_origin):
             )
         return body
 
+    @router.get("/occurrences")
     @router.get("/inventory/events")
     def calendar(as_of: date | None = None, user=Depends(identity)):
         day = as_of.isoformat() if as_of else today()
@@ -264,7 +269,7 @@ def inventory_router(engine, identity, clock, preview_origin):
 
     def event_values(body):
         return (body.label, body.kind, body.due_on.isoformat() if body.due_on else None,
-                body.gross_paise, body.credit_paise)
+                body.gross_paise, body.credit_paise, body.certainty)
 
     @router.post("/instruments/{instrument_id}/events", status_code=201)
     def create_event(instrument_id: str, body: CashEventInput, user=Depends(write_identity)):
@@ -273,8 +278,8 @@ def inventory_router(engine, identity, clock, preview_origin):
             if owned_instrument(connection, user["id"], instrument_id)["archived"]:
                 raise HTTPException(409)
             connection.exec_driver_sql(
-                "INSERT INTO cash_event (id, instrument_id, label, kind, due_on, gross_paise, credit_paise)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)", (event_id, instrument_id, *event_values(body)),
+                "INSERT INTO cash_event (id, instrument_id, label, kind, due_on, gross_paise, credit_paise, certainty)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (event_id, instrument_id, *event_values(body)),
             )
             return event_view(connection, owned_event(connection, user["id"], event_id), today())
 
@@ -286,15 +291,21 @@ def inventory_router(engine, identity, clock, preview_origin):
                 "SELECT coalesce(sum(amount_paise), 0) FROM cash_settlement WHERE event_id = ?", (event_id,),
             ).scalar_one()
             due = body.gross_paise - body.credit_paise if body.gross_paise is not None else None
-            if (event["revision"] != body.revision or (actual and event["kind"] != body.kind)
+            if (event["cancelled_at"] is not None or event["revision"] != body.revision
                     or (due is not None and actual > due)):
+                raise HTTPException(409)
+            if event["kind"] != body.kind and (actual or connection.exec_driver_sql(
+                "SELECT 1 FROM income_assignment WHERE bill_id = ? OR income_id = ? LIMIT 1",
+                (event_id, event_id),
+            ).first()):
                 raise HTTPException(409)
             connection.exec_driver_sql(
                 "UPDATE cash_event SET label = ?, kind = ?, due_on = ?, gross_paise = ?, "
-                "credit_paise = ?, revision = revision + 1 WHERE id = ?", (*event_values(body), event_id),
+                "credit_paise = ?, certainty = ?, revision = revision + 1 WHERE id = ?", (*event_values(body), event_id),
             )
             return event_view(connection, owned_event(connection, user["id"], event_id), today())
 
+    @router.post("/occurrences/{event_id}/settlements", status_code=201)
     @router.post("/inventory/events/{event_id}/settlements", status_code=201)
     def settle(event_id: str, body: SettlementInput,
                key: Annotated[Label, Header(alias="Idempotency-Key")], user=Depends(write_identity)):
@@ -309,6 +320,8 @@ def inventory_router(engine, identity, clock, preview_origin):
                 if tuple(previous)[1:] != values:
                     raise HTTPException(409)
                 return dict(previous._mapping)
+            if event["cancelled_at"] is not None:
+                raise HTTPException(409)
             if values[0] > today() or (body.interest_paise is not None and event["kind"] not in PAYOUTS):
                 raise HTTPException(422)
             actual = connection.exec_driver_sql(

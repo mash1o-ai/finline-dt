@@ -17,6 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from swagger_ui_bundle import swagger_ui_path
 from starlette.exceptions import HTTPException as StarletteError
 
+from .calendar_planning import calendar_router
 from .families import family_router
 from .inventory import inventory_router
 from .storage import PASSWORDS, engine_for
@@ -210,6 +211,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
 
     app.include_router(family_router(engine, identity, clock, preview_origin))
     app.include_router(inventory_router(engine, identity, clock, preview_origin))
+    app.include_router(calendar_router(engine, identity, clock, preview_origin))
 
     if static_dir and static_dir.is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")

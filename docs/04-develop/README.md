@@ -43,9 +43,19 @@ Transfer administration from the member list before the creator leaves. Membersh
 
 Sign in with a synthetic account and open **My money**. Add an item, select it from the list, and use **Dated valuations** to record an amount and observation date. Leave the amount blank for an unknown value. A linked item can represent a relationship such as a property and its loan. Archiving keeps prior valuations and cash activity and revokes existing grants.
 
-Add a cash event under the selected item. Open its dated entry in **Cash calendar** to edit the expected event or record a receipt or payment. Enter payout income and principal together when the split is known. The single-bill preview compares the unpaid amount with one eligible receipt by the due date. It does not reserve that receipt. The calendar lists entered dates. Recurrence generation, reminders and saved allocations come in the next slice.
+Add a cash event under the selected item. Open its dated entry in **Cash calendar** to edit the expected event or record a receipt or payment. Enter payout income and principal together when the split is known. The single-bill preview compares the unpaid amount with one eligible receipt by the due date. It does not reserve that receipt. See the [calendar walkthrough](#try-m1-calendar-and-income-allocation) to save income assignments or generate recurring events.
 
 To share an item, join a family, select it under **Shared items**, then open **Preview sharing selected item** and confirm the disclosure. The preview contains the label, category, latest value and its date. Notes, related records and cash activity stay private. A second signed-in family member can see the disclosed fields in **Shared items**. Refresh that view after the owner stops sharing to verify removal.
+
+## Try M1 calendar and income allocation
+
+Open **My money**, select a synthetic item and choose **Add recurring commitment**. Enter the next due date and choose weekly, monthly or yearly. The app generates occurrences through 90 days ahead on refresh. A schedule anchored to the 31st uses the last day in short months and returns to the 31st when available. Closing a commitment cancels unpaid occurrences after today and keeps previous dates and payments. **Show cancelled events** includes cancelled occurrences in the calendar.
+
+Use **Reminders** for obligations due within seven days or overdue. Dismissal affects the reminder for that due date only. Record partial payments in the occurrence, where the remaining amount stays visible until paid, rescheduled or cancelled.
+
+For income, enter an expected cash event and set its certainty. Open a bill in **Cash calendar**, expand **Assign income**, and save one or more requests. Lower priority numbers are funded first. At equal priority, the earlier due date wins, with a stable record order for ties. Confirmed income dated on or before the bill can cover it. Estimated income, unknown dates, missed expected deposits and late receipts do not count toward confirmed coverage. For a combined FD or chit payout, only recorded interest or income can be assigned. Enter expected FD interest as a passive-income occurrence when tracking it separately from principal.
+
+Assignment changes update the unassigned amount across bills and do not post a receipt or payment. The figures measure assigned funding. Whole-account liquidity forecasting is covered in the next slice.
 
 ## Test locations and commands
 
@@ -58,7 +68,7 @@ Run these commands from the repository root. Install Playwright Chromium once wi
 | Frontend type checks and bundle | `frontend/src/` | `(cd frontend && npm run build)` |
 | Local browser | `frontend/tests/foundation.spec.ts` | `(cd frontend && npm run test:browser)` |
 
-Stop the local service before the browser tests or start it with `serve --port 8766`. Playwright needs port 8765 for its own FastAPI server with a temporary SQLite database. The smoke test rejects external page requests. On M1, the migration suite upgrades a foundation database from `0001` and a family database from `0002`. M0 remains a local synthetic-data foundation.
+Stop the local service before the browser tests or start it with `serve --port 8766`. Playwright needs port 8765 for its own FastAPI server with a temporary SQLite database. The smoke test rejects external page requests. On M1, the migration suite upgrades a foundation database from `0001` a family database from `0002`, and an inventory database from `0003`. M0 remains a local synthetic-data foundation.
 
 For an authenticated HTTPS preview behind a proxy, set `FINLIFE_PREVIEW_ORIGIN` to the exact external HTTPS origin with no trailing slash. Preview sign-in requires that origin and issues a Secure session cookie.
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { AllocationForm, type Allocation } from './AllocationForm'
 import { ApiError, request, SessionError, type Session } from './api'
 
 const categories = {
@@ -44,6 +45,7 @@ type CashEvent = {
   gross_paise: number | null; credit_paise: number; net_paise: number | null; remaining_paise: number | null
   settled_paise: number; settlements: Settlement[]; revision: number
   direction: 'in' | 'out'; overdue: boolean; status: string
+  certainty: 'estimated' | 'confirmed'; allocation_priority: number
 }
 type Summary = {
   as_of: string; assets_paise: number; liabilities_paise: number; net_worth_paise: number
@@ -53,7 +55,13 @@ type Summary = {
   goals: Array<{ id: string; label: string; target_paise: number | null; target_date: string | null; contributed_paise: number }>
 }
 type Funding = { remaining_paise: number; covered_paise: number; gap_paise: number }
-type InventoryData = { items: Instrument[]; events: CashEvent[]; summary: Summary; families: Family[] }
+type Commitment = { id: string; label: string; starts_on: string; frequency: string; closed_on: string | null }
+type Reminder = { id: string; label: string; due_on: string; remaining_paise: number | null; overdue: boolean }
+type InventoryData = {
+  items: Instrument[]; events: CashEvent[]; summary: Summary; families: Family[]
+  commitments: Commitment[]; reminders: Reminder[]; allocations: Allocation[]
+}
+const fundingIncomeKinds = new Set(['earned_income', 'passive_income', 'fd_maturity', 'chit_payout'])
 
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 })
 const money = (paise: number | null) => paise === null ? 'Unknown' : rupees.format(paise / 100)
@@ -63,7 +71,10 @@ const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim
 const dateValue = (data: FormData, name: string) => text(data, name) || null
 
 function paise(data: FormData, name: string): number | null {
-  const value = text(data, name)
+  return moneyValue(text(data, name))
+}
+
+function moneyValue(value: string): number | null {
   if (!value) return null
   if (!/^\d+(\.\d{1,2})?$/.test(value)) throw new Error('Enter a rupee amount with up to two decimal places.')
   const [whole, fraction = ''] = value.split('.')
@@ -112,19 +123,28 @@ function ItemForm({ item, items, busy, submit }: {
   </form>
 }
 
-function EventForm({ event, busy, submit }: {
-  event?: CashEvent; busy: boolean; submit: (data: FormData) => void
+function EventForm({ event, recurring = false, busy, submit }: {
+  event?: CashEvent; recurring?: boolean; busy: boolean; submit: (data: FormData) => void
 }) {
   const [kind, setKind] = useState<EventKind>(event?.kind ?? 'bill')
-  return <form onSubmit={e => { e.preventDefault(); submit(new FormData(e.currentTarget)) }}>
+  return <form aria-label={recurring ? "New recurring commitment" : event ? "Edit cash event" : "New cash event"}
+    onSubmit={e => { e.preventDefault(); submit(new FormData(e.currentTarget)) }}>
     <label>Event label<input name="label" required maxLength={80} defaultValue={event?.label} /></label>
     <label>Event type<select name="kind" value={kind} onChange={e => setKind(e.target.value as EventKind)}>
       {Object.entries(eventKinds).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
     </select></label>
-    <label>Expected date<input type="date" name="due_on" defaultValue={event?.due_on ?? ''} /></label>
+    {recurring ? <>
+      <label>First due date<input type="date" name="starts_on" min={isoToday()} required /></label>
+      <label>Frequency<select name="frequency" defaultValue="monthly">
+        <option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+      </select></label>
+    </> : <label>Expected date<input type="date" name="due_on" defaultValue={event?.due_on ?? ''} /></label>}
+    {fundingIncomeKinds.has(kind) && <label>Expected income certainty<select name="certainty" defaultValue={event?.certainty ?? 'estimated'}>
+      <option value="estimated">Estimated</option><option value="confirmed">Confirmed</option>
+    </select></label>}
     <Amount name="gross" label="Expected amount in INR" value={amountInput(event?.gross_paise ?? null)} />
     {kind === 'chit_instalment' && <Amount name="credit" label="Confirmed credit in INR" value={amountInput(event?.credit_paise ?? null)} />}
-    <button disabled={busy}>{event ? 'Save event changes' : 'Add cash event'}</button>
+    <button disabled={busy}>{recurring ? 'Create commitment' : event ? 'Save event changes' : 'Add cash event'}</button>
   </form>
 }
 
@@ -162,6 +182,7 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
   const [shared, setShared] = useState<{ familyId: string; items: Shared[] } | null>(null)
   const [preview, setPreview] = useState<{ familyId: string; itemId: string; item: Shared } | null>(null)
   const [funding, setFunding] = useState<Funding | null>(null)
+  const [showCancelled, setShowCancelled] = useState(false)
 
   function reload() {
     setShared(null)
@@ -178,13 +199,18 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
   useEffect(() => {
     const controller = new AbortController()
     const options = { signal: controller.signal }
-    void Promise.all([
+    void request('/commitments/materialize', {
+      ...options, method: 'POST', headers: { 'X-CSRF-Token': session.csrf_token },
+    }).then(() => Promise.all([
       request<Instrument[]>('/instruments', options),
-      request<CashEvent[]>('/inventory/events', options),
+      request<CashEvent[]>('/occurrences', options),
       request<Summary>('/inventory/summary', options),
       request<Family[]>('/families', options),
-    ]).then(([items, events, summary, families]) => {
-      if (!controller.signal.aborted) setData({ items, events, summary, families })
+      request<Commitment[]>('/commitments', options),
+      request<Reminder[]>('/reminders', options),
+      request<Allocation[]>('/income-allocations', options),
+    ])).then(([items, events, summary, families, commitments, reminders, allocations]) => {
+      if (!controller.signal.aborted) setData({ items, events, summary, families, commitments, reminders, allocations })
     }).catch((failure: Error) => {
       if (!controller.signal.aborted) {
         if (failure instanceof SessionError) onSessionExpired()
@@ -356,6 +382,14 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
             reload()
           })} />
         </details>}
+        {!item.archived && <details><summary>Add recurring commitment</summary>
+          <EventForm key={item.id} recurring busy={busy} submit={form => void action(async () => {
+            await write('/commitments', 'POST', {
+              ...cashPayload(form), instrument_id: item.id, starts_on: dateValue(form, 'starts_on'), frequency: text(form, 'frequency'),
+            })
+            reload()
+          })} />
+        </details>}
         {familyId && !item.archived && <div>
           <button type="button" disabled={busy} onClick={() => void action(async () => {
             const disclosure = await request<Shared>(grantPath)
@@ -398,20 +432,49 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
       </section>
       <section aria-label="Dated cash calendar">
         <h3>Cash calendar</h3>
-        <p>Dates come from your recorded events.</p>
+        <p>Recurring events are generated through the next 90 days. Entered events and payment history remain visible.</p>
+        <section aria-label="Recurring commitments">
+          <h4>Recurring commitments</h4>
+          {data.commitments.length === 0 && <p>No recurring commitments.</p>}
+          <ul>{data.commitments.map(commitment => <li key={commitment.id}>
+            {commitment.label} · {commitment.frequency} · starts {commitment.starts_on}
+            {commitment.closed_on ? ' · Closed ' + commitment.closed_on :
+              <button type="button" disabled={busy} onClick={() => {
+                if (window.confirm('Close this commitment and cancel unpaid future occurrences?')) {
+                  void action(async () => {
+                    await write('/commitments/' + commitment.id + '/close', 'POST')
+                    reload()
+                  })
+                }
+              }}>Close {commitment.label}</button>}
+          </li>)}</ul>
+        </section>
+        <section aria-label="In-app reminders">
+          <h4>Reminders</h4>
+          <p>Due within seven days or overdue.</p>
+          {data.reminders.length === 0 && <p>No active reminders.</p>}
+          <ul>{data.reminders.map(reminder => <li key={reminder.id}>
+            {reminder.label} · {reminder.due_on} · {money(reminder.remaining_paise)}{reminder.overdue && ' · Overdue'}
+            <button type="button" disabled={busy} onClick={() => void action(async () => {
+              await write('/reminders/' + reminder.id + '/dismiss', 'POST')
+              reload()
+            })}>Dismiss reminder for {reminder.label}</button>
+          </li>)}</ul>
+        </section>
+        <label><input type="checkbox" checked={showCancelled} onChange={e => setShowCancelled(e.target.checked)} /> Show cancelled events</label>
         {data.events.length === 0 && <p>No cash events yet.</p>}
-        {data.events.map(event => <details key={event.id}>
+        {data.events.filter(event => showCancelled || event.status !== 'cancelled').map(event => <details key={event.id}>
           <summary>{event.due_on ?? 'Date unknown'} · {event.label} · {money(event.net_paise)} · {event.overdue ? 'Overdue' : event.status.replaceAll('_', ' ')}</summary>
           <p>{eventKinds[event.kind]} · Gross {money(event.gross_paise)} · Credit {money(event.credit_paise)} · Recorded {money(event.settled_paise)} · Remaining {money(event.remaining_paise)}</p>
           <ul>{event.settlements.map(payment => <li key={payment.id}>
             {payment.settled_on} · {money(payment.amount_paise)}
             {payment.interest_paise !== null && ' · Income ' + money(payment.interest_paise) + ' · Principal ' + money(payment.principal_paise)}
           </li>)}</ul>
-          <details><summary>Edit event</summary><EventForm key={event.revision} event={event} busy={busy}
+          {event.status !== 'cancelled' && <details><summary>Edit event</summary><EventForm key={event.revision} event={event} busy={busy}
             submit={form => void action(async () => {
               await write('/inventory/events/' + event.id, 'PATCH', { ...cashPayload(form), revision: event.revision })
               reload()
-            })} /></details>
+            })} /></details>}
           {event.remaining_paise !== 0 && <SettlementForm event={event} busy={busy} submit={(form, key) => action(async () => {
             await write('/inventory/events/' + event.id + '/settlements', 'POST', {
               revision: event.revision, settled_on: dateValue(form, 'settled_on'), amount_paise: paise(form, 'actual'),
@@ -419,6 +482,31 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
             }, key)
             reload()
           })} />}
+          {event.remaining_paise !== 0 && <button type="button" disabled={busy} onClick={() => {
+            if (window.confirm('Cancel this occurrence? Recorded payments will stay in history.')) {
+              void action(async () => {
+                await write('/occurrences/' + event.id + '/cancel', 'POST')
+                reload()
+              })
+            }
+          }}>Cancel occurrence</button>}
+          {event.direction === 'out' && event.status !== 'cancelled' && <BillAllocation
+            key={event.revision}
+            event={event}
+            allocation={data.allocations.find(allocation => allocation.bill_id === event.id)}
+            sources={data.events.filter(source => fundingIncomeKinds.has(source.kind))}
+            busy={busy}
+            submit={form => void action(async () => {
+              const assignments = form.getAll('income_id').map((value, index) => ({
+                income_id: String(value),
+                requested_paise: moneyValue(String(form.getAll('requested')[index])),
+              }))
+              await write('/occurrences/' + event.id + '/allocations', 'PUT', {
+                revision: event.revision, priority: Number(text(form, 'priority')), assignments,
+              })
+              reload()
+            })}
+          />}
         </details>)}
       </section>
       <details><summary>Preview funding for a bill</summary>
@@ -446,7 +534,18 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
   </section>
 }
 
+function BillAllocation({ event, allocation, sources, busy, submit }: {
+  event: CashEvent; allocation?: Allocation; sources: CashEvent[]; busy: boolean; submit: (form: FormData) => void
+}) {
+  return <section aria-label="Bill funding">
+    <p>Assigned coverage {money(allocation?.covered_paise ?? 0)} · Unassigned {money(allocation ? allocation.gap_paise : event.remaining_paise)}</p>
+    {event.remaining_paise !== 0 && <AllocationForm allocation={allocation} sources={sources}
+      priority={event.allocation_priority} busy={busy} submit={submit} showMoney={money} />}
+  </section>
+}
+
 function cashPayload(form: FormData) {
   return { label: text(form, 'label'), kind: text(form, 'kind'), due_on: dateValue(form, 'due_on'),
-    gross_paise: paise(form, 'gross'), credit_paise: paise(form, 'credit') ?? 0 }
+    gross_paise: paise(form, 'gross'), credit_paise: paise(form, 'credit') ?? 0,
+    certainty: text(form, 'certainty') || 'estimated' }
 }
