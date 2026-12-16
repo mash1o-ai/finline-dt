@@ -14,7 +14,7 @@ The 15 December verification included a clean archive with `uv sync --locked` an
 | M0-02 Backend | [Compose smoke](../../backend/tests/container_smoke.py) passed through Nginx before and after backend restart on an isolated volume. The rebuilt `f132bb3` backend served Swagger locally. The Nginx image from [84169a4](https://github.com/mash1o-ai/finline-dt/commit/84169a4) was reused after checking its build inputs. |
 | M0-03 Database | [Clean setup](../../backend/tests/test_setup.py) preserved both account IDs across a repeat migration. The [restore test](../../backend/tests/test_migrations.py) verified [Alembic revision `0001`](../../backend/alembic/versions/0001_foundation.py), account identity and foreign key enforcement. A prior-revision fixture applies once a second revision exists. |
 | M0-04 Security | [Storage](../../backend/app/storage.py) hashes passphrases with Argon2. [Session tests](../../backend/tests/test_foundation.py) covered expiry, throttling, preview origin, cookies and CSRF. Each owner read their own sample, received 404 for the other and 401 on replay after sign-out. |
-| M0-05 Diagnostics | The scoped activity test found the denied request only in its owner's activity. Earlier preview request IDs and statuses matched service logs. |
+| M0-05 Diagnostics | The scoped activity test found the denied request only in its owner's activity. Earlier preview request IDs and statuses matched service logs. A separate [rejected sign-in check](../05-test/m0-setup-walkthrough.md#m0-05-rejected-sign-in) matched the visible 401 reference to the response body, header and FastAPI log. |
 | M0-06 Tooling | All nine backend tests passed at `caba82c` with `PYTHONPATH` unset. The [frontend lint command](../../frontend/package.json) ran the same TypeScript check as the build. |
 
 **Offline suite on 16 December** — After setup, the suite from a clean `caba82c` archive ran inside one Docker test container with `--network none`. Only loopback was available. All nine backend tests, TypeScript, one component test, the build and both Chromium tests passed with local FastAPI and synthetic SQLite. The two-service Compose smoke ran separately.
@@ -23,7 +23,7 @@ The 15 December verification included a clean archive with `uv sync --locked` an
 
 ## Review findings for consideration
 
-These proposals are outside the approved setup work. The Product Design review used the source code and [six frames from the browser tests](../05-test/m0-setup-walkthrough.md). These checks cover the successful flow. Interactive accessibility testing remains open. The [UI pack](../03-design/ui-design-pack.md) is unchanged.
+These proposals are outside the approved setup work. The Product Design review used the source code and [six frames from the browser tests](../05-test/m0-setup-walkthrough.md). The seventh screenshot documents the separate M0-05 check. Interactive accessibility testing remains open. The [UI pack](../03-design/ui-design-pack.md) is unchanged.
 
 | Priority and finding | Proposed verification if approved |
 | --- | --- |
@@ -32,6 +32,7 @@ These proposals are outside the approved setup work. The Product Design review u
 | Next · Diagnostics readability | Activity rows combine a raw route, status and reference. Try plain-language action and outcome labels. At narrow widths and 200% zoom, verify the full reference remains readable, selectable and traceable to the log. |
 | Next · Code organization | `app/main.py` combines routes, session SQL and diagnostics. `App.tsx` combines requests, session state and rendering. If separated, rerun the owner isolation and session tests and verify sign-out clears the sample and activity. |
 | Before scaling | SQLite permits one writer at a time. Activity uses a process-local queue of 100 events. Exercise competing writes, restart and multiple workers. Check for lost updates, measure lock waits and confirm which owner events survive each restart. |
+| Before public hosting · Proxy logs | [Nginx](../../frontend/nginx.conf) inherits the image's access log format. Its `$request` field can record IDs in paths and values in query strings. If hosting is approved, send synthetic markers through the proxy and check its logs separately from FastAPI. Verify that sensitive values are omitted or redacted. |
 | Before broader access | Local startup binds to loopback. HTTPS preview requires a configured origin and uses Secure partitioned cookies. Test the intended preview browser, reject other origins and verify revocation. Only if public hosting is approved, verify [public launch checks](../03-design/security-design.md#public-launch-checks), including private storage, recovery and redaction. |
 
 ## Handoff order

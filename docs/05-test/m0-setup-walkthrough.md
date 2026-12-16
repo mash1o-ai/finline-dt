@@ -2,7 +2,7 @@
 
 **16 December 2026 · Local verification of `caba82c` · Synthetic data only**
 
-A developer can follow the [setup guide](../04-develop/README.md#running-the-m0-foundation) to create a local account. Before running the browser suite, free port 8765. The [two Chromium tests](../../frontend/tests/foundation.spec.ts) start their own temporary database and block external page requests. Both passed. The screens below come from the same run with `npm run test:browser -- --trace on`. Only the six selected frames are included. Keep complete traces private because they can contain credentials and sessions.
+A developer can follow the [setup guide](../04-develop/README.md#running-the-m0-foundation) to create a local account. Before running the browser suite, free port 8765. The [two Chromium tests](../../frontend/tests/foundation.spec.ts) start their own temporary database and block external page requests. Both passed. Screens 1–6 come from one run with `npm run test:browser -- --trace on`. A separate [rejected sign-in check](#m0-05-rejected-sign-in) supplied the seventh screenshot. Keep complete traces private because they can contain credentials and sessions.
 
 ## 1. Open FinLife signed out
 
@@ -40,6 +40,16 @@ A developer can follow the [setup guide](../04-develop/README.md#running-the-m0-
 
 ![Locally served Swagger UI with the six foundation operations](m0-setup/06-swagger.jpg)
 
+## M0-05 rejected sign-in
+
+**Passed.** A one-off Playwright check at `e531192` used the unchanged `caba82c` application with external page requests blocked. It is separate from the two Chromium tests in the repository.
+
+Submitting invalid synthetic credentials returned 401 for `POST /api/v1/auth/session`. The visible alert, response body (`request_id`), `X-Request-ID` header and FastAPI log for that request all showed `000b582a53e12f992c7f7699`. Neither the error nor the captured logs exposed the test username, passphrase or numeric marker.
+
+The sample button and activity list stayed hidden. Sign in remained enabled for retry. The test cleared both inputs before taking the screenshot.
+
+![Sign-in form with empty fields and an Authentication required alert showing the matching reference](m0-setup/07-failed-sign-in.png)
+
 ## Repeat the offline check
 
 1. Use a disposable copy of the repository. Follow the [installation instructions](../04-develop/README.md#running-the-m0-foundation), including the browser installation in the test section. Leave the local service stopped.
@@ -51,8 +61,8 @@ A developer can follow the [setup guide](../04-develop/README.md#running-the-m0-
 (cd frontend && npm run lint && npm test && npm run build && npm run test:browser)
 ```
 
-All nine backend tests, TypeScript checking, one component test, the build and two Chromium tests passed in isolation. The six frames above came from the separate traced run of the same browser cases.
+All nine backend tests, TypeScript checking, one component test, the build and two Chromium tests passed in isolation. The traced run and rejected sign-in check ran separately.
 
 ## Limits
 
-The [M0 review findings](../04-develop/m0-implementation-plan.md) and these frames support developer testing. A failed sign-in, a failed session check, keyboard-only use, screen reader announcements and mobile reflow still require separate checks. The recording cannot establish accessibility compliance or public deployment readiness. M0 acceptance remains open in the [tracker](../02-plan/m0-progress.csv).
+The [M0 review findings](../04-develop/m0-implementation-plan.md) and screenshots support developer testing. Recovery from a session check timeout or 503, keyboard-only use, screen reader announcements and mobile reflow still require separate checks. Log inspection for the rejected sign-in covered FastAPI only. Accessibility compliance and public deployment readiness remain unverified. M0 acceptance remains open in the [tracker](../02-plan/m0-progress.csv).
