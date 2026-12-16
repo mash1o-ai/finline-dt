@@ -35,6 +35,8 @@ Deliver the local POC through a reviewed release artifact. The local runtime req
 
 ## Hosted delivery and rollback
 
+See the [Vercel feasibility assessment](vercel-feasibility.md) for deployment options, runtime and storage dependencies, and preview acceptance checks.
+
 1. **Build once:** Produce an immutable artifact from the accepted commit. Record build inputs, artifact digest and migration revision.
 2. **Stage:** Deploy that artifact to a separate staging environment with synthetic data. Use isolated, least-privilege credentials. Apply reviewed migrations before starting the matching app version. Verify health, authorization and financial smoke tests.
 3. **Approve:** Confirm launch readiness, backup and restore evidence, rollback compatibility, and the release owner. Promote the same tested artifact to production through a gated deployment job. Use short-lived deployment credentials where supported.
