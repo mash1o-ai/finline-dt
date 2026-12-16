@@ -1,6 +1,6 @@
 # Test
 
-**Status:** Upcoming. See the [test design and test-driven development guide](TDD.md) for fixtures, milestone checks and test evidence.
+M0 has [local results and open acceptance checks](../04-develop/m0-implementation-plan.md). Use the [setup and test commands](../04-develop/README.md#test-locations-and-commands) to repeat them. The [test design](TDD.md#m0-foundation-checks) defines the six foundation checks.
 
 Store the test plan, requirement-to-case mapping, synthetic data references, results, defect log, and user acceptance evidence here. Cover financial correctness, family permissions, access revocation, and the main end-to-end workflows.
 
@@ -8,8 +8,8 @@ Record passed and failed checks, disposition of release-blocking defects, and th
 
 ## Automated validation gate
 
-The [completion tracker](../02-plan/completion-tracker.csv) is the initial test-case register. Application test execution is pending implementation. Use synthetic data and record reproducible checks for each story.
+The [completion tracker](../02-plan/completion-tracker.csv) lists 66 planned M1 and M2 cases. None has a registered executable test. Use synthetic data and record reproducible checks for each story.
 
-Run `git config core.hooksPath .githooks` in each checkout to enable the local commit hook. It validates the staged snapshot. Run `python3 scripts/validate_features.py` directly for the same feature checks against the working tree. GitHub Actions runs Feature validation on pushes and pull requests. A required status check on the protected branch is the server-side merge gate.
+Run `git config core.hooksPath .githooks` in each checkout to enable the local commit hook. It validates the staged snapshot. Run `python3 scripts/validate_features.py` directly for the same feature checks against the working tree. GitHub Actions defines separate [feature validation](../../.github/workflows/feature-validation.yml) and [M0 application](../../.github/workflows/foundation.yml) workflows. Review both results before merging. The [required merge check](../06-deliver/ci-cd-devops.md) remains unenforced.
 
 As features are implemented, register each executable check in `automation_test` using its dotted `unittest` method under `tests`, such as `tests.test_forecast.ForecastTest.test_gap`. Use a unittest method to drive integration or browser checks where needed. The gate reruns every registered test and rejects failed, skipped, or missing tests. Mark a story Complete only with a test selector and a link or reference to completion evidence.

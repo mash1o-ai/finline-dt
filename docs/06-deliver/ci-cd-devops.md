@@ -1,12 +1,17 @@
 # FinLife CI/CD and DevOps plan
 
-**Status:** Proposed for planning · 13 December 2026
+## Current checks on 16 December 2026
 
-**Current capability:** The GitHub Actions **Feature validation** workflow runs the requirements and tracker validator on pushes and pull requests. The repository also has a local pre-commit hook. GitHub denied the earlier ruleset request, so the required merge check is currently unenforced. Application build, test and deployment jobs are planned.
+The pre-commit hook checks the staged snapshot. GitHub Actions defines two workflows for pushes and pull requests.
+
+- [Feature validation](../../.github/workflows/feature-validation.yml) checks requirements, trackers and the generated Linear export.
+- [M0 foundation](../../.github/workflows/foundation.yml) installs locked dependencies, runs backend and component tests, builds the frontend, runs Chromium tests and checks the two services through Compose. The [frontend scripts](../../frontend/package.json) use `tsc --noEmit` for both `lint` and the type check in `build`. There is no separate linter.
+
+The [installed local suite](../04-develop/m0-implementation-plan.md) passed with only loopback available. The CI workflow blocks external page requests in Chromium. It does not disable external networking for the entire job. Candidate CI results are pending. GitHub denied the earlier ruleset request, so the required merge check remains unenforced. Deployment is a proposal.
 
 ## Branch and promotion flow
 
-Use short-lived work branches and pull requests into the active milestone branch. The proposed foundation branch is `phase-0-foundation`. Promote the accepted M0 commit into `phase-1-foundation` before M1 work begins. Integrate the accepted M1 baseline into `phase-2-intelligence` before dependent work. Keep `main` as the release baseline and publish release artifacts from reviewed commits.
+Use short-lived work branches and pull requests into the active milestone branch. The foundation branch is `phase-0-foundation`. Promote the accepted M0 commit into `phase-1-foundation` before M1 work begins. Integrate the accepted M1 baseline into `phase-2-intelligence` before dependent work. Keep `main` as the release baseline and publish release artifacts from reviewed commits.
 
 Before merging, confirm the expected checks passed on the latest revision, review the affected acceptance cases and record evidence. Make passing checks and review mandatory in GitHub when the repository can enforce them. Until then, apply the gate through review and record the lack of server-side enforcement in release evidence.
 
@@ -40,4 +45,4 @@ Before enabling public deployment, agree environments, cost limits, incident own
 
 ## Milestone handoff evidence
 
-Record the accepted commit or PR, CI run, passing and skipped checks, schema revision, artifact version if produced, and any blocker in the [Codex Evidence Pack](../CODEX-EVIDENCE-PACK.md). Link product acceptance results to the [completion tracker](../02-plan/completion-tracker.csv). M0 is ready for handoff when a clean build, migration, offline startup, sign-in and access-isolation smoke checks pass.
+Record the accepted commit or PR, CI run, passing and skipped checks, schema revision, artifact version if produced, and any blocker in the [Codex Evidence Pack](../CODEX-EVIDENCE-PACK.md). Link product acceptance results to the [completion tracker](../02-plan/completion-tracker.csv). Follow the [M0 handoff order](../04-develop/m0-implementation-plan.md#handoff-order) for CI evidence, owner acceptance and integration.

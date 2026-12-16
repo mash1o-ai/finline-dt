@@ -1,7 +1,7 @@
 work_item_id,status,evidence,remaining
-M0-01,Complete,React build and Chromium sign-in and protected-view smoke passed at 84169a4.,
-M0-02,Complete,FastAPI health and authenticated API checks passed through Nginx at 84169a4.,
-M0-03,Complete,Alembic 0001 and backup restore tests passed. Compose retained the account after a backend restart at 84169a4.,Historical upgrade fixture applies when a second revision exists.
-M0-04,Complete,Backend tests passed for account isolation CSRF throttling expiry and revocation. Preview sign-out returned 204.,
-M0-05,Complete,Scoped diagnostics test passed. Preview request IDs and HTTP statuses matched service logs.,
-M0-06,In progress,Seven backend tests and frontend unit build Chromium and Docker smoke passed. Two images verified at 84169a4.,Confirm GitHub CI and record milestone acceptance before integrating into M1.
+M0-01,Complete,At caba82c the React build and component test passed offline. Chromium verified sign-in and protected access with only loopback available.,
+M0-02,Complete,Compose smoke verified health and owner access through Nginx plus local Swagger and OpenAPI using the rebuilt f132bb3 backend and unchanged 84169a4 frontend image.,
+M0-03,Complete,Revision 0001 passed repeat migration and restore tests. A two-account restore preserved both IDs and passed integrity and foreign key checks. Compose retained the account across a backend restart.,Add an upgrade fixture when a second schema revision exists.
+M0-04,Complete,At caba82c both owners received 404 for the other sample and 401 on replay after sign-out. CSRF and preview origin checks passed along with throttle and expiry tests. Preview sign-out returned 204.,
+M0-05,Complete,Scoped activity passed at caba82c. A synthetic 404 reference matched the log and owner activity without exposing the tested secrets. Earlier preview request IDs and statuses matched service logs.,
+M0-06,In progress,"On 16 December 2026 the installed caba82c suite passed with only loopback available in one test container. Nine backend tests, TypeScript, one component test, build and both Chromium cases passed. Compose smoke passed separately.",Record both GitHub Actions results for the candidate and obtain explicit owner acceptance before closing M0-06. Integrate the accepted commit and confirm approval before M1 work.

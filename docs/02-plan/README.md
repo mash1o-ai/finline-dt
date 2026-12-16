@@ -1,6 +1,6 @@
 # FinLife delivery plan
 
-**Status:** Design frozen. Preparing the M0 development handoff. The user approved [BRD v0.6](../01-requirements-gathering/BRD.md) as the frozen planning baseline. The BR-16 addendum brings the plan to 16 features and 66 product stories. Six foundation tasks bring the total to **72 planned work items**.
+The design is frozen and [M0 acceptance](../04-develop/m0-implementation-plan.md#handoff-order) is pending. The user approved [BRD v0.6](../01-requirements-gathering/BRD.md) as the frozen planning baseline. The BR-16 addendum brings the plan to 16 features and 66 product stories. Six foundation tasks bring the total to **72 planned work items**.
 
 Record the approved scope baseline, prioritized backlog, estimates, available capacity, owners, dependencies, milestones and risks here. Map backlog items to BRD IDs and identify the first-release scope that fits within the one-month timebox.
 
@@ -10,20 +10,20 @@ Advance once the delivery scope, owners and milestones are agreed and deferred w
 
 Review the [pending product, schedule and design decisions](approval-review.md) before revising milestone dates or changing scope.
 
-Use the [proposed high-level design](../03-design/HLD.md) to estimate the offline POC and evaluate upgrade paths before agreeing the release scope.
+Use the [frozen high-level design](../03-design/HLD.md) to estimate the offline POC and evaluate upgrade paths before agreeing the release scope.
 
-1. Estimate [M0 Application foundation](#m0-application-foundation) first. Then prioritize the [individual and family acceptance flows](../01-requirements-gathering/requirements-review.md#end-to-end-acceptance-flows) and estimate them against the remaining capacity.
+1. Account for effort spent and remaining work on [M0 Application foundation](#m0-application-foundation) first. Then prioritize the [individual and family acceptance flows](../01-requirements-gathering/requirements-review.md#end-to-end-acceptance-flows) and estimate them against the remaining capacity.
 2. Decide the minimum M1 release scope and which M2 work fits. Review elapsed story dates and dependencies before revising the milestones. Keep 1 January 2027 as the current target while feasibility is assessed.
 3. Assign owners and decision dates for forecast defaults, family ownership and privacy, offline account recovery, and optional provider access. Use the [requirements review](../01-requirements-gathering/requirements-review.md#findings-and-decisions-before-approval) as the starting list.
 4. Log proposed changes with the affected BR IDs, rationale, schedule and test impact, and approval. Apply approved changes to a new baseline revision and update the tracker.
 
 ## Branch milestones and completion tracker
 
-**M0 → M1 → M2** is the delivery order. The [design baseline](../03-design/README.md) is frozen. At the next kickoff, create `phase-0-foundation` from the latest `main` and start with the six M0 work items. Keep 1 January 2027 as the delivery target pending estimates for all three milestones and final regression. The December dates in the story tracker are earlier estimates.
+**M0 → M1 → M2** is the delivery order. The [design baseline](../03-design/README.md) is frozen. Keep 1 January 2027 as the delivery target pending capacity review and final regression. The December dates in the story tracker are earlier estimates.
 
 | Ordered milestone | Branch | Planned scope | Acceptance and handoff |
 | --- | --- | --- | --- |
-| M0 · Application foundation | `phase-0-foundation` (proposed) | 6 tasks, M0-01 through M0-06 | Demonstrate offline startup, two isolated accounts, database migration and restore, safe diagnostics and passing build and smoke checks. Record acceptance and integrate the accepted commit into M1. |
+| M0 · Application foundation | `phase-0-foundation` | 6 tasks, M0-01 through M0-06 | Demonstrate offline startup, two isolated accounts, database migration and restore, safe diagnostics and passing build and smoke checks. Record acceptance and integrate the accepted commit into M1. |
 | M1 · Foundation and family planning | `phase-1-foundation` | 42 stories across BR-01–04 and BR-08–12 | Start after M0 acceptance, integration and approval for feature work. Pass M0 regression and the agreed personal and family cases, including cash reconciliation, revocation and export isolation. Record M1 acceptance and integrate its commit into M2. |
 | M2 · Imports, simulations, assistant and support | `phase-2-intelligence` | 24 stories across BR-05–07 and BR-13–16 | Start after M1 acceptance and integration. Rerun earlier checks and verify import review, isolated simulations, authorized citations, model consent, quote freshness and ticket privacy. Submit regression results and rollback evidence for the release decision. |
 
@@ -33,7 +33,9 @@ The [completion tracker](completion-tracker.csv) has one row per user story. Fea
 
 ## Linear project plan
 
-Use one FinLife project with the three milestones above in order. Review progress by milestone and group the product stories by BR ID. The [completion tracker](completion-tracker.csv) is authoritative for M1 and M2. The M0 table below supplies foundation scope and [M0 progress](m0-progress.csv) supplies status and evidence. The [Linear issue CSV](linear-issues.csv) is generated from both sources. Edit the sources and run `python3 scripts/export_linear_issues.py` to regenerate it. Feature validation rejects a stale export. The export carries the story and test IDs, branch, test steps, expected result and mapped status. Existing estimates and due dates are managed in the plan or Linear and are excluded from the import snapshot.
+The [FinLife project](https://linear.app/m-codex/project/finlife-ee0d08dfaff5) uses these three milestones. Linear calls M1 “Personal finance and family planning”. [M0-06](https://linear.app/m-codex/issue/M-7/m0-06-tooling-and-handoff) blocks all 42 M1 issues.
+
+The [completion tracker](completion-tracker.csv) is authoritative for M1 and M2. The M0 table below supplies foundation scope and [M0 progress](m0-progress.csv) supplies status and evidence. The [Linear issue CSV](linear-issues.csv) is generated from both sources. Edit the sources and run `python3 scripts/export_linear_issues.py` to regenerate it. Feature validation rejects a stale export. The export carries the story and test IDs, branch, test steps, expected result and mapped status. Existing estimates and due dates are managed in the plan or Linear and are excluded from the import snapshot.
 
 1. Match existing issues by the M0 task ID or US story ID at the start of each title. Preserve existing issue history, owners and progress. Import only missing rows using the [Linear CSV importer](https://github.com/linear/linear/tree/master/packages/import#linear-csv).
 2. Assign issues with the `FinLife M0`, `FinLife M1` and `FinLife M2` labels to the corresponding project milestones. Labels support filtering. Project assignment, milestone order and blocking relationships require separate configuration in Linear.
@@ -53,16 +55,16 @@ Use one FinLife project with the three milestones above in order. Review progres
 | M0-05 Diagnostics | Structured local logs with request IDs, sanitized API errors and a minimal diagnostic view for the signed-in user. | A synthetic failure has a matching request ID across UI and logs, with credentials and financial values excluded. |
 | M0-06 Tooling and handoff | Reproducible setup commands, pinned dependencies, frontend build and lint, backend tests, and a browser smoke test integrated with repository validation. See the [CI/CD plan](../06-deliver/ci-cd-devops.md#continuous-integration). | A clean checkout runs after setup without network access or provider credentials. Record validation results, commit and CI evidence in the Evidence Pack. |
 
-**Gate to M1:** Begin M0 at the development kickoff. Once M0 checks pass, record the accepted commit and evidence, integrate that baseline into the M1 branch, and confirm approval to begin feature development. Track M0 acceptance in the [M0 progress CSV](m0-progress.csv) against the six checks above and product acceptance against the story CSV.
+**Gate to M1** — Once M0 checks pass, record owner acceptance and the accepted commit in the [Evidence Pack](../CODEX-EVIDENCE-PACK.md). Integrate that baseline into the M1 branch and confirm approval to begin feature development.
 
 ## Current milestone progress
 
-**Current state:** M0 is implemented on `phase-0-foundation` and awaits handoff acceptance. The frozen requirements and BR-16 addendum have 66 planned stories and acceptance cases. Application implementation and executable product tests have zero completed stories.
+As of 16 December 2026, all 66 product stories are planned. No product tests are registered.
 
 | Milestone | Product features | Planned items | Progress |
 | --- | --- | --- | --- |
-| M0 Application foundation | — | 6 tasks | Five tasks complete with local evidence. M0-06 is in progress pending CI confirmation and milestone acceptance. |
-| M1 Foundation and family planning | 9 | 42 | Requirements cover the offline POC, local accounts and family access, inventory, dashboards, forecasts and effective-dated calculations. Fourteen story target dates have passed while scope approval is pending. |
+| M0 Application foundation | — | 6 tasks | Five tasks complete with local evidence. The installed suite passed offline. M0-06 awaits CI results for the candidate and owner acceptance. |
+| M1 Foundation and family planning | 9 | 42 | Blocked by M0. Sixteen M1 story dates fell before the 15 December 2026 review. They remain estimates. No dates changed. |
 | M2 Imports, simulations, assistant and support | 7 | 24 | Includes the approved [BR-16 support ticket enhancement](../01-requirements-gathering/features/16-in-app-support.md). Confirm support ownership and response targets and re-estimate M2 capacity. |
 
 - **Planning baseline:** BRD v0.6 plus the BR-16 addendum and the [CSV tracker](completion-tracker.csv) cover 16 features and 66 planned cases.

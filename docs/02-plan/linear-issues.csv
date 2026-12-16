@@ -7,7 +7,7 @@ The frontend builds and opens offline after setup. An unauthenticated user canno
 Required for M0-06 handoff. Branch `phase-0-foundation`.
 
 **Evidence**
-React build and Chromium sign-in and protected-view smoke passed at 84169a4.","Done","No priority","","","FinLife M0"
+At caba82c the React build and component test passed offline. Chromium verified sign-in and protected access with only loopback available.","Done","No priority","","","FinLife M0"
 "M0-02 · Backend","FastAPI scaffold, versioned API, health endpoint, OpenAPI contract and standard error response. Serve the built UI and API from the same local origin.
 
 **Acceptance**
@@ -16,7 +16,7 @@ A smoke check starts the service, calls the health endpoint and verifies a prote
 Required for M0-06 handoff. Branch `phase-0-foundation`.
 
 **Evidence**
-FastAPI health and authenticated API checks passed through Nginx at 84169a4.","Done","No priority","","","FinLife M0"
+Compose smoke verified health and owner access through Nginx plus local Swagger and OpenAPI using the rebuilt f132bb3 backend and unchanged 84169a4 frontend image.","Done","No priority","","","FinLife M0"
 "M0-03 · Database","Local SQLite through SQLAlchemy, with Alembic migrations, foreign keys and synthetic accounts. Follow the database design for migration history and portability.
 
 **Acceptance**
@@ -25,10 +25,10 @@ A fresh database migrates successfully, an older fixture upgrades once a prior r
 Required for M0-06 handoff. Branch `phase-0-foundation`.
 
 **Evidence**
-Alembic 0001 and backup restore tests passed. Compose retained the account after a backend restart at 84169a4.
+Revision 0001 passed repeat migration and restore tests. A two-account restore preserved both IDs and passed integrity and foreign key checks. Compose retained the account across a backend restart.
 
 **Remaining**
-Historical upgrade fixture applies when a second revision exists.","Done","No priority","","","FinLife M0"
+Add an upgrade fixture when a second schema revision exists.","Done","No priority","","","FinLife M0"
 "M0-04 · Security","Local sign-in, password hashing, expiring and revocable sessions, request forgery protection and a server-side ownership check. Keep the service bound to loopback by default.
 
 **Acceptance**
@@ -37,7 +37,7 @@ Two synthetic accounts can sign in and sign out. Tests deny cross-account access
 Required for M0-06 handoff. Branch `phase-0-foundation`.
 
 **Evidence**
-Backend tests passed for account isolation CSRF throttling expiry and revocation. Preview sign-out returned 204.","Done","No priority","","","FinLife M0"
+At caba82c both owners received 404 for the other sample and 401 on replay after sign-out. CSRF and preview origin checks passed along with throttle and expiry tests. Preview sign-out returned 204.","Done","No priority","","","FinLife M0"
 "M0-05 · Diagnostics","Structured local logs with request IDs, sanitized API errors and a minimal diagnostic view for the signed-in user.
 
 **Acceptance**
@@ -46,7 +46,7 @@ A synthetic failure has a matching request ID across UI and logs, with credentia
 Required for M0-06 handoff. Branch `phase-0-foundation`.
 
 **Evidence**
-Scoped diagnostics test passed. Preview request IDs and HTTP statuses matched service logs.","Done","No priority","","","FinLife M0"
+Scoped activity passed at caba82c. A synthetic 404 reference matched the log and owner activity without exposing the tested secrets. Earlier preview request IDs and statuses matched service logs.","Done","No priority","","","FinLife M0"
 "M0-06 · Tooling and handoff","Reproducible setup commands, pinned dependencies, frontend build and lint, backend tests, and a browser smoke test integrated with repository validation. See the CI/CD plan.
 
 **Acceptance**
@@ -55,10 +55,10 @@ A clean checkout runs after setup without network access or provider credentials
 After M0-01 through M0-05 pass, record M0 acceptance before M1. Branch `phase-0-foundation`.
 
 **Evidence**
-Seven backend tests and frontend unit build Chromium and Docker smoke passed. Two images verified at 84169a4.
+On 16 December 2026 the installed caba82c suite passed with only loopback available in one test container. Nine backend tests, TypeScript, one component test, build and both Chromium cases passed. Compose smoke passed separately.
 
 **Remaining**
-Confirm GitHub CI and record milestone acceptance before integrating into M1.","In Progress","No priority","","","FinLife M0"
+Record both GitHub Actions results for the candidate and obtain explicit owner acceptance before closing M0-06. Integrate the accepted commit and confirm approval before M1 work.","In Progress","No priority","","","FinLife M0"
 "US-12-01 · Sign in and isolate records","BR-12 · Account and data controls
 
 As a FinLife user, I want to sign in and isolate records.
