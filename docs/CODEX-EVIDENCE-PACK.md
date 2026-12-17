@@ -129,6 +129,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-17 | M1 slice 6 design and implementation | Codex | Not exposed | US-11-01, US-11-02, US-03-04, US-09-01 | Added [joint records and family planning](04-develop/m1-family-planning.md), including canonical joint totals, owner-confirmed duplicate links, audit history, bill and goal contributions, and transactional departure cleanup. Migration `0007` is additive. Updated the tracker and Linear CSV. |
 | 2026-12-17 | M1 slice 6 verification | Codex | Not exposed | BR-03, BR-09, BR-11 and M0–M1 regression | The [validation report](05-test/m1-validation.md) links four new acceptance cases and an offline flow for received and projected gaps. All 34 registered acceptance tests, 23 backend tests, seven browser tests, and the frontend component test and build passed. The migration checks preserve existing family memberships and instruments. |
 
+| 2026-12-17 | M1 slice 6 delivery verification | GitHub Actions | N/A (tool only) | Family planning commit `a6efa98` | [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50106910354) and [foundation and Docker](https://github.com/mash1o-ai/finline-dt/actions/runs/50106910348) passed on the M1 branch. The remote M0 branch remained at `228a280`. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
