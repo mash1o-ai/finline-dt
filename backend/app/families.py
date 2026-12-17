@@ -157,7 +157,8 @@ def family_router(engine, identity, clock, preview_origin):
         with locked_write(engine) as connection:
             family = family_scope(connection, family_id, user["id"], admin=True)
             recipient = connection.exec_driver_sql(
-                "SELECT id, username FROM account WHERE username = ?", (body.username.casefold(),),
+                "SELECT id, username FROM account WHERE username = ? AND id NOT IN (SELECT account_id FROM former_member)",
+                (body.username.casefold(),),
             ).first()
             if recipient is None:
                 raise HTTPException(404)

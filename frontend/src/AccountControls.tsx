@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { request, SessionError, type Session } from './api'
+import { ApiError, request, SessionError, type Session } from './api'
 
-type Deletion = { status: 'not_requested' | 'pending_policy_review'; requested_at: number | null }
+type Deletion = { status: 'not_requested' | 'pending_policy_review' | 'ready_to_confirm'; requested_at: number | null }
 type Export = { id: string; expires_at: number }
 
 export function AccountControls({ session, onSessionExpired }: { session: Session; onSessionExpired: () => void }) {
@@ -64,9 +64,30 @@ export function AccountControls({ session, onSessionExpired }: { session: Sessio
     {exportRequest && <p><a href={'/api/v1/me/exports/' + exportRequest.id} download="finlife-export.json">Download JSON export</a>
       {' · expires '}{new Date(exportRequest.expires_at * 1000).toLocaleTimeString()}</p>}
     <h3>Account deletion request</h3>
-    <p>Requests stay pending until the retention and shared-record policy is approved.</p>
-    {deletion?.status === 'pending_policy_review' ? <>
-      <p role="status">Deletion request pending review.</p>
+    {deletion && deletion.status !== 'not_requested' ? <>
+      {deletion.status === 'pending_policy_review' ? <p role="status">Deletion request pending hosted policy review.</p> :
+        <form onSubmit={event => {
+          event.preventDefault()
+          const form = event.currentTarget
+          const password = new FormData(form).get('password')
+          if (!window.confirm('Permanently delete this local account and its personal records?')) return
+          form.reset()
+          void submit(async () => {
+            try {
+              await write('/me/deletion-request/execute', 'POST', { password })
+              onSessionExpired()
+            } catch (error) {
+              if (error instanceof ApiError && error.status === 409) {
+                throw new Error('Transfer administration for each family you administer before deleting this account.')
+              }
+              throw error
+            }
+          })
+        }}>
+          <p>This ends all sessions and permanently removes your personal records from the active database. Shared group records remain.</p>
+          <label>Confirm passphrase to delete account<input name="password" type="password" autoComplete="current-password" required /></label>
+          <button disabled={busy}>Delete local account</button>
+        </form>}
       <button disabled={busy} onClick={() => void submit(async () => {
         await write('/me/deletion-request', 'DELETE')
         setDeletion({ status: 'not_requested', requested_at: null })

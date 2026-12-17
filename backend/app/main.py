@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import logging
 import os
@@ -25,6 +26,7 @@ from .family_dashboard import family_dashboard_router
 from .family_planning import planning_router
 from .forecast import forecast_router
 from .inventory import inventory_router
+from .local_retention import database_lock, maintain
 from .storage import PASSWORDS, engine_for
 
 COOKIE = "finlife_session"
@@ -43,7 +45,8 @@ class Credentials(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
-def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, preview_origin=None):
+def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, preview_origin=None, local_retention=False):
+    local_retention = local_retention and preview_origin is None
     engine = engine_for(path)
     dummy_hash = PASSWORDS.hash(secrets.token_urlsafe(32))
     events = deque(maxlen=100)
@@ -59,12 +62,40 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
             response.headers["Set-Cookie"] += "; Partitioned"
 
 
+    def clear_deleted_session(account_id):
+        retained = [entry for entry in events if entry[0] != account_id]
+        events.clear()
+        events.extend(retained)
+        response = Response(status_code=204)
+        write_session_cookie(response, "", 0)
+        return response
+
+    async def maintain_periodically(stop):
+        while not stop.is_set():
+            try:
+                await asyncio.wait_for(stop.wait(), timeout=3600)
+            except TimeoutError:
+                try:
+                    await asyncio.to_thread(maintain, path, int(clock()))
+                except (OSError, SQLAlchemyError):
+                    LOGGER.warning("Local retention maintenance failed and will retry")
+
     @asynccontextmanager
     async def lifespan(_app):
-        try:
-            yield
-        finally:
-            engine.dispose()
+        with database_lock(path):
+            if local_retention:
+                await asyncio.to_thread(maintain, path, int(clock()))
+            stop = asyncio.Event()
+            task = asyncio.create_task(maintain_periodically(stop)) if local_retention else None
+            try:
+                yield
+            finally:
+                stop.set()
+                try:
+                    if task is not None:
+                        await task
+                finally:
+                    engine.dispose()
 
     app = FastAPI(
         title="FinLife Foundation", version="0.1.0", lifespan=lifespan,
@@ -121,7 +152,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
                      "status": response.status_code}
             LOGGER.info("foundation request %s", entry)
             actor = getattr(request.state, "actor", None)
-            if actor:
+            if actor and not (route == "/api/v1/me/deletion-request/execute" and response.status_code == 204):
                 events.append((actor, entry))
             response.headers["Cache-Control"] = "no-store"
         response.headers["X-Request-ID"] = request.state.request_id
@@ -168,7 +199,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
                 (key, now + 60),
             ).scalar_one()
             account = connection.exec_driver_sql(
-                "SELECT * FROM account WHERE username = ?", (username,),
+                "SELECT * FROM account WHERE username = ? AND id NOT IN (SELECT account_id FROM former_member)", (username,),
             ).first()
         if attempt > throttle_limit:
             raise HTTPException(429)
@@ -176,6 +207,9 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
             raise HTTPException(401)
         token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
         with engine.begin() as connection:
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+            if connection.exec_driver_sql("SELECT 1 FROM account WHERE id = ?", (account.id,)).first() is None:
+                raise HTTPException(401)
             connection.exec_driver_sql("DELETE FROM login_attempt WHERE key = ?", (key,))
             connection.exec_driver_sql("DELETE FROM session WHERE expires <= ?", (now,))
             previous = request.cookies.get(cookie_name)
@@ -216,7 +250,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
 
     app.include_router(family_router(engine, identity, clock, preview_origin))
     app.include_router(family_dashboard_router(engine, identity, clock))
-    app.include_router(account_controls_router(engine, identity, clock, preview_origin))
+    app.include_router(account_controls_router(engine, identity, clock, preview_origin, path, clear_deleted_session, local_retention))
     app.include_router(planning_router(engine, identity, clock, preview_origin))
     app.include_router(inventory_router(engine, identity, clock, preview_origin))
     app.include_router(calendar_router(engine, identity, clock, preview_origin))
@@ -233,8 +267,10 @@ def configured_path():
 
 
 def local_app():
+    preview_origin = os.environ.get("FINLIFE_PREVIEW_ORIGIN")
     return create_app(
         configured_path(),
         static_dir=Path(__file__).resolve().parents[2] / "frontend" / "dist",
-        preview_origin=os.environ.get("FINLIFE_PREVIEW_ORIGIN"),
+        preview_origin=preview_origin,
+        local_retention=not preview_origin,
     )

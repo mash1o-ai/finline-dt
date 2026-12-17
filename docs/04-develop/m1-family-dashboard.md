@@ -13,16 +13,26 @@ Choose **Dashboard** and then **Dashboard scope** to switch between Individual a
 
 Under **Account and data**, choose Individual or an accepted family and confirm your passphrase. The request lasts 15 minutes and stores the scope and requester only. Download returns JSON regenerated from the then-current permissions. Leaving a family blocks access to outstanding export requests for that family. A revoked item is excluded when another authorized member downloads an outstanding family request. Authentication data and another person's private records are outside the export.
 
-## Pending retention decision
+## Approved local POC deletion policy
 
-Account deletion requests require the current passphrase and can be withdrawn. They remain pending review because the frozen plan requires an approved retention and joint-record policy before executing deletion or ending access. The tracker keeps US-12-03 blocked.
+1. Under **Account and data**, request deletion with your passphrase. Confirm the permanent action and re-enter your passphrase to execute it. The application ends all sessions and family access and removes personal records from the active SQLite database in one transaction.
+2. Group records, contributions and financial observations survive. The application assigns a new former-member ID with no sign-in credentials. It clears payer and edit authority, removes links to personal records, and withdraws open pledges. A sole administrator must transfer administration before deletion can execute.
+3. Audit events pseudonymized by deletion expire after **90 days from deletion**. Financial group history is stored separately from audit events, so expiring audit entries does not remove group balances or payments.
+4. Managed local backups expire **30 days from creation**. The restore command checks age and integrity and reapplies deletions before replacing the active database. It also clears restored sessions and export requests. Stop the local server before restoring. If a restored snapshot predates an admin transfer and the recorded successor was not already a member, the restore leaves the group without an administrator.
+5. Hosted deletion is disabled. **US-12-03 remains blocked** until a separate hosted retention and restore policy is approved.
 
-The policy still needs decisions on how quickly access ends, when owned personal records are purged, whether and for how long the application keeps pseudonymized joint audit history, when backups age out, and how restore procedures honor deletions. Existing family departure behavior clears payer and edit authority, withdraws open pledges, and preserves jointly maintained records and received contributions. An account deletion policy must explicitly address how that behavior applies to the account's final family membership, including a sole administrator.
+### Managed backups and restore
 
-### Proposed local deletion policy for approval
+Run these commands from `backend/`, using the same `FINLIFE_DB` for all operations.
 
-For the synthetic-data POC, end all sessions and family access when an approved deletion executes. Remove the account's personal records from the active database in the same operation. Retain group-owned records, received contributions and required audit events under a pseudonymous former-member identifier, with the existing departure rules for private links, open pledges and payer assignments. Require the sole administrator to transfer administration before deletion can execute. Approval still needs to specify the retention period for pseudonymous audit data and how separately saved local backups are handled. Hosted retention and restore require their own approved policy.
+```sh
+uv run --offline --no-sync python -m app backup
+uv run --offline --no-sync python -m app restore /path/printed/by/backup
+uv run --offline --no-sync python -m app prune
+```
+
+Managed snapshots and the independent deletion ledger live in the `<database>.retention` directory beside the active database. Preserve that directory and its deletion ledger outside the snapshot being restored. A missing ledger blocks managed restore. Deletion writes the live purge and restore entry together under SQLite rollback journaling. If you keep an independent copy of the directory, preserve the **current** deletion ledger to avoid replaying an older ledger. The app cannot expire manually copied files or revoke downloaded exports. Automated pruning runs at local startup and hourly while the app runs. When the app is stopped, the `prune` command applies the same cutoffs.
 
 ## Verification
 
-Migration `0008` adds the history-consent field and request storage. Existing grants opt out of history. The [API acceptance suite](../../tests/test_family_dashboard_acceptance.py) covers membership, scoped totals, revoked access, exports, pending deletion requests, and the two-account workflow with IP connections blocked. The [browser flow](../../frontend/tests/inventory.spec.ts) checks scope switching and revocation with external requests blocked.
+Migration `0008` adds the history-consent field and request storage. Existing grants opt out of history. Migration `0009` adds pseudonymous account markers, audit expiry and durable group financial history. The [local retention test](../../tests/test_local_retention_acceptance.py) verifies immediate deletion, managed restore, 30-day backup expiry and 90-day audit expiry. The [API acceptance suite](../../tests/test_family_dashboard_acceptance.py) covers membership, scoped totals, revoked access, exports, local deletion requests, and the two-account workflow with IP connections blocked. The [browser flow](../../frontend/tests/inventory.spec.ts) checks scope switching and revocation with external requests blocked.

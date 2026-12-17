@@ -1,4 +1,4 @@
-"""Authenticated, freshly scoped exports and pending deletion requests."""
+"""Authenticated, freshly scoped exports and local account deletion."""
 
 from datetime import UTC, datetime
 import json
@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from .families import family_scope, locked_write, mutation_identity
 from .family_dashboard import family_report
+from .local_retention import AdministratorTransferRequired, erase_local_account
 from .storage import PASSWORDS
 
 EXPORT_SECONDS = 15 * 60
@@ -48,9 +49,10 @@ def personal_export(connection, account_id):
     return {"scope": "individual", "currency": "INR", **records}
 
 
-def account_controls_router(engine, identity, clock, preview_origin):
+def account_controls_router(engine, identity, clock, preview_origin, path, clear_deleted_session, local_retention):
     router = APIRouter(prefix="/api/v1/me", tags=["Account data controls"])
     writer = mutation_identity(identity, preview_origin)
+    ready = "ready_to_confirm" if local_retention else "pending_policy_review"
 
     def confirm(user, password):
         now = int(clock())
@@ -106,7 +108,7 @@ def account_controls_router(engine, identity, clock, preview_origin):
             requested = connection.exec_driver_sql(
                 "SELECT requested_at FROM account_deletion_request WHERE account_id = ?", (user["id"],),
             ).scalar()
-        return {"status": "pending_policy_review" if requested is not None else "not_requested",
+        return {"status": ready if requested is not None else "not_requested",
                 "requested_at": requested}
 
     @router.put("/deletion-request")
@@ -120,7 +122,19 @@ def account_controls_router(engine, identity, clock, preview_origin):
             requested = connection.exec_driver_sql(
                 "SELECT requested_at FROM account_deletion_request WHERE account_id = ?", (user["id"],),
             ).scalar_one()
-        return {"status": "pending_policy_review", "requested_at": requested}
+        return {"status": ready, "requested_at": requested}
+
+    @router.post("/deletion-request/execute", status_code=204)
+    def execute_deletion(body: ConfirmPassword, user=Depends(writer)):
+        if not local_retention:
+            raise HTTPException(404)
+        confirm(user, body.password)
+        try:
+            if not erase_local_account(path, user["id"], int(clock())):
+                raise HTTPException(404)
+        except AdministratorTransferRequired:
+            raise HTTPException(409) from None
+        return clear_deleted_session(user["id"])
 
     @router.delete("/deletion-request", status_code=204)
     def withdraw_deletion(user=Depends(writer)):

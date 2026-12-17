@@ -12,6 +12,7 @@ with TemporaryDirectory() as directory:
     migrate(database)
     provision(database, "demo", "synthetic browser passphrase")
     provision(database, "forecast-demo", "synthetic browser passphrase")
+    provision(database, "retention-demo", "synthetic browser passphrase")
     provision(database, "family-member", "synthetic browser passphrase")
     assets = Path(__file__).resolve().parents[1] / "dist"
-    uvicorn.run(create_app(database, static_dir=assets), host="127.0.0.1", port=8765, access_log=False)
+    uvicorn.run(create_app(database, static_dir=assets, local_retention=True), host="127.0.0.1", port=8765, access_log=False)

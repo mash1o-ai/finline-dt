@@ -77,6 +77,15 @@ def audit(connection, record_id, actor, clock, action, details):
     )
 
 
+def store_observation(connection, record_id, body):
+    if body.observed_on is not None and body.amount_paise is not None:
+        connection.exec_driver_sql(
+            "INSERT INTO family_balance_day VALUES (?, ?, ?) ON CONFLICT(record_id, day) "
+            "DO UPDATE SET amount_paise = excluded.amount_paise",
+            (record_id, body.observed_on.isoformat(), body.amount_paise),
+        )
+
+
 def assemble_plan(connection, family_id, actor, today):
     base = connection.exec_driver_sql(
         "SELECT * FROM family_plan_record WHERE family_id = ? ORDER BY due_on IS NULL, due_on, label, id",
@@ -210,6 +219,7 @@ def planning_router(engine, identity, clock, preview_origin):
                 "(id, family_id, kind, label, amount_paise, observed_on, due_on, payer_id, joint_record_id) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (record_id, family_id, body.kind, *write_fields(body)),
             )
+            store_observation(connection, record_id, body)
             audit(connection, record_id, user["id"], clock, "created", body.model_dump(mode="json"))
             return dict(plan_record(connection, family_id, record_id))
 
@@ -234,6 +244,7 @@ def planning_router(engine, identity, clock, preview_origin):
                 "joint_record_id = ?, "
                 "revision = revision + 1 WHERE id = ?", (*write_fields(body), record_id),
             )
+            store_observation(connection, record_id, body)
             fields = body.model_dump(mode="json", exclude={"revision"})
             audit(connection, record_id, user["id"], clock, "updated", {
                 "before": {key: previous[key] for key in fields}, "after": fields,
@@ -319,7 +330,8 @@ def planning_router(engine, identity, clock, preview_origin):
             plan_record(connection, family_id, record_id)
             rows = connection.exec_driver_sql(
                 "SELECT h.id, a.username AS actor, h.changed_at, h.action, h.details FROM family_plan_history h "
-                "JOIN account a ON a.id = h.actor_id WHERE h.record_id = ? ORDER BY h.id DESC", (record_id,),
+                "JOIN account a ON a.id = h.actor_id WHERE h.record_id = ? "
+                "AND (h.purge_after IS NULL OR h.purge_after > ?) ORDER BY h.id DESC", (record_id, int(clock())),
             ).mappings()
             return [{**row, "details": json.loads(row["details"])} for row in rows]
 
@@ -389,6 +401,11 @@ def planning_router(engine, identity, clock, preview_origin):
                 raise HTTPException(409)
             connection.exec_driver_sql(
                 "UPDATE family_plan_record SET paid_paise = ?, revision = revision + 1 WHERE id = ?", (total, record_id),
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO family_payment_day VALUES (?, ?, ?) ON CONFLICT(record_id, day) "
+                "DO UPDATE SET amount_paise = amount_paise + excluded.amount_paise",
+                (record_id, today().isoformat(), body.amount_paise),
             )
             audit(connection, record_id, user["id"], clock, "payment_recorded", {"amount_paise": body.amount_paise})
         return Response(status_code=204)

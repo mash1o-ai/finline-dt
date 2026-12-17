@@ -1,6 +1,5 @@
 """Family reports derived from current grants and canonical planning records."""
 
-import json
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -51,14 +50,11 @@ def family_report(connection, family, actor, day, horizon):
 
     joint_records = {row["id"]: row for row in plan["records"] if row["kind"] in JOINT}
     for row in connection.exec_driver_sql(
-        "SELECT h.record_id, h.action, h.details FROM family_plan_history h JOIN family_plan_record r "
-        "ON r.id = h.record_id WHERE r.family_id = ? AND r.kind IN ('asset','account','liability') "
-        "AND h.action IN ('created','updated') ORDER BY h.id", (family_id,),
+        "SELECT b.record_id, b.day, b.amount_paise FROM family_balance_day b "
+        "JOIN family_plan_record r ON r.id = b.record_id WHERE r.family_id = ? AND b.day BETWEEN ? AND ? "
+        "ORDER BY b.day", (family_id, months[0] + "-01", as_of),
     ).mappings():
-        fields = json.loads(row["details"])
-        observation = fields["after"] if row["action"] == "updated" else fields
-        observe(("joint", row["record_id"]), joint_records[row["record_id"]]["kind"],
-                observation["amount_paise"], observation["observed_on"])
+        observe(("joint", row["record_id"]), joint_records[row["record_id"]]["kind"], row["amount_paise"], row["day"])
 
     for row in joint_records.values():
         current.append(position(row["label"], row["kind"], row["amount_paise"], row["observed_on"], True))
@@ -91,11 +87,11 @@ def family_report(connection, family, actor, day, horizon):
             if contribution["received_on"] and contribution["status"] == "received":
                 received_by_month[contribution["received_on"][:7]] += contribution["amount_paise"]
     for row in connection.exec_driver_sql(
-        "SELECT h.changed_at, h.details FROM family_plan_history h JOIN family_plan_record r "
-        "ON r.id = h.record_id WHERE r.family_id = ? AND h.action = 'payment_recorded'", (family_id,),
+        "SELECT p.day, p.amount_paise FROM family_payment_day p JOIN family_plan_record r "
+        "ON r.id = p.record_id WHERE r.family_id = ? AND p.day BETWEEN ? AND ?",
+        (family_id, months[0] + "-01", as_of),
     ).mappings():
-        month = datetime.fromtimestamp(row["changed_at"], UTC).strftime("%Y-%m")
-        payments_by_month[month] += json.loads(row["details"])["amount_paise"]
+        payments_by_month[row["day"][:7]] += row["amount_paise"]
     recorded_activity = [{"month": month, "received_paise": received_by_month.get(month),
                           "payments_paise": payments_by_month.get(month)} for month in months]
     return {"scope": "family", "family": {"id": family_id, "name": family["name"]}, "currency": "INR",
