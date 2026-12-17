@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 
+import { FamilyPlanning } from "./FamilyPlanning"
 import { ApiError, request, SessionError, type Session } from './api'
 
 type Family = { id: string; name: string; role: 'admin' | 'member' }
@@ -141,6 +142,8 @@ export function Families({ session, onSessionExpired }: { session: Session; onSe
     {details && <section aria-label="Selected family">
       <h3>{details.family.name}</h3>
       <p>Your role is {details.family.role === 'admin' ? 'administrator' : 'member'}.</p>
+      <FamilyPlanning key={details.family.id} familyId={details.family.id} isAdmin={details.family.role === "admin"}
+        session={session} onSessionExpired={onSessionExpired} />
       {details.family.role === 'admin' ? <>
         <h4>Invite a local account</h4>
         <form onSubmit={event => {

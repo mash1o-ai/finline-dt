@@ -278,7 +278,7 @@ Declare a ₹5,000 contribution funded by private gig earnings.
 **Expected result**
 Include the pledge once and exclude the income source from family outputs.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-03"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-03"
 "US-08-01 · Start with a partial forecast","BR-08 · Baseline financial digital twin
 
 As a FinLife user, I want to start with a partial forecast.
@@ -377,7 +377,7 @@ Link a ₹10,00,000 asset and ₹3,00,000 liability from two eligible members.
 **Expected result**
 Include each once in family totals, and show distinct ownership share and payer assignment.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-11"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-11"
 "US-11-02 · Audit authorized shared changes","BR-11 · Joint records and change history
 
 As a FinLife user, I want to audit authorized shared changes.
@@ -388,7 +388,7 @@ Edit a shared valuation with an authorized member and try again with an unauthor
 **Expected result**
 Record the authorized change with editor and timestamp. Reject the unauthorized edit.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-11"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-11"
 "US-09-01 · Plan a shared bill","BR-09 · Family group and shared planning
 
 As a FinLife user, I want to plan a shared bill.
@@ -399,7 +399,7 @@ For a ₹45,000 bill with an assigned payer add ₹20,000 received and ₹15,000
 **Expected result**
 Show ₹25,000 funding gap on received funds and ₹10,000 projected gap, without exposing funding sources.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-09"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-09"
 "US-09-02 · Manage invitations and membership","BR-09 · Family group and shared planning
 
 As a FinLife user, I want to manage invitations and membership.

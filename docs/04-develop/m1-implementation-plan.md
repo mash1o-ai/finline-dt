@@ -22,6 +22,7 @@ Within each row, implement the stories in the listed order. Story ranges are inc
 
 Slice 4 implementation and API behavior are described in the [baseline forecast guide](m1-baseline-forecast.md).
 Slice 5 implementation and report semantics are described in the [Individual Dashboard guide](m1-individual-dashboard.md).
+Slice 6 implementation and membership behavior are described in the [family planning guide](m1-family-planning.md).
 
 BR-09 membership starts early because item sharing needs a trusted group. BR-10 grant evaluation starts before aggregation and finishes with revocation across every output. The Individual Dashboard can ship to the test environment before family aggregation is ready. Start any report implementation with deterministic fixtures so both dashboards can use the same authorized inputs and projection results.
 

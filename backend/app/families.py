@@ -234,6 +234,7 @@ def family_router(engine, identity, clock, preview_origin):
 
     @router.delete("/families/{family_id}/members/{account_id}", status_code=204)
     def depart(family_id: str, account_id: str, user=Depends(write_identity)):
+        from .family_planning import end_planning_membership
         with locked_write(engine) as connection:
             family_scope(connection, family_id, user["id"], admin=account_id != user["id"])
             member = family_scope(connection, family_id, account_id)
@@ -243,6 +244,7 @@ def family_router(engine, identity, clock, preview_origin):
                 "UPDATE family_membership SET departed_at = ? WHERE family_id = ? AND account_id = ?",
                 (int(clock()), family_id, account_id),
             )
+            end_planning_membership(connection, family_id, account_id, user["id"], clock)
         return Response(status_code=204)
 
     @router.post("/families/{family_id}/admin-transfer", response_model=FamilySummary)

@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException as StarletteError
 from .calendar_planning import calendar_router
 from .dashboard import dashboard_router
 from .families import family_router
+from .family_planning import planning_router
 from .forecast import forecast_router
 from .inventory import inventory_router
 from .storage import PASSWORDS, engine_for
@@ -212,6 +213,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
         return [entry for owner, entry in tuple(events) if owner == user["id"]]
 
     app.include_router(family_router(engine, identity, clock, preview_origin))
+    app.include_router(planning_router(engine, identity, clock, preview_origin))
     app.include_router(inventory_router(engine, identity, clock, preview_origin))
     app.include_router(calendar_router(engine, identity, clock, preview_origin))
     app.include_router(forecast_router(engine, identity, clock, preview_origin))

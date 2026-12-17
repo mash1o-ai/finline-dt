@@ -2,6 +2,7 @@
 
 Use the [M1 implementation plan](m1-implementation-plan.md) for the build order and acceptance gates.
 See the [Individual Dashboard guide](m1-individual-dashboard.md) for the Overview, Investments and Liabilities views.
+See the [family planning guide](m1-family-planning.md) for canonical joint records, ownership, bill funding and membership departure.
 See [M1 validation](../05-test/m1-validation.md) for implemented behavior, data regressions and calendar performance.
 Open **Forecast** for the personal 30- and 90-day projections. Use the [baseline forecast guide](m1-baseline-forecast.md) for opening balances, calculation previews and lender revisions.
 

@@ -1,0 +1,38 @@
+import { expect, test } from '@playwright/test'
+
+test('family planning distinguishes received and pledged amounts without asking for a source', async ({ page }) => {
+  const origin = 'http://127.0.0.1:8765'
+  const external: string[] = []
+  await page.route('**/*', route => {
+    if (new URL(route.request().url()).origin === origin) return route.continue()
+    external.push(route.request().url())
+    return route.abort()
+  })
+  await page.goto(origin)
+  await page.getByLabel('Username', { exact: true }).fill('demo')
+  await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel('Family name', { exact: true }).fill('Shared bill browser fixture')
+  await page.getByRole('button', { name: 'Create family', exact: true }).click()
+  await page.getByRole('button', { name: 'Shared bill browser fixture', exact: true }).click()
+  const plan = page.getByRole('region', { name: 'Family planning' })
+  await plan.getByText('Add a shared record', { exact: true }).click()
+  const form = plan.getByRole('form', { name: 'New shared record' })
+  const due = new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10)
+  await form.getByLabel('Shared label').fill('Annual shared bill')
+  await form.getByLabel('Amount in INR').fill('45000')
+  await form.getByLabel('Due or target date').fill(due)
+  await form.getByLabel('Assigned payer').selectOption({ label: 'demo' })
+  await form.getByRole('button', { name: 'Create shared record' }).click()
+  await plan.getByText('Annual shared bill · Bill · ₹45,000.00', { exact: true }).click()
+  const pledge = plan.getByRole('form', { name: 'Pledge a contribution' })
+  await pledge.getByLabel('Contribution in INR').fill('20000')
+  await pledge.getByRole('button', { name: 'Save pledge' }).click()
+  await plan.getByRole('button', { name: 'Mark received' }).click()
+  await expect(plan.getByText('demo · ₹20,000.00 · received', { exact: false })).toBeVisible()
+  await pledge.getByLabel('Contribution in INR').fill('15000')
+  await pledge.getByRole('button', { name: 'Save pledge' }).click()
+  await expect(plan.locator('dt', { hasText: 'Gap on received funds' }).locator('xpath=following-sibling::dd[1]')).toHaveText('₹25,000.00')
+  await expect(plan.locator('dt', { hasText: 'Projected gap' }).locator('xpath=following-sibling::dd[1]')).toHaveText('₹10,000.00')
+  expect(external).toEqual([])
+})
