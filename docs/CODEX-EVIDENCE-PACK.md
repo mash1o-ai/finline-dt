@@ -144,6 +144,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-17 | M1 focused cash-flow setup | Codex | Not exposed | BR-01, BR-02, BR-03, BR-04 and BR-08 | Implemented the approved [instrument setup plan](04-develop/m1-cash-flow-setup.md). Added focused actions, safe retries on existing cash creation routes, dated confirmed payout funding, stale balance flags and a shortfall comparison without estimated receipts. Linked the regressions from affected tracker entries. |
 | 2026-12-17 | M1 focused cash-flow verification | Codex | Not exposed | M0–M1 regression | All 42 registered checks, 27 backend tests, nine browser tests, frontend component test and build passed locally. The new tests cover in-place card rescheduling, partial settlement, duplicate protection, FD principal and interest, confirmed chit income and remaining instalments. |
 
+| 2026-12-17 | M1 focused cash-flow delivery verification | GitHub Actions | N/A (tool only) | Instrument setup commit `5ce077f` | [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50117483225) passed all 42 registered checks. [Foundation and Docker](https://github.com/mash1o-ai/finline-dt/actions/runs/50117483174) passed backend, browser, frontend and separate-image checks. Remote M0 remained at `228a280`. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
