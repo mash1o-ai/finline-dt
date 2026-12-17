@@ -3,7 +3,8 @@
 from collections import defaultdict
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
-from uuid import uuid4
+import json
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field, StringConstraints, model_validator
@@ -26,6 +27,22 @@ INFLOWS = {
 }
 PAYOUTS = {"fd_maturity", "chit_payout"}
 FUNDING_EXCLUSIONS = {"transfer_in", "loan_proceeds"}
+
+
+BALANCE_STALE_DAYS = 90
+
+
+def cash_creation_id(operation, owner, instrument_id, key):
+    if key is None:
+        return uuid4().hex
+    return uuid5(NAMESPACE_URL, json.dumps(["finlife", operation, owner, instrument_id, key])).hex
+
+
+def guided_cash_exists(connection, instrument_id, kind, due):
+    return connection.exec_driver_sql(
+        "SELECT 1 FROM cash_event WHERE instrument_id = ? AND kind = ? AND due_on IS ? "
+        "AND cancelled_at IS NULL LIMIT 1", (instrument_id, kind, due),
+    ).first() is not None
 
 
 class InstrumentInput(BaseModel):
@@ -338,14 +355,27 @@ def inventory_router(engine, identity, clock, preview_origin):
                 body.gross_paise, body.credit_paise, body.certainty, body.expected_interest_paise)
 
     @router.post("/instruments/{instrument_id}/events", status_code=201)
-    def create_event(instrument_id: str, body: CashEventInput, user=Depends(write_identity)):
-        event_id = uuid4().hex
+    def create_event(instrument_id: str, body: CashEventInput, prevent_duplicate: bool = False,
+                     key: str | None = Header(default=None, alias="Idempotency-Key", min_length=1, max_length=80),
+                     user=Depends(write_identity)):
+        event_id = cash_creation_id("event", user["id"], instrument_id, key)
+        values = event_values(body)
         with locked_write(engine) as connection:
             if owned_instrument(connection, user["id"], instrument_id)["archived"]:
                 raise HTTPException(409)
+            existing = connection.exec_driver_sql(
+                "SELECT label, kind, due_on, gross_paise, credit_paise, certainty, expected_interest_paise "
+                "FROM cash_event WHERE id = ? AND instrument_id = ?", (event_id, instrument_id),
+            ).first()
+            if existing is not None:
+                if tuple(existing) != values:
+                    raise HTTPException(409)
+                return event_view(connection, owned_event(connection, user["id"], event_id), today())
+            if prevent_duplicate and guided_cash_exists(connection, instrument_id, body.kind, values[2]):
+                raise HTTPException(409)
             connection.exec_driver_sql(
                 "INSERT INTO cash_event (id, instrument_id, label, kind, due_on, gross_paise, credit_paise, certainty, expected_interest_paise)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (event_id, instrument_id, *event_values(body)),
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (event_id, instrument_id, *values),
             )
             return event_view(connection, owned_event(connection, user["id"], event_id), today())
 

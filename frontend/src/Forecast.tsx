@@ -14,6 +14,7 @@ type Report = {
   opening_observations: { id: string; label: string; date: string; paise: number }[]
   series: { date: string; cash_change_paise: number; available_cash_paise: number | null; events: Movement[] }[]
   first_gap: { date: string; amount_paise: number } | null
+  first_gap_before_estimated_receipts: { date: string; amount_paise: number } | null
   missing_inputs: { label: string; code: string }[]
   rule_versions: Rule[]
 }
@@ -40,6 +41,7 @@ function paise(value: string) {
 }
 
 const flagLabels: Record<string, string> = {
+  stale_opening_balance: 'Opening balance needs updating',
   opening_balance: 'Cash balance missing', missing_date: 'Expected date missing', missing_amount: 'Amount missing',
   missing_inflow: 'Inflow missing', overdue_inflow: 'Overdue receipt needs a new date',
   unreconciled_settlement: 'Settlement needs a matching cash balance', missing_payout_split: 'Payout split missing',
@@ -124,6 +126,12 @@ export function Forecast({ session, onSessionExpired }: { session: Session; onSe
         <dt>First projected shortfall on known inputs</dt><dd>{report.first_gap
           ? money(report.first_gap.amount_paise) + ' on ' + report.first_gap.date
           : report.starting_cash_paise === null ? 'Unknown' : 'None in this window'}</dd>
+        {report.first_gap_before_estimated_receipts &&
+          (report.first_gap?.date !== report.first_gap_before_estimated_receipts.date ||
+            report.first_gap?.amount_paise !== report.first_gap_before_estimated_receipts.amount_paise) && <>
+          <dt>Shortfall without estimated receipts</dt><dd>{money(report.first_gap_before_estimated_receipts.amount_paise)}
+            {' on '}{report.first_gap_before_estimated_receipts.date}</dd>
+        </>}
       </dl>
       {report.opening_observations.length > 0 && <details><summary>Opening cash balances</summary>
         <ul>{report.opening_observations.map(row => <li key={row.id}>{row.label} · {money(row.paise)} on {row.date}</li>)}</ul>

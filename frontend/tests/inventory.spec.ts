@@ -46,6 +46,7 @@ test('local inventory shows dated events and only explicitly shared items reach 
 
     await newItem.getByLabel('Item label').fill('Community membership')
     await newItem.getByRole('combobox', { name: 'Category', exact: true }).selectOption('custom')
+    await newItem.getByText('Optional item details', { exact: true }).click()
     await newItem.getByLabel('Private notes').fill('Synthetic private note')
     await newItem.getByRole('button', { name: 'Add private item' }).click()
     const selected = owner.getByRole('region', { name: 'Selected inventory item' })

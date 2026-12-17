@@ -6,13 +6,13 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
 
 from .families import locked_write, mutation_identity
 from .inventory import (
     EVENTS, INFLOWS, PAYOUTS, CashEventInput, PositiveMoney, Revision,
-    event_view, event_views, net_due, owned_event, owned_instrument,
+    cash_creation_id, event_view, event_views, guided_cash_exists, net_due, owned_event, owned_instrument,
 )
 
 HORIZON_DAYS = 90
@@ -99,16 +99,22 @@ def materialize(connection, actor, through):
 
 
 def income_lots(source, actuals, day):
-    if source["kind"] in PAYOUTS:
-        # The principal and any unclassified payout amount stay outside income.
-        return [[row["settled_on"], row["interest_paise"]] for row in actuals if row["interest_paise"]]
-    lots = [[row["settled_on"], row["amount_paise"]] for row in actuals]
+    payout = source["kind"] in PAYOUTS
+    # Returned principal and unclassified payout amounts stay outside income assignments.
+    component = "interest_paise" if payout else "amount_paise"
+    lots = [[row["settled_on"], row[component]] for row in actuals if row[component]]
     due = net_due(source)
     if (source["cancelled_at"] is None and source["certainty"] == "confirmed"
             and source["due_on"] is not None and source["due_on"] >= day and due is not None):
-        expected = max(0, due - sum(amount for _, amount in lots))
-        if expected:
-            lots.append([source["due_on"], expected])
+        remaining = due - sum(row["amount_paise"] for row in actuals)
+        if payout:
+            split = source["expected_interest_paise"]
+            if split is None or any(row["interest_paise"] is None for row in actuals):
+                return lots
+            remaining_interest = split - sum(amount for _, amount in lots)
+            remaining = remaining_interest if 0 <= remaining_interest <= remaining else 0
+        if remaining > 0:
+            lots.append([source["due_on"], remaining])
     return lots
 
 
@@ -177,14 +183,14 @@ def allocate(connection, actor, day):
                 reason = "income_cancelled"
             elif not income["due_on"]:
                 reason = "income_date_unknown"
-            elif income["kind"] in PAYOUTS:
-                reason = "income_split_unconfirmed"
             elif income["due_on"] > bill["due_on"]:
                 reason = "income_late"
             elif net_due(income) is None:
                 reason = "income_amount_unknown"
             elif income["certainty"] != "confirmed":
                 reason = "income_estimated"
+            elif income["kind"] in PAYOUTS:
+                reason = "income_split_unconfirmed"
             else:
                 reason = "income_unavailable"
         elif all(lot[0] > bill["due_on"] for lot in lots):
@@ -212,19 +218,40 @@ def calendar_router(engine, identity, clock, preview_origin):
             return [dict(row) for row in owner_commitments(connection, user["id"])]
 
     @router.post("/commitments", status_code=201)
-    def create_commitment(body: CommitmentInput, user=Depends(write_identity)):
+    def create_commitment(body: CommitmentInput, prevent_duplicate: bool = False,
+                          key: str | None = Header(default=None, alias="Idempotency-Key", min_length=1, max_length=80),
+                          user=Depends(write_identity)):
         day = today()
-        if body.starts_on < day or body.due_on is not None:
+        if body.due_on is not None:
             raise HTTPException(422)
-        commitment_id = uuid4().hex
+        commitment_id = cash_creation_id("commitment", user["id"], body.instrument_id, key)
+        values = (body.label, body.kind, body.frequency, body.starts_on.isoformat(),
+                  body.gross_paise, body.credit_paise, body.certainty)
         with locked_write(engine) as connection:
             if owned_instrument(connection, user["id"], body.instrument_id)["archived"]:
+                raise HTTPException(409)
+            existing = connection.exec_driver_sql(
+                "SELECT label, kind, frequency, starts_on, gross_paise, credit_paise, certainty "
+                "FROM commitment WHERE id = ? AND instrument_id = ?", (commitment_id, body.instrument_id),
+            ).first()
+            if existing is not None:
+                if tuple(existing) != values:
+                    raise HTTPException(409)
+                return {"id": commitment_id}
+            if body.starts_on < day:
+                raise HTTPException(422)
+            if prevent_duplicate and (
+                guided_cash_exists(connection, body.instrument_id, body.kind, values[3])
+                or connection.exec_driver_sql(
+                    "SELECT 1 FROM commitment WHERE instrument_id = ? AND kind = ? AND starts_on = ? "
+                    "AND closed_on IS NULL LIMIT 1", (body.instrument_id, body.kind, values[3]),
+                ).first()
+            ):
                 raise HTTPException(409)
             connection.exec_driver_sql(
                 "INSERT INTO commitment (id, instrument_id, label, kind, frequency, starts_on, gross_paise, "
                 "credit_paise, certainty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (commitment_id, body.instrument_id, body.label, body.kind, body.frequency,
-                 body.starts_on.isoformat(), body.gross_paise, body.credit_paise, body.certainty),
+                (commitment_id, body.instrument_id, *values),
             )
             materialize(connection, user["id"], day + timedelta(days=HORIZON_DAYS))
         return {"id": commitment_id}

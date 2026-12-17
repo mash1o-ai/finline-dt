@@ -13,7 +13,7 @@ from .calculation_rules import Accrual, LoanRate, Rule, RuleKey, accrue, loan_ra
 from .calendar_planning import owner_commitments, scheduled_dates
 from .families import locked_write, mutation_identity
 from .inventory import (
-    EVENTS, INFLOWS, INSTRUMENTS, PAYOUTS, Label, PositiveMoney, Revision,
+    BALANCE_STALE_DAYS, EVENTS, INFLOWS, INSTRUMENTS, PAYOUTS, Label, PositiveMoney, Revision,
     event_views, owned_event, owned_instrument,
 )
 
@@ -113,6 +113,8 @@ def make_forecast(connection, owner, as_of, horizon):
     for account in accounts:
         if account["id"] not in balances:
             flag("opening_balance", account["label"], account["id"])
+        elif (as_of - date.fromisoformat(account["observed_on"])).days > BALANCE_STALE_DAYS:
+            flag("stale_opening_balance", account["label"], account["id"])
     if not accounts:
         flag("opening_balance", "Add a dated cash account balance")
     cutoffs = {row["observed_on"] for row in balances.values()}
@@ -202,14 +204,24 @@ def make_forecast(connection, owner, as_of, horizon):
 
     cash = None if opening is None else opening + replay
     starting_cash = cash
+    cash_before_estimated_receipts = cash
     first_gap = None
     if cash is not None and cash < 0:
         first_gap = {"date": day, "amount_paise": -cash}
+    first_gap_before_estimated_receipts = first_gap
     series = []
     for movement_day, entries in sorted(movements.items()):
         change = sum(entry["cash_paise"] for entry in entries)
         if cash is not None:
             cash += change
+            cash_before_estimated_receipts += sum(
+                entry["cash_paise"] for entry in entries
+                if entry["cash_paise"] < 0 or entry["certainty"] == "confirmed"
+            )
+            if first_gap_before_estimated_receipts is None and cash_before_estimated_receipts < 0:
+                first_gap_before_estimated_receipts = {
+                    "date": movement_day, "amount_paise": -cash_before_estimated_receipts,
+                }
             if first_gap is None and cash < 0:
                 first_gap = {"date": movement_day, "amount_paise": -cash}
         series.append({"date": movement_day, "cash_change_paise": change, "available_cash_paise": cash,
@@ -219,7 +231,8 @@ def make_forecast(connection, owner, as_of, horizon):
                 {"id": row["id"], "label": row["label"], "date": row["observed_on"], "paise": row["amount_paise"]}
                 for row in sorted(balances.values(), key=lambda item: item["id"])],
             "recorded_change_paise": replay, "starting_cash_paise": starting_cash, "series": series,
-            "first_gap": first_gap, "missing_inputs": missing, "loan_revisions": applicable_loans,
+            "first_gap": first_gap, "first_gap_before_estimated_receipts": first_gap_before_estimated_receipts,
+            "missing_inputs": missing, "loan_revisions": applicable_loans,
             "rule_versions": [loan["rate"]["rule"] for loan in applicable_loans
                               if loan["rate"] and loan["rate"].get("rule")]}
 

@@ -20,8 +20,9 @@ type Report = {
   monthly_cash_flow: CashFlow[]; items: Item[]
   forecast: {
     starting_cash_paise: Amount; first_gap: { date: string; amount_paise: number } | null
+    first_gap_before_estimated_receipts: { date: string; amount_paise: number } | null
     series: { date: string; available_cash_paise: Amount; events: Movement[] }[]
-    missing_inputs: { label: string }[]; recorded_change_paise: number
+    missing_inputs: { label: string; code: string }[]; recorded_change_paise: number
     opening_observations: { id: string; label: string; date: string; paise: number }[]
   }
 }
@@ -91,6 +92,8 @@ export function Dashboard({ onSessionExpired }: { onSessionExpired: () => void }
   const month = report?.monthly_cash_flow.at(-1)
   const forecast = report?.forecast
   const gap = forecast?.first_gap
+  const gapWithoutEstimates = forecast?.first_gap_before_estimated_receipts
+  const explainedGap = gap ?? gapWithoutEstimates
   const movements = forecast?.series.flatMap(row => row.events.map(event => ({ ...event, date: row.date }))) ?? []
   const forecastDays = report && forecast ? Array.from({ length: Number(horizon) + 1 }, (_, index) => {
     const base = new Date(report.as_of + 'T00:00:00Z')
@@ -119,15 +122,21 @@ export function Dashboard({ onSessionExpired }: { onSessionExpired: () => void }
       </select></label>
       <dl><dt>Available cash on {report.as_of}</dt><dd>{money(forecast.starting_cash_paise)}</dd>
         <dt>First projected shortfall</dt><dd>{gap ? money(gap.amount_paise) + ' on ' + gap.date
-          : forecast.starting_cash_paise === null ? 'Unknown' : 'None in this window'}</dd></dl>
+          : forecast.starting_cash_paise === null ? 'Unknown' : 'None in this window'}</dd>
+        {gapWithoutEstimates && (gap?.date !== gapWithoutEstimates.date || gap?.amount_paise !== gapWithoutEstimates.amount_paise) && <>
+          <dt>Shortfall without estimated receipts</dt><dd>{money(gapWithoutEstimates.amount_paise)} on {gapWithoutEstimates.date}</dd>
+        </>}
+      </dl>
       {forecast.missing_inputs.length > 0 && <details><summary>Partial forecast · missing inputs</summary>
-        <ul>{forecast.missing_inputs.map((item, index) => <li key={index}>{item.label}</li>)}</ul>
+        <ul>{forecast.missing_inputs.map((item, index) => <li key={index}>{item.code === 'stale_opening_balance' && 'Opening balance needs updating · '}{item.label}</li>)}</ul>
       </details>}
-      {gap && <details><summary>Why this amount?</summary>
-        <p>Spendable starting cash was {money(forecast.starting_cash_paise)}. The projection nets recorded and expected movements by day.</p>
+      {explainedGap && <details><summary>Why this amount?</summary>
+        <p>Spendable starting cash was {money(forecast.starting_cash_paise)}. {gap ? 'The projection nets recorded and expected movements by day.'
+          : 'This comparison counts confirmed receipts and all scheduled outflows.'}</p>
         <ul>{forecast.opening_observations.map(row => <li key={row.id}>{row.label} · {money(row.paise)} on {row.date}</li>)}</ul>
         <p>Recorded change since balance observations {money(forecast.recorded_change_paise)}</p>
-        <ul>{movements.filter(event => event.date <= gap.date).map(event =>
+        <ul>{movements.filter(event => event.date <= explainedGap.date &&
+          (gap || event.cash_paise < 0 || event.certainty === 'confirmed')).map(event =>
           <li key={event.id}>{event.date} · {event.cash_paise < 0
             ? <a href={'#dashboard-event-' + event.id} onClick={() => setCommitmentsOpen(true)}>{event.label}</a>
             : event.label} · {money(event.cash_paise)} · {event.certainty}</li>)}</ul>

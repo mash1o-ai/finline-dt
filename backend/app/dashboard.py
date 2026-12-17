@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 
 from .forecast import make_forecast
-from .inventory import INSTRUMENTS, INFLOWS, PAYOUTS
+from .inventory import BALANCE_STALE_DAYS, INSTRUMENTS, INFLOWS, PAYOUTS
 
 ASSETS = {"account", "asset", "investment"}
 VALUED = ASSETS | {"liability"}
@@ -103,7 +103,7 @@ def assemble_dashboard(connection, owner, day, horizon):
         item["available_credit_paise"] = max(0, limit - balance) if limit is not None and balance is not None else None
         item["unrealized_gain_paise"] = balance - cost if balance is not None and cost is not None else None
         item["value_status"] = ("missing" if balance is None else
-                                "stale" if (day - date.fromisoformat(item["observed_on"])).days > 90 else "recorded")
+                                "stale" if (day - date.fromisoformat(item["observed_on"])).days > BALANCE_STALE_DAYS else "recorded")
         item["valuations"] = valuations[item["id"]]
         item["recorded_activity"] = recorded_by_item[item["id"]]
         item["upcoming"] = movement_by_item[item["id"]]

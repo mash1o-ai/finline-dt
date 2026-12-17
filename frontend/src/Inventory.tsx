@@ -57,13 +57,39 @@ type Summary = {
   goals: Array<{ id: string; label: string; target_paise: number | null; target_date: string | null; contributed_paise: number }>
 }
 type Funding = { remaining_paise: number; covered_paise: number; gap_paise: number }
-type Commitment = { id: string; label: string; starts_on: string; frequency: string; closed_on: string | null }
+type Commitment = { id: string; instrument_id: string; kind: EventKind; label: string; starts_on: string; frequency: string; closed_on: string | null }
 type Reminder = { id: string; label: string; due_on: string; remaining_paise: number | null; overdue: boolean }
 type InventoryData = {
   items: Instrument[]; events: CashEvent[]; summary: Summary; families: Family[]
   commitments: Commitment[]; reminders: Reminder[]; allocations: Allocation[]
 }
 const fundingIncomeKinds = new Set(['earned_income', 'passive_income', 'fd_maturity', 'chit_payout'])
+type CashPreset = { kind: EventKind; choices?: EventKind[]; action: string; date?: string | null; recurring?: boolean; card?: boolean }
+
+function cashPresets(item: Instrument): CashPreset[] {
+  if (item.category === 'account') return [{
+    kind: 'other_receipt', action: 'Add next deposit',
+    choices: ['other_receipt', 'earned_income', 'passive_income', 'refund', 'transfer_in'],
+  }]
+  if (item.category === 'bill') return [{ kind: 'bill', action: 'Schedule next bill', recurring: true }]
+  if (item.category === 'insurance') return [{ kind: 'bill', action: 'Schedule premium renewal', recurring: true }]
+  if (item.category === 'liability') return item.kind === 'Credit card'
+    ? [{ kind: 'debt_payment', action: 'Plan card payment', card: true }]
+    : [{ kind: 'debt_payment', action: 'Add next EMI', recurring: true }]
+  if (item.category !== 'investment') return []
+  if (item.kind === 'Fixed deposit' || item.kind === 'Recurring deposit') {
+    return [{ kind: 'fd_maturity', action: 'Record expected maturity', date: item.matures_on }]
+  }
+  if (item.kind === 'Chit fund') return [
+    { kind: 'chit_instalment', action: 'Schedule chit instalment', recurring: true },
+    { kind: 'chit_payout', action: 'Record expected chit payout' },
+  ]
+  if (item.kind === 'SIP holding' || item.kind === 'Mutual fund') {
+    return [{ kind: 'investment_contribution', action: 'Schedule contribution', recurring: true }]
+  }
+  return []
+}
+
 
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 })
 const money = (paise: number | null) => paise === null ? 'Unknown' : rupees.format(paise / 100)
@@ -112,6 +138,7 @@ function ItemForm({ item, items, busy, submit }: {
       <option value="manual">Other type</option>
     </select></label>
     {kind === 'manual' && <label>Custom type<input name="custom_kind" required maxLength={80} defaultValue={item?.kind} /></label>}
+    <details><summary>Optional item details</summary>
     <label>Private notes<textarea name="notes" maxLength={2000} defaultValue={item?.notes} /></label>
     <label>Related item<select name="related_id" defaultValue={item?.related_id ?? ''}>
       <option value="">None</option>
@@ -129,6 +156,7 @@ function ItemForm({ item, items, busy, submit }: {
     {category === 'investment' && <Amount name="cost_basis" label="Cost basis in INR" value={amountInput(item?.cost_basis_paise ?? null)} />}
     {(category === 'investment' || category === 'liability') && <label>Maturity or expected closure date
       <input name="matures_on" type="date" defaultValue={item?.matures_on ?? ''} /></label>}
+    </details>
     {category === 'goal' && <>
       <Amount name="target" label="Goal target in INR" value={amountInput(item?.target_paise ?? null)} />
       <label>Goal target date<input type="date" name="target_date" defaultValue={item?.target_date ?? ''} /></label>
@@ -137,31 +165,82 @@ function ItemForm({ item, items, busy, submit }: {
   </form>
 }
 
-function EventForm({ event, recurring = false, busy, submit }: {
-  event?: CashEvent; recurring?: boolean; busy: boolean; submit: (data: FormData) => void
+function EventForm({ event, recurring = false, preset, item, busy, submit }: {
+  event?: CashEvent; recurring?: boolean; preset?: CashPreset; item?: Instrument; busy: boolean
+  submit: (data: FormData, retryKey: string) => Promise<boolean> | void
 }) {
-  const [kind, setKind] = useState<EventKind>(event?.kind ?? 'bill')
+  const [kind, setKind] = useState<EventKind>(event?.kind ?? preset?.kind ?? 'bill')
+  const [choice, setChoice] = useState('')
+  const [key, setKey] = useState(() => crypto.randomUUID())
   return <form aria-label={recurring ? "New recurring commitment" : event ? "Edit cash event" : "New cash event"}
-    onSubmit={e => { e.preventDefault(); submit(new FormData(e.currentTarget)) }}>
-    <label>Event label<input name="label" required maxLength={80} defaultValue={event?.label} /></label>
-    <label>Event type<select name="kind" value={kind} onChange={e => setKind(e.target.value as EventKind)}>
-      {Object.entries(eventKinds).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
-    </select></label>
+    onSubmit={async e => {
+      e.preventDefault()
+      const form = e.currentTarget
+      const values = new FormData(form)
+      if (preset?.card && choice === 'statement') values.set('gross', text(values, 'statement'))
+      if (preset?.card && choice === 'minimum' && item?.minimum_due_paise != null) {
+        values.set('gross', amountInput(item.minimum_due_paise))
+      }
+      if (await submit(values, key) && !event) {
+        form.reset()
+        setChoice('')
+        setKey(crypto.randomUUID())
+      }
+    }}>
+    <label>Event label<input name="label" required maxLength={80} defaultValue={event?.label ?? (preset && item ? item.label : undefined)} /></label>
+    {preset && !preset.choices ? <input type="hidden" name="kind" value={kind} /> :
+      <label>Event type<select name="kind" value={kind} onChange={e => setKind(e.target.value as EventKind)}>
+      {(preset?.choices ?? Object.keys(eventKinds) as EventKind[]).map(value =>
+        <option key={value} value={value}>{eventKinds[value]}</option>)}
+    </select></label>}
     {recurring ? <>
       <label>First due date<input type="date" name="starts_on" min={isoToday()} required /></label>
       <label>Frequency<select name="frequency" defaultValue="monthly">
         <option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option>
       </select></label>
-    </> : <label>Expected date<input type="date" name="due_on" defaultValue={event?.due_on ?? ''} /></label>}
-    {fundingIncomeKinds.has(kind) && <label>Expected income certainty<select name="certainty" defaultValue={event?.certainty ?? 'estimated'}>
+    </> : <label>Expected date<input type="date" name="due_on" defaultValue={event?.due_on ?? preset?.date ?? ''} /></label>}
+    {(preset || fundingIncomeKinds.has(kind) || event?.certainty === 'confirmed') &&
+      <label>{fundingIncomeKinds.has(kind) ? 'Expected income certainty' : 'Schedule certainty'}<select name="certainty" defaultValue={event?.certainty ?? 'estimated'}>
       <option value="estimated">Estimated</option><option value="confirmed">Confirmed</option>
     </select></label>}
-    <Amount name="gross" label="Expected amount in INR" value={amountInput(event?.gross_paise ?? null)} />
+    {preset?.card && <>
+      <p>Recorded minimum {money(item?.minimum_due_paise ?? null)} · Outstanding balance {money(item?.amount_paise ?? null)}</p>
+      <label>Amount to schedule<select required value={choice} onChange={e => setChoice(e.target.value)}>
+        <option value="">Choose payment amount</option>
+        <option value="statement">Statement amount</option>
+        <option value="minimum" disabled={!item?.minimum_due_paise}>Recorded minimum</option>
+        <option value="custom">Another amount</option>
+      </select></label>
+      {choice === 'statement' && <Amount name="statement" label="Statement amount in INR" required />}
+    </>}
+    {(!preset?.card || choice === 'custom') &&
+      <Amount name="gross" label="Expected amount in INR" required={preset?.card} value={amountInput(event?.gross_paise ?? null)} />}
     {!recurring && (kind === 'fd_maturity' || kind === 'chit_payout') &&
       <Amount name="expected_interest" label="Expected interest or income in INR" value={amountInput(event?.expected_interest_paise ?? null)} />}
     {kind === 'chit_instalment' && <Amount name="credit" label="Confirmed credit in INR" value={amountInput(event?.credit_paise ?? null)} />}
-    <button disabled={busy}>{recurring ? 'Create commitment' : event ? 'Save event changes' : 'Add cash event'}</button>
+    <button disabled={busy}>{recurring ? 'Create commitment' : event ? 'Save event changes' : preset ? 'Save planned event' : 'Add cash event'}</button>
   </form>
+}
+
+function PlannedActivity({ item, preset, events, commitments, busy, save }: {
+  item: Instrument; preset: CashPreset; events: CashEvent[]; commitments: Commitment[]; busy: boolean
+  save: (values: FormData, key: string, recurring: boolean) => Promise<boolean>
+}) {
+  const [recurring, setRecurring] = useState(false)
+  return <details><summary>{preset.action}</summary>
+    {events.length > 0 && <ul>{events.slice(0, 5).map(event => <li key={event.id}>
+      <a href={'#cash-event-' + event.id} onClick={() => {
+        const target = document.getElementById('cash-event-' + event.id)
+        if (target instanceof HTMLDetailsElement) target.open = true
+      }}>Edit {event.label} · {event.due_on ?? 'Date unknown'}</a>
+      {' · Remaining '}{money(event.remaining_paise)}
+    </li>)}</ul>}
+    {commitments.length > 0 && <p>An active repeating schedule already exists for this activity.</p>}
+    {preset.recurring && <label><input type="checkbox" checked={recurring}
+      onChange={event => setRecurring(event.target.checked)} /> Repeat this event</label>}
+    <EventForm key={String(recurring)} recurring={recurring} preset={preset} item={item} busy={busy}
+      submit={(form, key) => save(form, key, recurring)} />
+  </details>
 }
 
 function SettlementForm({ event, busy, submit }: {
@@ -360,6 +439,37 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
       </li>)}</ul>
       {item && <section aria-label="Selected inventory item">
         <h3>{item.label}</h3>
+        {item.category === 'account' && <p>Spendable balance {money(item.amount_paise)}
+          {item.observed_on && ' · ' + item.observed_on}
+          {item.observed_on && Date.parse(isoToday()) - Date.parse(item.observed_on) > 90 * 86400000 && ' · Balance needs updating'}
+          {!item.archived && <> · <a href="#item-valuations" onClick={() => {
+            const target = document.getElementById('item-valuations')
+            if (target instanceof HTMLDetailsElement) target.open = true
+          }}>Update spendable balance</a></>}
+        </p>}
+        {item.category === 'liability' && <p>Outstanding {money(item.amount_paise)}
+          {item.next_reset_on && ' · Next contractual reset ' + item.next_reset_on}</p>}
+        {!item.archived && cashPresets(item).map(preset => {
+          const matches = data.events.filter(row => row.instrument_id === item.id && (preset.choices ?? [preset.kind]).includes(row.kind) &&
+            row.status !== 'cancelled' && row.remaining_paise !== 0)
+          const schedules = data.commitments.filter(row => row.instrument_id === item.id &&
+            row.kind === preset.kind && !row.closed_on)
+          return <PlannedActivity key={item.id + ':' + preset.kind} item={item} preset={preset} busy={busy}
+            events={matches} commitments={schedules} save={(form, key, recurring) => action(async () => {
+              const payload = cashPayload(form)
+              const starts = dateValue(form, 'starts_on')
+              const due = recurring ? starts : payload.due_on
+              if (matches.some(row => row.kind === payload.kind && row.due_on === due) || (recurring && schedules.some(row => row.starts_on === starts))) {
+                throw new Error('A planned event already uses this date. Edit it from the list above.')
+              }
+              if (preset.card && !payload.gross_paise) throw new Error('Enter a positive planned payment.')
+              if (recurring) await write('/commitments?prevent_duplicate=true', 'POST', {
+                ...payload, instrument_id: item.id, starts_on: starts, frequency: text(form, 'frequency'),
+              }, key)
+              else await write(itemPath + '/events?prevent_duplicate=true', 'POST', payload, key)
+              reload()
+            })} />
+        })}
         <details key={item.id + ':' + item.revision}><summary>Edit item</summary>
           <ItemForm item={item} items={data.items} busy={busy} submit={form => void action(async () => {
             await write(itemPath, 'PATCH', { ...itemPayload(form), revision: item.revision, archived: item.archived })
@@ -378,7 +488,7 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
             })
           }
         }}>{item.archived ? 'Restore item' : 'Archive item'}</button>
-        <details><summary>Dated valuations</summary>
+        <details id="item-valuations"><summary>Dated valuations</summary>
           <ul>{history?.map((value, index) => <li key={index}>{value.observed_on} · {money(value.amount_paise)}</li>)}</ul>
           {!item.archived && <form key={item.id} onSubmit={e => {
             e.preventDefault()
@@ -397,16 +507,16 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
           </form>}
         </details>
         {!item.archived && <details><summary>Add cash activity</summary>
-          <EventForm key={item.id} busy={busy} submit={form => void action(async () => {
-            await write(itemPath + '/events', 'POST', cashPayload(form))
+          <EventForm key={item.id} busy={busy} submit={(form, key) => action(async () => {
+            await write(itemPath + '/events', 'POST', cashPayload(form), key)
             reload()
           })} />
         </details>}
         {!item.archived && <details><summary>Add recurring commitment</summary>
-          <EventForm key={item.id} recurring busy={busy} submit={form => void action(async () => {
+          <EventForm key={item.id} recurring busy={busy} submit={(form, key) => action(async () => {
             await write('/commitments', 'POST', {
               ...cashPayload(form), instrument_id: item.id, starts_on: dateValue(form, 'starts_on'), frequency: text(form, 'frequency'),
-            })
+            }, key)
             reload()
           })} />
         </details>}
@@ -487,7 +597,7 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
         </section>
         <label><input type="checkbox" checked={showCancelled} onChange={e => setShowCancelled(e.target.checked)} /> Show cancelled events</label>
         {data.events.length === 0 && <p>No cash events yet.</p>}
-        {data.events.filter(event => showCancelled || event.status !== 'cancelled').map(event => <details key={event.id}>
+        {data.events.filter(event => showCancelled || event.status !== 'cancelled').map(event => <details key={event.id} id={'cash-event-' + event.id}>
           <summary>{event.due_on ?? 'Date unknown'} · {event.label} · {money(event.net_paise)} · {event.overdue ? 'Overdue' : event.status.replaceAll('_', ' ')}</summary>
           <p>{eventKinds[event.kind]} · Gross {money(event.gross_paise)} · Credit {money(event.credit_paise)} · Recorded {money(event.settled_paise)} · Remaining {money(event.remaining_paise)}</p>
           <ul>{event.settlements.map(payment => <li key={payment.id}>

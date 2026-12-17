@@ -205,3 +205,94 @@ def test_large_calendar_read_has_bounded_selects(workspace, route):
         event.remove(Engine, "before_cursor_execute", measure)
     print(f"{route}: {count} records, SELECTs={selects}, median {median(timings):.1f} ms")
     assert max(selects) <= 3
+
+
+def test_guided_card_retry_and_edit_keep_one_unpaid_amount(workspace):
+    _, owner, _, _ = workspace
+    account = new_item(owner, "Savings")
+    assert owner.post(f"/api/v1/instruments/{account['id']}/valuations", json={
+        "observed_on": "2027-02-11", "amount_paise": 800_000,
+    }).status_code == 201
+    item = new_item(owner, "Credit card", "liability")
+    route = f"/api/v1/instruments/{item['id']}/events?prevent_duplicate=true"
+    body = {"label": "Card payment", "kind": "debt_payment", "due_on": "2027-02-14",
+            "gross_paise": 1_000_000, "certainty": "confirmed"}
+    saved = owner.post(route, json=body, headers={"Idempotency-Key": "card-statement"})
+    assert saved.status_code == 201
+    bill = saved.json()
+    assert owner.post(route, json=body, headers={"Idempotency-Key": "card-statement"}).json()["id"] == bill["id"]
+    assert owner.post(route, json=body, headers={"Idempotency-Key": "another-key"}).status_code == 409
+    paid = owner.post(settlement_path(bill), json={"revision": bill["revision"], "amount_paise": 300_000,
+                      "settled_on": "2027-02-11"}, headers={"Idempotency-Key": "partial"})
+    assert paid.status_code == 201
+    edit = owner.patch(f"/api/v1/inventory/events/{bill['id']}", json={
+        **body, "revision": bill["revision"] + 1, "due_on": "2027-02-15",
+    })
+    assert edit.status_code == 200
+    row, = owner.get("/api/v1/forecast").json()["series"]
+    movement, = row["events"]
+    assert (movement["id"], row["date"], movement["cash_paise"]) == (bill["id"], "2027-02-15", -700_000)
+    assert edit.json()["settled_paise"] == 300_000
+
+
+def test_cashoutlook_uses_maturity_principal_and_flags_estimated_receipts(workspace):
+    _, owner, _, _ = workspace
+    account = new_item(owner, "Cash")
+    assert owner.post(f"/api/v1/instruments/{account['id']}/valuations", json={
+        "observed_on": "2026-10-01", "amount_paise": 50_000,
+    }).status_code == 201
+    deposit = new_item(owner, "Fixed deposit", "investment")
+    body = {"label": "FD maturity", "kind": "fd_maturity", "due_on": "2027-02-12", "gross_paise": 10_500_000,
+            "expected_interest_paise": 500_000, "certainty": "estimated"}
+    maturity = owner.post(f"/api/v1/instruments/{deposit['id']}/events", json=body).json()
+    new_event(owner, new_item(owner, "Bill", "bill"), "bill", 800_000, "2027-02-12")
+    near = owner.get("/api/v1/forecast?horizon_days=30").json()
+    full = owner.get("/api/v1/forecast?horizon_days=90").json()
+    assert near["series"] == full["series"]
+    assert near["first_gap"] is None
+    assert near["first_gap_before_estimated_receipts"]["amount_paise"] == 750_000
+    assert any(flag["code"] == "stale_opening_balance" for flag in near["missing_inputs"])
+    movement = next(row for row in near["series"][0]["events"] if row["id"] == maturity["id"])
+    assert (movement["income_paise"], movement["returned_principal_paise"]) == (500_000, 10_000_000)
+    changed = owner.patch(f"/api/v1/inventory/events/{maturity['id']}", json={
+        **body, "revision": maturity["revision"], "expected_interest_paise": None, "certainty": "confirmed",
+    })
+    assert changed.status_code == 200
+    report = owner.get("/api/v1/forecast").json()
+    movement = next(row for row in report["series"][0]["events"] if row["id"] == maturity["id"])
+    assert movement["income_paise"] is None and movement["cash_paise"] == 10_500_000
+    assert report["first_gap_before_estimated_receipts"] is None
+
+
+def test_confirmed_classified_chit_payout_funds_only_income_and_keeps_instalment(workspace):
+    _, owner, member, _ = workspace
+    chit = new_item(owner, "Chit fund", "investment")
+    plan = {"instrument_id": chit["id"], "kind": "chit_instalment", "label": "Chit instalment",
+            "starts_on": "2027-02-15", "frequency": "monthly", "gross_paise": 800_000,
+            "credit_paise": 50_000, "certainty": "confirmed"}
+    route = "/api/v1/commitments?prevent_duplicate=true"
+    first = owner.post(route, json=plan, headers={"Idempotency-Key": "chit-plan"})
+    assert first.status_code == 201
+    assert owner.post(route, json=plan, headers={"Idempotency-Key": "chit-plan"}).json() == first.json()
+    assert owner.post(route, json=plan).status_code == 409
+    event = {"label": "Chit payout", "kind": "chit_payout", "gross_paise": 7_500_000,
+             "expected_interest_paise": 500_000, "due_on": "2027-02-12", "certainty": "estimated"}
+    response = owner.post(f"/api/v1/instruments/{chit['id']}/events", json=event)
+    assert response.status_code == 201
+    payout = response.json()
+    bill = next(row for row in owner.get("/api/v1/occurrences").json() if row["kind"] == "chit_instalment")
+    assignment = owner.put(f"/api/v1/occurrences/{bill['id']}/allocations", json={
+        "revision": bill["revision"], "priority": 1,
+        "assignments": [{"income_id": payout["id"], "requested_paise": 750_000}],
+    })
+    assert assignment.status_code == 200, assignment.text
+    assert assignment.json()["covered_paise"] == 0
+    assert owner.patch(f"/api/v1/inventory/events/{payout['id']}", json={
+        **event, "revision": payout["revision"], "certainty": "confirmed",
+    }).status_code == 200
+    allocations = owner.get("/api/v1/income-allocations").json()
+    updated = next(row for row in allocations if row["bill_id"] == bill["id"])
+    assert (updated["covered_paise"], updated["gap_paise"]) == (500_000, 250_000)
+    assert all(row["remaining_paise"] == 750_000 for row in owner.get("/api/v1/occurrences").json()
+               if row["kind"] == "chit_instalment")
+    assert member.get("/api/v1/income-allocations").json() == []
