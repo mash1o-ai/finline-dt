@@ -121,6 +121,9 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-16 | M1 slice 4 delivery verification | GitHub Actions | N/A (tool only) | Forecast commit `fe97aac` on the M1 branch | [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/49877297719) passed all 24 registered acceptance tests. The [foundation workflow](https://github.com/mash1o-ai/finline-dt/actions/runs/49877297709) passed backend, frontend and separate-image Docker verification. Remote M0 remained at `228a280`. |
 
+| 2026-12-17 | M1 slice 5 design and implementation | Codex | Not exposed | US-02-01, US-02-02, US-02-06, US-02-07, US-02-09 and US-02-10 | Added the [Individual Dashboard](04-develop/m1-individual-dashboard.md) and owner-scoped report. Reused the baseline projection for the gap and forecast chart. Added optional inventory terms in migration `0006` and documented the provisional 90-day stale threshold. Updated the completion tracker and Linear CSV. |
+| 2026-12-17 | M1 slice 5 validation | Codex | Not exposed | BR-02 and M0–M1 regression | The [validation report](05-test/m1-validation.md) links six new cases for net worth, cash flow, privacy, historical gaps, projection agreement, investments and credit. All 30 registered acceptance cases, 22 backend tests, six browser cases and the frontend test and build passed locally. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

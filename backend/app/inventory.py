@@ -36,11 +36,23 @@ class InstrumentInput(BaseModel):
     related_id: str | None = None
     target_paise: Money | None = None
     target_date: date | None = None
+    credit_limit_paise: Money | None = None
+    minimum_due_paise: Money | None = None
+    rate_type: Literal["fixed", "floating", "hybrid"] | None = None
+    next_reset_on: date | None = None
+    matures_on: date | None = None
+    cost_basis_paise: Money | None = None
 
     @model_validator(mode="after")
     def valid_target(self):
         if self.category != "goal" and (self.target_paise is not None or self.target_date is not None):
             raise ValueError("Targets belong to goals")
+        if self.category != "liability" and any(value is not None for value in (
+            self.credit_limit_paise, self.minimum_due_paise, self.rate_type, self.next_reset_on,
+        )):
+            raise ValueError("Credit and rate terms belong to liabilities")
+        if self.category != "investment" and self.cost_basis_paise is not None:
+            raise ValueError("Cost basis belongs to investments")
         return self
 
 
@@ -229,7 +241,12 @@ def inventory_router(engine, identity, clock, preview_origin):
 
     def item_values(body):
         return (body.label, body.category, body.kind, body.notes, body.related_id,
-                body.target_paise, body.target_date.isoformat() if body.target_date else None)
+                body.target_paise, *(
+                    value.isoformat() if isinstance(value, date) else value for value in (
+                        body.target_date, body.credit_limit_paise, body.minimum_due_paise, body.rate_type,
+                        body.next_reset_on, body.matures_on, body.cost_basis_paise,
+                    )
+                ))
 
     @router.post("/instruments", response_model=InstrumentView, status_code=201)
     def create(body: InstrumentInput, user=Depends(write_identity)):
@@ -238,7 +255,8 @@ def inventory_router(engine, identity, clock, preview_origin):
             check_link(connection, user["id"], body.related_id)
             connection.exec_driver_sql(
                 "INSERT INTO instrument (id, owner_id, label, category, kind, notes, related_id, "
-                "target_paise, target_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "target_paise, target_date, credit_limit_paise, minimum_due_paise, rate_type, next_reset_on, "
+                "matures_on, cost_basis_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (instrument_id, user["id"], *item_values(body)),
             )
             return owner_view(connection, user["id"], instrument_id, today())
@@ -250,9 +268,14 @@ def inventory_router(engine, identity, clock, preview_origin):
             if item["revision"] != body.revision:
                 raise HTTPException(409)
             check_link(connection, user["id"], body.related_id, instrument_id)
+            if item["category"] == body.category:
+                fields = ("credit_limit_paise", "minimum_due_paise", "rate_type", "next_reset_on",
+                          "matures_on", "cost_basis_paise")
+                body = body.model_copy(update={key: item[key] for key in fields if key not in body.model_fields_set})
             connection.exec_driver_sql(
                 "UPDATE instrument SET label = ?, category = ?, kind = ?, notes = ?, related_id = ?, "
-                "target_paise = ?, target_date = ?, archived = ?, revision = revision + 1 WHERE id = ?",
+                "target_paise = ?, target_date = ?, credit_limit_paise = ?, minimum_due_paise = ?, rate_type = ?, "
+                "next_reset_on = ?, matures_on = ?, cost_basis_paise = ?, archived = ?, revision = revision + 1 WHERE id = ?",
                 (*item_values(body), body.archived, instrument_id),
             )
             if body.archived:

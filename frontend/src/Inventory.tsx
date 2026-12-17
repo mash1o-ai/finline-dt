@@ -34,6 +34,8 @@ type Valuation = { observed_on: string | null; amount_paise: number | null }
 type Shared = Valuation & { label: string; category: Category }
 type Instrument = Shared & {
   id: string; kind: string; notes: string; revision: number; archived: boolean
+  credit_limit_paise: number | null; minimum_due_paise: number | null; rate_type: string | null
+  next_reset_on: string | null; matures_on: string | null; cost_basis_paise: number | null
   related_id: string | null; target_paise: number | null; target_date: string | null
 }
 type Family = { id: string; name: string }
@@ -115,6 +117,18 @@ function ItemForm({ item, items, busy, submit }: {
       <option value="">None</option>
       {items.filter(row => row.id !== item?.id).map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
     </select></label>
+    {category === 'liability' && <>
+      <Amount name="credit_limit" label="Credit limit in INR" value={amountInput(item?.credit_limit_paise ?? null)} />
+      <Amount name="minimum_due" label="Minimum due in INR" value={amountInput(item?.minimum_due_paise ?? null)} />
+      <label>Rate type<select name="rate_type" defaultValue={item?.rate_type ?? ''}>
+        <option value="">Unknown</option><option value="fixed">Fixed</option>
+        <option value="floating">Floating</option><option value="hybrid">Hybrid</option>
+      </select></label>
+      <label>Next reset date<input name="next_reset_on" type="date" defaultValue={item?.next_reset_on ?? ''} /></label>
+    </>}
+    {category === 'investment' && <Amount name="cost_basis" label="Cost basis in INR" value={amountInput(item?.cost_basis_paise ?? null)} />}
+    {(category === 'investment' || category === 'liability') && <label>Maturity or expected closure date
+      <input name="matures_on" type="date" defaultValue={item?.matures_on ?? ''} /></label>}
     {category === 'goal' && <>
       <Amount name="target" label="Goal target in INR" value={amountInput(item?.target_paise ?? null)} />
       <label>Goal target date<input type="date" name="target_date" defaultValue={item?.target_date ?? ''} /></label>
@@ -283,6 +297,9 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
       label: text(form, 'label'), category: text(form, 'category'),
       kind: text(form, 'type') === 'manual' ? text(form, 'custom_kind') : text(form, 'type'),
       notes: text(form, 'notes'), related_id: text(form, 'related_id') || null,
+      credit_limit_paise: paise(form, 'credit_limit'), minimum_due_paise: paise(form, 'minimum_due'),
+      rate_type: text(form, 'rate_type') || null, next_reset_on: dateValue(form, 'next_reset_on'),
+      matures_on: dateValue(form, 'matures_on'), cost_basis_paise: paise(form, 'cost_basis'),
       target_paise: paise(form, 'target'), target_date: dateValue(form, 'target_date'),
     }
   }

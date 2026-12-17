@@ -32,3 +32,15 @@ li { overflow-wrap: anywhere; }
 .forecast td ul { margin-block: .35rem; padding-inline-start: 1.1rem; }
 .forecast-check { display: flex; align-items: baseline; gap: .5rem; }
 .forecast-check input { width: auto; }
+.dashboard-chart { margin: 1rem 0; }
+.dashboard-chart figcaption { font-weight: 650; margin-bottom: .55rem; }
+.dashboard-chart-scroll { overflow-x: auto; }
+.dashboard-plot { position: relative; display: flex; gap: .15rem; height: 8rem; background: #edf4f0; }
+.dashboard-zero { position: absolute; z-index: 1; border-top: 1px solid #597776; width: 100%; }
+.dashboard-bars { flex: 1; position: relative; }
+.dashboard-bar { position: absolute; background: #006c62; }
+.dashboard .bar-1 { background: repeating-linear-gradient(135deg, #a23821 0 3px, #f5e2d9 3px 5px); }
+.dashboard .chart-period { color: #4e6667; font-size: .85rem; margin: .35rem 0 0; }
+.dashboard td, .dashboard th { text-align: left; padding: .35rem; border-bottom: 1px solid #d5e2dd; }
+.dashboard .chart-legend { display: flex; flex-wrap: wrap; gap: .8rem; list-style: none; padding: 0; margin: .5rem 0; }
+.dashboard .chart-legend span { display: inline-block; position: static; width: .75rem; height: .75rem; margin-right: .35rem; }

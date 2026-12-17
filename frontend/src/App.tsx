@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 
 import { request, SessionError, type Session } from './api'
+import { Dashboard } from './Dashboard'
 import { Forecast } from './Forecast'
 import { Families } from './Families'
 import { Inventory } from './Inventory'
@@ -12,7 +13,7 @@ export function App() {
   const [record, setRecord] = useState('')
   const [error, setError] = useState('')
   const [activity, setActivity] = useState<Activity[] | null>(null)
-  const [page, setPage] = useState<'family' | 'inventory' | 'forecast'>('family')
+  const [page, setPage] = useState<'family' | 'inventory' | 'forecast' | 'dashboard'>('family')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     request<Session>('/me').then(setSession).catch(() => setSession(null))
@@ -63,6 +64,8 @@ export function App() {
           <button disabled={busy} onClick={() => void act(async () => {
             setActivity(await request<Activity[]>('/me/activity'))
           })}>Diagnostics</button>
+          <button type="button" onClick={() => setPage(page === 'dashboard' ? 'family' : 'dashboard')}
+            aria-pressed={page === 'dashboard'}>Dashboard</button>
           <button type="button" onClick={() => setPage(page === 'inventory' ? 'family' : 'inventory')} aria-pressed={page === 'inventory'}>My money</button>
           <button type="button" onClick={() => setPage(page === 'forecast' ? 'family' : 'forecast')}
             aria-pressed={page === 'forecast'}>Forecast</button>
@@ -74,7 +77,7 @@ export function App() {
             setPage('family')
           })}>Sign out</button>
         </div>
-        {React.createElement(page === 'inventory' ? Inventory : page === 'forecast' ? Forecast : Families, { key: session.id, session, onSessionExpired: () => {
+        {React.createElement(page === 'inventory' ? Inventory : page === 'forecast' ? Forecast : page === 'dashboard' ? Dashboard : Families, { key: session.id, session, onSessionExpired: () => {
           setSession(null)
           setRecord('')
           setActivity(null)
