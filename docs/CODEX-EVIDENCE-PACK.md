@@ -139,6 +139,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-17 | M1 local retention approval and implementation | Codex | Not exposed | US-12-03, local POC | User approved immediate session and access revocation, active-database purge, pseudonymous continuity, 90-day audit and 30-day backup retention, restore replay and sole-admin transfer. Implemented the [local retention policy](04-develop/m1-family-dashboard.md#approved-local-poc-deletion-policy), migration `0009`, and managed backup commands. US-12-03 remains blocked for hosted retention and restore. |
 | 2026-12-17 | M1 local retention verification | Codex | Not exposed | Local deletion and restore | The [acceptance tests](../tests/test_local_retention_acceptance.py) verify the sole-admin guard, complete session revocation, personal purge, pseudonymous continuity, restore replay, expiry and hosted-mode denial. The feature gate, 24 backend tests, eight browser tests, frontend component test and build passed. |
 
+| 2026-12-17 | M1 local retention delivery verification | GitHub Actions | N/A (tool only) | Local retention commit `d6f9405` | [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50113706180) passed all 42 registered checks, and [foundation and Docker](https://github.com/mash1o-ai/finline-dt/actions/runs/50113706254) passed. Remote M0 remains at `228a280`. US-12-03 stays blocked for hosted policy. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
