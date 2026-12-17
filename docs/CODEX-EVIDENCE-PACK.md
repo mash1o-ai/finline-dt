@@ -131,6 +131,9 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-17 | M1 slice 6 delivery verification | GitHub Actions | N/A (tool only) | Family planning commit `a6efa98` | [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50106910354) and [foundation and Docker](https://github.com/mash1o-ai/finline-dt/actions/runs/50106910348) passed on the M1 branch. The remote M0 branch remained at `228a280`. |
 
+| 2026-12-17 | M1 slice 7 design and implementation | Codex | Not exposed | BR-02, BR-10 and BR-12 | Added the [Family Dashboard and account controls](04-develop/m1-family-dashboard.md), shared historical balance opt-in, permission-filtered reports, regenerated exports and deletion request intake. Migration `0008` keeps existing grants current-balance only. US-12-03 remains blocked pending approval of retention and deletion execution. The tracker and Linear CSV record 41 completed M1 stories. |
+| 2026-12-17 | M1 slice 7 verification | Codex | Not exposed | M0–M1 regression | The [validation report](05-test/m1-validation.md) links eight new checks, including the partial deletion-request check. The local feature gate, 24 backend tests, seven Chromium tests, frontend component test and build passed. The two-account offline API test blocks IP connections and removes provider environment variables. Browser scope switching and revocation passed. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

@@ -138,6 +138,23 @@ WHERE i.owner_id = ?
 """
 
 
+ACTIVE_GRANT_JOINS = (
+    " JOIN instrument_grant g ON g.instrument_id = i.id "
+    "JOIN family_membership m ON m.family_id = g.family_id AND m.account_id = i.owner_id "
+)
+ACTIVE_GRANT_FILTER = (
+    "g.family_id = ? AND g.revoked_at IS NULL AND NOT i.archived "
+    "AND m.departed_at IS NULL AND m.invitation_id IS g.membership_invitation_id"
+)
+
+
+def authorized_shared_items(connection, family_id, as_of):
+    return connection.exec_driver_sql(
+        INSTRUMENTS + ACTIVE_GRANT_JOINS + " WHERE " + ACTIVE_GRANT_FILTER + " ORDER BY i.label, i.id",
+        (as_of, family_id),
+    ).mappings().all()
+
+
 def owned_instrument(connection, account_id, instrument_id):
     item = connection.exec_driver_sql(
         "SELECT * FROM instrument WHERE owner_id = ? AND id = ?", (account_id, instrument_id),
@@ -451,14 +468,7 @@ def inventory_router(engine, identity, clock, preview_origin):
         with engine.connect() as connection:
             connection.exec_driver_sql("BEGIN")
             family_scope(connection, family_id, user["id"])
-            rows = connection.exec_driver_sql(
-                INSTRUMENTS + " JOIN instrument_grant g ON g.instrument_id = i.id "
-                "JOIN family_membership m ON m.family_id = g.family_id AND m.account_id = i.owner_id "
-                "WHERE g.family_id = ? AND g.revoked_at IS NULL AND NOT i.archived "
-                "AND m.departed_at IS NULL AND m.invitation_id IS g.membership_invitation_id "
-                "ORDER BY i.label, i.id", (today(), family_id),
-            ).mappings().all()
-            return [projection(row) for row in rows]
+            return [projection(row) for row in authorized_shared_items(connection, family_id, today())]
 
     def grant_item(connection, family_id, instrument_id, account_id):
         family_scope(connection, family_id, account_id)
@@ -474,7 +484,7 @@ def inventory_router(engine, identity, clock, preview_origin):
             return grant_item(connection, family_id, instrument_id, user["id"])
 
     @router.put("/families/{family_id}/grants/{instrument_id}", response_model=SharedItem)
-    def grant(family_id: str, instrument_id: str, body: SharedItem, user=Depends(write_identity)):
+    def grant(family_id: str, instrument_id: str, body: SharedItem, include_history: bool = False, user=Depends(write_identity)):
         with locked_write(engine) as connection:
             current = grant_item(connection, family_id, instrument_id, user["id"])
             if current != body:
@@ -484,10 +494,11 @@ def inventory_router(engine, identity, clock, preview_origin):
                 (family_id, user["id"]),
             ).scalar_one()
             connection.exec_driver_sql(
-                "INSERT INTO instrument_grant (family_id, instrument_id, membership_invitation_id) VALUES (?, ?, ?) "
-                "ON CONFLICT(family_id, instrument_id) DO UPDATE SET "
-                "membership_invitation_id = excluded.membership_invitation_id, revoked_at = NULL",
-                (family_id, instrument_id, membership),
+                "INSERT INTO instrument_grant (family_id, instrument_id, membership_invitation_id, include_history) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT(family_id, instrument_id) DO UPDATE SET "
+                "membership_invitation_id = excluded.membership_invitation_id, revoked_at = NULL, "
+                "include_history = excluded.include_history",
+                (family_id, instrument_id, membership, include_history),
             )
             return current
 

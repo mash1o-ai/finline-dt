@@ -80,7 +80,7 @@ Request an export with access to a shared item and revoke access before download
 **Expected result**
 Block that download or regenerate the export without the item.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-12"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-12"
 "US-12-03 · Handle account deletion","BR-12 · Account and data controls
 
 As a FinLife user, I want to handle account deletion.
@@ -91,7 +91,7 @@ Complete a deletion request on a test account with personal and joint data.
 **Expected result**
 End sign-in and family access and apply the approved retention and joint record rules.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-12"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Blocked","No priority","","","FinLife M1, BR-12"
 "US-12-04 · Run the local POC without paid or hosted services","BR-12 · Account and data controls
 
 As a FinLife user, I want to run the local POC without paid or hosted services.
@@ -102,7 +102,7 @@ After installing free dependencies, disable outbound networking and remove all p
 **Expected result**
 Complete the local app workflow, including family invitations, sharing and sign-out, with no live service calls or paid credentials.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-12"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-12"
 "US-12-05 · Accept invitations only on the intended local account","BR-12 · Account and data controls
 
 As a FinLife user, I want to accept invitations only on the intended local account.
@@ -135,7 +135,7 @@ Stop sharing the ₹50,000 account and request an updated family view, forecast,
 **Expected result**
 Exclude the account from all family outputs and retain it in the owner's view.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-10"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-10"
 "US-01-01 · Track accounts, investments, insurance, assets and liabilities","BR-01 · Financial inventory
 
 As a FinLife user, I want to track accounts, investments, insurance, assets and liabilities.
@@ -443,7 +443,7 @@ Open the Family Dashboard with a pending invite, accept the invite, then switch 
 **Expected result**
 Deny family access while pending. After acceptance show clearly labeled views and keep each view scoped to its eligible records.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-02"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-02"
 "US-02-04 · See shared bills and funding gaps on the Family Dashboard","BR-02 · Individual and Family Dashboards
 
 As a FinLife user, I want to see shared bills and funding gaps on the Family Dashboard.
@@ -454,7 +454,7 @@ Create a ₹45,000 bill with ₹20,000 received and ₹15,000 pledged before the
 **Expected result**
 Show a ₹25,000 received-funds gap and a ₹10,000 projected gap. Include the shared account in family net worth only.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-02"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-02"
 "US-02-05 · Keep private items in my Individual Dashboard","BR-02 · Individual and Family Dashboards
 
 As a FinLife user, I want to keep private items in my Individual Dashboard.
@@ -465,7 +465,7 @@ Keep a ₹20,000 deposit private, share a ₹50,000 account, then revoke the sha
 **Expected result**
 See both items individually. Family totals and drill-downs show only the shared account before revocation and neither item afterward.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-02"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-02"
 "US-02-06 · Compare historical and current financial charts","BR-02 · Individual and Family Dashboards
 
 As a FinLife user, I want to compare historical and current financial charts.
@@ -498,7 +498,7 @@ Share an account with recorded and projected values, view the family charts, the
 **Expected result**
 Remove the account from historical, current and forecast family totals, tooltips and supporting tables. Keep eligible values in the individual charts.
 
-Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Backlog","No priority","","","FinLife M1, BR-02"
+Requires M0 acceptance and integration into `phase-1-personal-family-planning`.","Done","No priority","","","FinLife M1, BR-02"
 "US-02-09 · Review all my investments","BR-02 · Individual and Family Dashboards
 
 As a FinLife user, I want to review all my investments.

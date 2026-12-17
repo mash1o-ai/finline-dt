@@ -1,6 +1,6 @@
-# M1 validation through slice 6
+# M1 validation through slice 7
 
-The [M0 sign-off](../06-deliver/m0-signoff.md) covers the accepted foundation. This report adds evidence for the six implemented M1 slices on `phase-1-personal-family-planning`. The [completion tracker](../02-plan/completion-tracker.csv) holds the 34 completed stories and their registered acceptance selectors. The [implementation plan](../04-develop/m1-implementation-plan.md) tracks later slices.
+The [M0 sign-off](../06-deliver/m0-signoff.md) covers the accepted foundation. This report adds evidence for the seven M1 slices on `phase-1-personal-family-planning`. The [completion tracker](../02-plan/completion-tracker.csv) holds the 41 completed stories and their registered acceptance selectors. The [implementation plan](../04-develop/m1-implementation-plan.md) tracks later slices.
 
 | Implemented area | Behavior covered | Evidence |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ The [M0 sign-off](../06-deliver/m0-signoff.md) covers the accepted foundation. T
 | 4. Baseline financial forecast | Cash projection and partial inputs, dated opening reconciliation, 30/90-day consistency, payout splits, rule changes and loan revisions | US-08-01–08 in the tracker, [acceptance cases](../../tests/test_forecast_acceptance.py), and [browser flow](../../frontend/tests/forecast.spec.ts) |
 | 5. Individual dashboard | Current net worth, recorded monthly cash, dated history, projected gap, investments and liabilities | US-02-01/02/06/07/09/10 in the tracker and [acceptance cases](../../tests/test_dashboard_acceptance.py) |
 | 6. Joint records and family planning | Canonical balances, ownership and payer separation, audited shared edits, private pledges, received and projected gaps, departure | US-11-01/02, US-03-04 and US-09-01 in the tracker, [acceptance cases](../../tests/test_family_planning_acceptance.py), and [browser flow](../../frontend/tests/family-planning.spec.ts) |
+| 7. Family Dashboard and account controls | Scope switching, history consent, current balances and projected gaps, revocation, regenerated exports and offline workflow | [Acceptance cases](../../tests/test_family_dashboard_acceptance.py) and [browser flow](../../frontend/tests/inventory.spec.ts). Deletion request intake is tested. Execution remains blocked under US-12-03. |
 
 ## Data correctness and privacy regressions
 

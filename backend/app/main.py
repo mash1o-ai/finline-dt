@@ -17,9 +17,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from swagger_ui_bundle import swagger_ui_path
 from starlette.exceptions import HTTPException as StarletteError
 
+from .account_controls import account_controls_router
 from .calendar_planning import calendar_router
 from .dashboard import dashboard_router
 from .families import family_router
+from .family_dashboard import family_dashboard_router
 from .family_planning import planning_router
 from .forecast import forecast_router
 from .inventory import inventory_router
@@ -213,6 +215,8 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
         return [entry for owner, entry in tuple(events) if owner == user["id"]]
 
     app.include_router(family_router(engine, identity, clock, preview_origin))
+    app.include_router(family_dashboard_router(engine, identity, clock))
+    app.include_router(account_controls_router(engine, identity, clock, preview_origin))
     app.include_router(planning_router(engine, identity, clock, preview_origin))
     app.include_router(inventory_router(engine, identity, clock, preview_origin))
     app.include_router(calendar_router(engine, identity, clock, preview_origin))

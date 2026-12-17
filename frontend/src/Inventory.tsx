@@ -307,6 +307,7 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
   const item = data?.items.find(row => row.id === selected)
   const summary = data?.summary
   const itemPath = '/instruments/' + selected
+  const [shareHistory, setShareHistory] = useState(false)
   const grantPath = '/families/' + familyId + '/grants/' + selected
 
   return <section className="inventory" aria-label="My money">
@@ -412,6 +413,7 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
         {familyId && !item.archived && <div>
           <button type="button" disabled={busy} onClick={() => void action(async () => {
             const disclosure = await request<Shared>(grantPath)
+            setShareHistory(false)
             setPreview({ itemId: item.id, familyId, item: disclosure })
           })}>Preview sharing selected item</button>
           <button type="button" disabled={busy} onClick={() => {
@@ -427,8 +429,11 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
             <h4>Family disclosure preview</h4>
             <p>{preview.item.label} · {categoryLabels[preview.item.category]} · {money(preview.item.amount_paise)} · {preview.item.observed_on ?? 'No valuation date'}</p>
             <p>The family can view these fields and their updates. Previously saved copies cannot be recalled.</p>
+            <label><input type="checkbox" checked={shareHistory}
+              onChange={event => setShareHistory(event.target.checked)} /> Also share dated balance history</label>
+            <p>With this option, family members can see recorded balance amounts and observation dates in the dashboard history. Cash activity stays private.</p>
             <button type="button" disabled={busy} onClick={() => void action(async () => {
-              await write(grantPath, 'PUT', preview.item)
+              await write(grantPath + '?include_history=' + shareHistory, 'PUT', preview.item)
               setPreview(null)
               reload()
             })}>Confirm sharing</button>

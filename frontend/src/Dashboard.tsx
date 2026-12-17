@@ -27,10 +27,10 @@ type Report = {
 }
 
 const formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
-const money = (value: Amount) => value === null ? 'Unknown' : formatter.format(value / 100)
+export const money = (value: Amount) => value === null ? 'Unknown' : formatter.format(value / 100)
 const readable = (value: string) => value.replaceAll('_', ' ')
 
-function Chart({ title, labels, series }: {
+export function Chart({ title, labels, series }: {
   title: string; labels: string[]; series: { label: string; values: Amount[] }[]
 }) {
   const minimum = Math.min(0, ...series.flatMap(line => line.values.map(value => value ?? 0)))
@@ -41,7 +41,7 @@ function Chart({ title, labels, series }: {
     <div className="dashboard-chart-scroll">
       <div className="dashboard-plot" aria-hidden="true" style={{ minWidth: Math.max(300, labels.length * 12) }}>
         <div className="dashboard-zero" style={{ bottom: (0 - minimum) / range * 100 + '%' }} />
-        {labels.map((label, index) => <div className="dashboard-bars" key={label}>
+        {labels.map((label, index) => <div className="dashboard-bars" key={index}>
           {series.map((line, lineIndex) => {
             const value = line.values[index]
             return value === null ? <span key={line.label} /> : <span className={'dashboard-bar bar-' + lineIndex}
@@ -59,7 +59,7 @@ function Chart({ title, labels, series }: {
     <details><summary>View {title.toLowerCase()} data</summary>
       <div className="forecast-table"><table><caption>{title} in INR</caption>
         <thead><tr><th scope="col">Period</th>{series.map(line => <th scope="col" key={line.label}>{line.label}</th>)}</tr></thead>
-        <tbody>{labels.map((label, index) => <tr key={label}><th scope="row">{label}</th>
+        <tbody>{labels.map((label, index) => <tr key={index}><th scope="row">{label}</th>
           {series.map(line => <td key={line.label}>{line.values[index] === null ? 'Missing' : money(line.values[index])}</td>)}
         </tr>)}</tbody>
       </table></div>

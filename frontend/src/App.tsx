@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 
 import { request, SessionError, type Session } from './api'
-import { Dashboard } from './Dashboard'
+import { AccountControls } from './AccountControls'
+import { DashboardScope } from './DashboardScope'
 import { Forecast } from './Forecast'
 import { Families } from './Families'
 import { Inventory } from './Inventory'
@@ -13,7 +14,7 @@ export function App() {
   const [record, setRecord] = useState('')
   const [error, setError] = useState('')
   const [activity, setActivity] = useState<Activity[] | null>(null)
-  const [page, setPage] = useState<'family' | 'inventory' | 'forecast' | 'dashboard'>('family')
+  const [page, setPage] = useState<'family' | 'inventory' | 'forecast' | 'dashboard' | 'account'>('family')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     request<Session>('/me').then(setSession).catch(() => setSession(null))
@@ -69,6 +70,8 @@ export function App() {
           <button type="button" onClick={() => setPage(page === 'inventory' ? 'family' : 'inventory')} aria-pressed={page === 'inventory'}>My money</button>
           <button type="button" onClick={() => setPage(page === 'forecast' ? 'family' : 'forecast')}
             aria-pressed={page === 'forecast'}>Forecast</button>
+          <button type="button" onClick={() => setPage(page === 'account' ? 'family' : 'account')}
+            aria-pressed={page === 'account'}>Account and data</button>
           <button disabled={busy} onClick={() => void act(async () => {
             await request('/auth/session', { method: 'DELETE', headers: { 'X-CSRF-Token': session.csrf_token } })
             setRecord('')
@@ -77,7 +80,7 @@ export function App() {
             setPage('family')
           })}>Sign out</button>
         </div>
-        {React.createElement(page === 'inventory' ? Inventory : page === 'forecast' ? Forecast : page === 'dashboard' ? Dashboard : Families, { key: session.id, session, onSessionExpired: () => {
+        {React.createElement(page === 'inventory' ? Inventory : page === 'forecast' ? Forecast : page === 'dashboard' ? DashboardScope : page === 'account' ? AccountControls : Families, { key: session.id, session, onSessionExpired: () => {
           setSession(null)
           setRecord('')
           setActivity(null)
