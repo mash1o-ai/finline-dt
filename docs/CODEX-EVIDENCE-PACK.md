@@ -152,6 +152,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-18 | Public synthetic dashboard demo | Codex | Not exposed | Read-only FinLife walkthrough on Vercel | Added the [sample build](06-deliver/vercel-feasibility.md#public-sample-dashboard) on a dedicated branch. Seeded a temporary SQLite database and exported reports from the existing FastAPI implementation. Verified the demo browser flow without sign-in or live API requests, including dashboard switching, investment and liability details, and the forecast window. |
 
+| 2026-12-18 | Public synthetic demo delivery verification | Codex, Vercel and GitHub Actions | Not exposed | `demo/vercel-synthetic` at `635be5d` | Vercel deployment `dpl_HMdxE29b5U6rzuA7qFydw1k1VWQH` reached Ready. Anonymous Chromium received HTTP 200 on the [public demo](https://finline-dt.vercel.app/) and verified individual and family reports, investments, liabilities, the 90-day forecast and absence of live API requests. [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50201258460) and [foundation and Docker](https://github.com/mash1o-ai/finline-dt/actions/runs/50201258481) passed. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
