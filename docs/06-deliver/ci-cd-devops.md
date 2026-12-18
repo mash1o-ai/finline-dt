@@ -45,6 +45,8 @@ See the [Vercel feasibility assessment](vercel-feasibility.md) for deployment op
 
 Before enabling public deployment, agree environments, cost limits, incident ownership, alert thresholds and recovery targets. Apply the [public security checks](../03-design/security-design.md#public-launch-checks).
 
+Before any hosted release accepts real customer data, require approval and staging evidence for the [hosted account deletion release gate](m1-signoff.md#hosted-account-deletion-release-gate).
+
 ## Milestone handoff evidence
 
 Record the accepted commit or PR, CI run, passing and skipped checks, schema revision, artifact version if produced, and any blocker in the [Codex Evidence Pack](../CODEX-EVIDENCE-PACK.md). Link product acceptance results to the [completion tracker](../02-plan/completion-tracker.csv). Follow the [M0 handoff order](../04-develop/m0-implementation-plan.md#handoff-order) for CI evidence, owner acceptance and integration.

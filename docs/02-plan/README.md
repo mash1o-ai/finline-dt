@@ -59,12 +59,12 @@ The [accepted M0 baseline](../06-deliver/m0-signoff.md) is `199ebd6` on `phase-0
 
 ## Current milestone progress
 
-As of 16 December 2026, 16 M1 stories have registered, passing acceptance cases. The remaining 26 M1 stories and 24 M2 stories are planned.
+As of 18 December 2026, 41 M1 stories are complete and US-12-03 has passed local acceptance. Its hosted scope remains blocked. All 24 M2 stories are planned.
 
 | Milestone | Product features | Planned items | Progress |
 | --- | --- | --- | --- |
 | M0 Application foundation | — | 6 tasks | All six tasks complete. Offline verification and both GitHub workflows passed. [Signed off](../06-deliver/m0-signoff.md) for local use. |
-| M1 Foundation and family planning | 9 | 42 | The signed-off foundation is integrated. Slices 1 through 3 are implemented. See the [M1 implementation order](../04-develop/m1-implementation-plan.md). Sixteen M1 story dates fell before the 15 December 2026 review. They remain estimates. No dates changed. |
+| M1 Foundation and family planning | 9 | 42 | All seven local slices passed acceptance. See the [M1 sign-off](../06-deliver/m1-signoff.md) and [hosted deletion release gate](../06-deliver/m1-signoff.md#hosted-account-deletion-release-gate). |
 | M2 Imports, simulations, assistant and support | 7 | 24 | Includes the approved [BR-16 support ticket enhancement](../01-requirements-gathering/features/16-in-app-support.md). Confirm support ownership and response targets and re-estimate M2 capacity. |
 
 - **Planning baseline:** BRD v0.6 plus the BR-16 addendum and the [CSV tracker](completion-tracker.csv) cover 16 features and 66 planned cases.

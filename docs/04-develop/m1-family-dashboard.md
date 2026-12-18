@@ -19,7 +19,7 @@ Under **Account and data**, choose Individual or an accepted family and confirm 
 2. Group records, contributions and financial observations survive. The application assigns a new former-member ID with no sign-in credentials. It clears payer and edit authority, removes links to personal records, and withdraws open pledges. A sole administrator must transfer administration before deletion can execute.
 3. Audit events pseudonymized by deletion expire after **90 days from deletion**. Financial group history is stored separately from audit events, so expiring audit entries does not remove group balances or payments.
 4. Managed local backups expire **30 days from creation**. The restore command checks age and integrity and reapplies deletions before replacing the active database. It also clears restored sessions and export requests. Stop the local server before restoring. If a restored snapshot predates an admin transfer and the recorded successor was not already a member, the restore leaves the group without an administrator.
-5. Hosted deletion is disabled. **US-12-03 remains blocked** until a separate hosted retention and restore policy is approved.
+5. Local deletion passed [M1 acceptance](../06-deliver/m1-signoff.md). Hosted deletion is disabled. **US-12-03 remains blocked** pending the [hosted account deletion release gate](../06-deliver/m1-signoff.md#hosted-account-deletion-release-gate).
 
 ### Managed backups and restore
 
