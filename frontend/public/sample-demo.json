@@ -1,0 +1,1912 @@
+{
+  "/families": [
+    {
+      "id": "fe762385b4fc49dd93d40677e33959d9",
+      "name": "Sample household",
+      "role": "admin"
+    }
+  ],
+  "/dashboard?horizon_days=30": {
+    "scope": "individual",
+    "currency": "INR",
+    "as_of": "2027-01-15",
+    "current": {
+      "assets_paise": 250300000,
+      "liabilities_paise": 90000000,
+      "net_worth_paise": 160300000,
+      "known_count": 6,
+      "missing_count": 0
+    },
+    "history": [
+      {
+        "month": "2026-02",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-03",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-04",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-05",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-06",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-07",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-08",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-09",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-10",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-11",
+        "observed_on": "2026-11-30",
+        "assets_paise": 242791000,
+        "liabilities_paise": 87300000,
+        "net_worth_paise": 155491000,
+        "known_count": 6,
+        "missing_count": 0
+      },
+      {
+        "month": "2026-12",
+        "observed_on": "2026-12-31",
+        "assets_paise": 247797000,
+        "liabilities_paise": 89100000,
+        "net_worth_paise": 158697000,
+        "known_count": 6,
+        "missing_count": 0
+      },
+      {
+        "month": "2027-01",
+        "observed_on": "2027-01-15",
+        "assets_paise": 250300000,
+        "liabilities_paise": 90000000,
+        "net_worth_paise": 160300000,
+        "known_count": 6,
+        "missing_count": 0
+      }
+    ],
+    "monthly_cash_flow": [
+      {
+        "month": "2026-02",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-03",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-04",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-05",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-06",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-07",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-08",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-09",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-10",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-11",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-12",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2027-01",
+        "income_paise": 8150000,
+        "passive_paise": 150000,
+        "outflows_paise": 1200000,
+        "surplus_paise": 6950000,
+        "recorded_count": 3,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {
+          "Household expense": 1200000
+        }
+      }
+    ],
+    "items": [
+      {
+        "id": "836656bc9f244b5188f335973c4398b5",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Apartment",
+        "category": "asset",
+        "kind": "Property",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": null,
+        "minimum_due_paise": null,
+        "rate_type": null,
+        "next_reset_on": null,
+        "matures_on": null,
+        "cost_basis_paise": null,
+        "amount_paise": 160000000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": null,
+        "unrealized_gain_paise": null,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 16,
+            "instrument_id": "836656bc9f244b5188f335973c4398b5",
+            "observed_on": "2026-11-30",
+            "amount_paise": 155200000,
+            "category": "asset"
+          },
+          {
+            "id": 17,
+            "instrument_id": "836656bc9f244b5188f335973c4398b5",
+            "observed_on": "2026-12-31",
+            "amount_paise": 158400000,
+            "category": "asset"
+          },
+          {
+            "id": 18,
+            "instrument_id": "836656bc9f244b5188f335973c4398b5",
+            "observed_on": "2027-01-15",
+            "amount_paise": 160000000,
+            "category": "asset"
+          }
+        ],
+        "recorded_activity": [],
+        "upcoming": [],
+        "estimated_emi_paise": null
+      },
+      {
+        "id": "58caa13048e54d3aa411e6f6750b964d",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Credit card",
+        "category": "liability",
+        "kind": "Credit card",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": 10000000,
+        "minimum_due_paise": 250000,
+        "rate_type": null,
+        "next_reset_on": null,
+        "matures_on": null,
+        "cost_basis_paise": null,
+        "amount_paise": 3500000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": 6500000,
+        "unrealized_gain_paise": null,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 13,
+            "instrument_id": "58caa13048e54d3aa411e6f6750b964d",
+            "observed_on": "2026-11-30",
+            "amount_paise": 3395000,
+            "category": "liability"
+          },
+          {
+            "id": 14,
+            "instrument_id": "58caa13048e54d3aa411e6f6750b964d",
+            "observed_on": "2026-12-31",
+            "amount_paise": 3465000,
+            "category": "liability"
+          },
+          {
+            "id": 15,
+            "instrument_id": "58caa13048e54d3aa411e6f6750b964d",
+            "observed_on": "2027-01-15",
+            "amount_paise": 3500000,
+            "category": "liability"
+          }
+        ],
+        "recorded_activity": [],
+        "upcoming": [
+          {
+            "date": "2027-01-22",
+            "id": "64005a2eb38f4161b00c43402bb63592",
+            "label": "Planned card payment",
+            "due_on": "2027-01-22",
+            "cash_paise": -600000,
+            "income_paise": 0,
+            "returned_principal_paise": 0,
+            "certainty": "confirmed",
+            "instrument_id": "58caa13048e54d3aa411e6f6750b964d"
+          }
+        ],
+        "estimated_emi_paise": null
+      },
+      {
+        "id": "2041e35f044241979508f35417690d55",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Fixed deposit",
+        "category": "investment",
+        "kind": "Fixed deposit",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": null,
+        "minimum_due_paise": null,
+        "rate_type": null,
+        "next_reset_on": null,
+        "matures_on": "2027-03-15",
+        "cost_basis_paise": null,
+        "amount_paise": 50000000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": null,
+        "unrealized_gain_paise": null,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 7,
+            "instrument_id": "2041e35f044241979508f35417690d55",
+            "observed_on": "2026-11-30",
+            "amount_paise": 48500000,
+            "category": "investment"
+          },
+          {
+            "id": 8,
+            "instrument_id": "2041e35f044241979508f35417690d55",
+            "observed_on": "2026-12-31",
+            "amount_paise": 49500000,
+            "category": "investment"
+          },
+          {
+            "id": 9,
+            "instrument_id": "2041e35f044241979508f35417690d55",
+            "observed_on": "2027-01-15",
+            "amount_paise": 50000000,
+            "category": "investment"
+          }
+        ],
+        "recorded_activity": [],
+        "upcoming": [],
+        "estimated_emi_paise": null
+      },
+      {
+        "id": "d30166672839402ba784c5a8018520c8",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Home loan",
+        "category": "liability",
+        "kind": "Home loan",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": null,
+        "minimum_due_paise": null,
+        "rate_type": "floating",
+        "next_reset_on": "2027-03-01",
+        "matures_on": null,
+        "cost_basis_paise": null,
+        "amount_paise": 86500000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": null,
+        "unrealized_gain_paise": null,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 10,
+            "instrument_id": "d30166672839402ba784c5a8018520c8",
+            "observed_on": "2026-11-30",
+            "amount_paise": 83905000,
+            "category": "liability"
+          },
+          {
+            "id": 11,
+            "instrument_id": "d30166672839402ba784c5a8018520c8",
+            "observed_on": "2026-12-31",
+            "amount_paise": 85635000,
+            "category": "liability"
+          },
+          {
+            "id": 12,
+            "instrument_id": "d30166672839402ba784c5a8018520c8",
+            "observed_on": "2027-01-15",
+            "amount_paise": 86500000,
+            "category": "liability"
+          }
+        ],
+        "recorded_activity": [],
+        "upcoming": [
+          {
+            "date": "2027-01-20",
+            "id": "2b36e58db4ae44a6b89e4063eac3247b",
+            "label": "Home loan EMI",
+            "due_on": "2027-01-20",
+            "cash_paise": -2200000,
+            "income_paise": 0,
+            "returned_principal_paise": 0,
+            "certainty": "confirmed",
+            "instrument_id": "d30166672839402ba784c5a8018520c8"
+          }
+        ],
+        "estimated_emi_paise": null
+      },
+      {
+        "id": "d76b19b8099a44c99c6b5cc40ab86094",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Index mutual fund",
+        "category": "investment",
+        "kind": "Mutual fund",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": null,
+        "minimum_due_paise": null,
+        "rate_type": null,
+        "next_reset_on": null,
+        "matures_on": null,
+        "cost_basis_paise": 32500000,
+        "amount_paise": 38500000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": null,
+        "unrealized_gain_paise": 6000000,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 4,
+            "instrument_id": "d76b19b8099a44c99c6b5cc40ab86094",
+            "observed_on": "2026-11-30",
+            "amount_paise": 37345000,
+            "category": "investment"
+          },
+          {
+            "id": 5,
+            "instrument_id": "d76b19b8099a44c99c6b5cc40ab86094",
+            "observed_on": "2026-12-31",
+            "amount_paise": 38115000,
+            "category": "investment"
+          },
+          {
+            "id": 6,
+            "instrument_id": "d76b19b8099a44c99c6b5cc40ab86094",
+            "observed_on": "2027-01-15",
+            "amount_paise": 38500000,
+            "category": "investment"
+          }
+        ],
+        "recorded_activity": [],
+        "upcoming": [
+          {
+            "date": "2027-02-10",
+            "id": "44476358ffd140dda2e260b89502f535",
+            "label": "Monthly SIP",
+            "due_on": "2027-02-10",
+            "cash_paise": -1200000,
+            "income_paise": 0,
+            "returned_principal_paise": 0,
+            "certainty": "confirmed",
+            "instrument_id": "d76b19b8099a44c99c6b5cc40ab86094"
+          }
+        ],
+        "estimated_emi_paise": null
+      },
+      {
+        "id": "39f11d46e30f4d5abc47c1712cf7ef46",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Savings account",
+        "category": "account",
+        "kind": "Savings account",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": null,
+        "minimum_due_paise": null,
+        "rate_type": null,
+        "next_reset_on": null,
+        "matures_on": null,
+        "cost_basis_paise": null,
+        "amount_paise": 1800000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": null,
+        "unrealized_gain_paise": null,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 1,
+            "instrument_id": "39f11d46e30f4d5abc47c1712cf7ef46",
+            "observed_on": "2026-11-30",
+            "amount_paise": 1746000,
+            "category": "account"
+          },
+          {
+            "id": 2,
+            "instrument_id": "39f11d46e30f4d5abc47c1712cf7ef46",
+            "observed_on": "2026-12-31",
+            "amount_paise": 1782000,
+            "category": "account"
+          },
+          {
+            "id": 3,
+            "instrument_id": "39f11d46e30f4d5abc47c1712cf7ef46",
+            "observed_on": "2027-01-15",
+            "amount_paise": 1800000,
+            "category": "account"
+          }
+        ],
+        "recorded_activity": [
+          {
+            "instrument_id": "39f11d46e30f4d5abc47c1712cf7ef46",
+            "kind": "passive_income",
+            "instrument_kind": "Savings account",
+            "id": "5c596e03abe54149bfac42cbaf4dbd9d",
+            "settled_on": "2027-01-12",
+            "amount_paise": 150000,
+            "interest_paise": null,
+            "principal_paise": null
+          }
+        ],
+        "upcoming": [],
+        "estimated_emi_paise": null
+      }
+    ],
+    "forecast": {
+      "scope": "individual",
+      "currency": "INR",
+      "as_of": "2027-01-15",
+      "horizon_days": 30,
+      "opening_paise": 1800000,
+      "opening_observations": [
+        {
+          "id": "39f11d46e30f4d5abc47c1712cf7ef46",
+          "label": "Savings account",
+          "date": "2027-01-15",
+          "paise": 1800000
+        }
+      ],
+      "recorded_change_paise": 0,
+      "starting_cash_paise": 1800000,
+      "series": [
+        {
+          "date": "2027-01-18",
+          "cash_change_paise": 1500000,
+          "available_cash_paise": 3300000,
+          "events": [
+            {
+              "id": "ef80d0d45f714a44a8653a2bb16ca392",
+              "label": "Expected freelance receipt",
+              "due_on": "2027-01-18",
+              "cash_paise": 1500000,
+              "income_paise": 1500000,
+              "returned_principal_paise": 0,
+              "certainty": "estimated",
+              "instrument_id": "3259c5bde3fd4b95b346f96bad45a9f4"
+            }
+          ]
+        },
+        {
+          "date": "2027-01-20",
+          "cash_change_paise": -2200000,
+          "available_cash_paise": 1100000,
+          "events": [
+            {
+              "id": "2b36e58db4ae44a6b89e4063eac3247b",
+              "label": "Home loan EMI",
+              "due_on": "2027-01-20",
+              "cash_paise": -2200000,
+              "income_paise": 0,
+              "returned_principal_paise": 0,
+              "certainty": "confirmed",
+              "instrument_id": "d30166672839402ba784c5a8018520c8"
+            }
+          ]
+        },
+        {
+          "date": "2027-01-22",
+          "cash_change_paise": -600000,
+          "available_cash_paise": 500000,
+          "events": [
+            {
+              "id": "64005a2eb38f4161b00c43402bb63592",
+              "label": "Planned card payment",
+              "due_on": "2027-01-22",
+              "cash_paise": -600000,
+              "income_paise": 0,
+              "returned_principal_paise": 0,
+              "certainty": "confirmed",
+              "instrument_id": "58caa13048e54d3aa411e6f6750b964d"
+            }
+          ]
+        },
+        {
+          "date": "2027-02-05",
+          "cash_change_paise": 8000000,
+          "available_cash_paise": 8500000,
+          "events": [
+            {
+              "id": "6c237c72ddac43b28c2c9c8277ab9181",
+              "label": "February salary",
+              "due_on": "2027-02-05",
+              "cash_paise": 8000000,
+              "income_paise": 8000000,
+              "returned_principal_paise": 0,
+              "certainty": "confirmed",
+              "instrument_id": "3259c5bde3fd4b95b346f96bad45a9f4"
+            }
+          ]
+        },
+        {
+          "date": "2027-02-10",
+          "cash_change_paise": -1200000,
+          "available_cash_paise": 7300000,
+          "events": [
+            {
+              "id": "44476358ffd140dda2e260b89502f535",
+              "label": "Monthly SIP",
+              "due_on": "2027-02-10",
+              "cash_paise": -1200000,
+              "income_paise": 0,
+              "returned_principal_paise": 0,
+              "certainty": "confirmed",
+              "instrument_id": "d76b19b8099a44c99c6b5cc40ab86094"
+            }
+          ]
+        }
+      ],
+      "first_gap": null,
+      "first_gap_before_estimated_receipts": {
+        "date": "2027-01-20",
+        "amount_paise": 400000
+      },
+      "missing_inputs": [],
+      "loan_revisions": [],
+      "rule_versions": []
+    }
+  },
+  "/dashboard?horizon_days=90": {
+    "scope": "individual",
+    "currency": "INR",
+    "as_of": "2027-01-15",
+    "current": {
+      "assets_paise": 250300000,
+      "liabilities_paise": 90000000,
+      "net_worth_paise": 160300000,
+      "known_count": 6,
+      "missing_count": 0
+    },
+    "history": [
+      {
+        "month": "2026-02",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-03",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-04",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-05",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-06",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-07",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-08",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-09",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-10",
+        "observed_on": null,
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 6
+      },
+      {
+        "month": "2026-11",
+        "observed_on": "2026-11-30",
+        "assets_paise": 242791000,
+        "liabilities_paise": 87300000,
+        "net_worth_paise": 155491000,
+        "known_count": 6,
+        "missing_count": 0
+      },
+      {
+        "month": "2026-12",
+        "observed_on": "2026-12-31",
+        "assets_paise": 247797000,
+        "liabilities_paise": 89100000,
+        "net_worth_paise": 158697000,
+        "known_count": 6,
+        "missing_count": 0
+      },
+      {
+        "month": "2027-01",
+        "observed_on": "2027-01-15",
+        "assets_paise": 250300000,
+        "liabilities_paise": 90000000,
+        "net_worth_paise": 160300000,
+        "known_count": 6,
+        "missing_count": 0
+      }
+    ],
+    "monthly_cash_flow": [
+      {
+        "month": "2026-02",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-03",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-04",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-05",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-06",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-07",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-08",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-09",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-10",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-11",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2026-12",
+        "income_paise": 0,
+        "passive_paise": 0,
+        "outflows_paise": 0,
+        "surplus_paise": 0,
+        "recorded_count": 0,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {}
+      },
+      {
+        "month": "2027-01",
+        "income_paise": 8150000,
+        "passive_paise": 150000,
+        "outflows_paise": 1200000,
+        "surplus_paise": 6950000,
+        "recorded_count": 3,
+        "unknown_payout_splits": 0,
+        "outflow_breakdown": {
+          "Household expense": 1200000
+        }
+      }
+    ],
+    "items": [
+      {
+        "id": "836656bc9f244b5188f335973c4398b5",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Apartment",
+        "category": "asset",
+        "kind": "Property",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": null,
+        "minimum_due_paise": null,
+        "rate_type": null,
+        "next_reset_on": null,
+        "matures_on": null,
+        "cost_basis_paise": null,
+        "amount_paise": 160000000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": null,
+        "unrealized_gain_paise": null,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 16,
+            "instrument_id": "836656bc9f244b5188f335973c4398b5",
+            "observed_on": "2026-11-30",
+            "amount_paise": 155200000,
+            "category": "asset"
+          },
+          {
+            "id": 17,
+            "instrument_id": "836656bc9f244b5188f335973c4398b5",
+            "observed_on": "2026-12-31",
+            "amount_paise": 158400000,
+            "category": "asset"
+          },
+          {
+            "id": 18,
+            "instrument_id": "836656bc9f244b5188f335973c4398b5",
+            "observed_on": "2027-01-15",
+            "amount_paise": 160000000,
+            "category": "asset"
+          }
+        ],
+        "recorded_activity": [],
+        "upcoming": [],
+        "estimated_emi_paise": null
+      },
+      {
+        "id": "58caa13048e54d3aa411e6f6750b964d",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Credit card",
+        "category": "liability",
+        "kind": "Credit card",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": 10000000,
+        "minimum_due_paise": 250000,
+        "rate_type": null,
+        "next_reset_on": null,
+        "matures_on": null,
+        "cost_basis_paise": null,
+        "amount_paise": 3500000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": 6500000,
+        "unrealized_gain_paise": null,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 13,
+            "instrument_id": "58caa13048e54d3aa411e6f6750b964d",
+            "observed_on": "2026-11-30",
+            "amount_paise": 3395000,
+            "category": "liability"
+          },
+          {
+            "id": 14,
+            "instrument_id": "58caa13048e54d3aa411e6f6750b964d",
+            "observed_on": "2026-12-31",
+            "amount_paise": 3465000,
+            "category": "liability"
+          },
+          {
+            "id": 15,
+            "instrument_id": "58caa13048e54d3aa411e6f6750b964d",
+            "observed_on": "2027-01-15",
+            "amount_paise": 3500000,
+            "category": "liability"
+          }
+        ],
+        "recorded_activity": [],
+        "upcoming": [
+          {
+            "date": "2027-01-22",
+            "id": "64005a2eb38f4161b00c43402bb63592",
+            "label": "Planned card payment",
+            "due_on": "2027-01-22",
+            "cash_paise": -600000,
+            "income_paise": 0,
+            "returned_principal_paise": 0,
+            "certainty": "confirmed",
+            "instrument_id": "58caa13048e54d3aa411e6f6750b964d"
+          }
+        ],
+        "estimated_emi_paise": null
+      },
+      {
+        "id": "2041e35f044241979508f35417690d55",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Fixed deposit",
+        "category": "investment",
+        "kind": "Fixed deposit",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": null,
+        "minimum_due_paise": null,
+        "rate_type": null,
+        "next_reset_on": null,
+        "matures_on": "2027-03-15",
+        "cost_basis_paise": null,
+        "amount_paise": 50000000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": null,
+        "unrealized_gain_paise": null,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 7,
+            "instrument_id": "2041e35f044241979508f35417690d55",
+            "observed_on": "2026-11-30",
+            "amount_paise": 48500000,
+            "category": "investment"
+          },
+          {
+            "id": 8,
+            "instrument_id": "2041e35f044241979508f35417690d55",
+            "observed_on": "2026-12-31",
+            "amount_paise": 49500000,
+            "category": "investment"
+          },
+          {
+            "id": 9,
+            "instrument_id": "2041e35f044241979508f35417690d55",
+            "observed_on": "2027-01-15",
+            "amount_paise": 50000000,
+            "category": "investment"
+          }
+        ],
+        "recorded_activity": [],
+        "upcoming": [
+          {
+            "date": "2027-03-15",
+            "id": "11b67ae530ff4a14870e49d92021939b",
+            "label": "FD maturity",
+            "due_on": "2027-03-15",
+            "cash_paise": 51800000,
+            "income_paise": 1800000,
+            "returned_principal_paise": 50000000,
+            "certainty": "confirmed",
+            "instrument_id": "2041e35f044241979508f35417690d55"
+          }
+        ],
+        "estimated_emi_paise": null
+      },
+      {
+        "id": "d30166672839402ba784c5a8018520c8",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Home loan",
+        "category": "liability",
+        "kind": "Home loan",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": null,
+        "minimum_due_paise": null,
+        "rate_type": "floating",
+        "next_reset_on": "2027-03-01",
+        "matures_on": null,
+        "cost_basis_paise": null,
+        "amount_paise": 86500000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": null,
+        "unrealized_gain_paise": null,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 10,
+            "instrument_id": "d30166672839402ba784c5a8018520c8",
+            "observed_on": "2026-11-30",
+            "amount_paise": 83905000,
+            "category": "liability"
+          },
+          {
+            "id": 11,
+            "instrument_id": "d30166672839402ba784c5a8018520c8",
+            "observed_on": "2026-12-31",
+            "amount_paise": 85635000,
+            "category": "liability"
+          },
+          {
+            "id": 12,
+            "instrument_id": "d30166672839402ba784c5a8018520c8",
+            "observed_on": "2027-01-15",
+            "amount_paise": 86500000,
+            "category": "liability"
+          }
+        ],
+        "recorded_activity": [],
+        "upcoming": [
+          {
+            "date": "2027-01-20",
+            "id": "2b36e58db4ae44a6b89e4063eac3247b",
+            "label": "Home loan EMI",
+            "due_on": "2027-01-20",
+            "cash_paise": -2200000,
+            "income_paise": 0,
+            "returned_principal_paise": 0,
+            "certainty": "confirmed",
+            "instrument_id": "d30166672839402ba784c5a8018520c8"
+          }
+        ],
+        "estimated_emi_paise": null
+      },
+      {
+        "id": "d76b19b8099a44c99c6b5cc40ab86094",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Index mutual fund",
+        "category": "investment",
+        "kind": "Mutual fund",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": null,
+        "minimum_due_paise": null,
+        "rate_type": null,
+        "next_reset_on": null,
+        "matures_on": null,
+        "cost_basis_paise": 32500000,
+        "amount_paise": 38500000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": null,
+        "unrealized_gain_paise": 6000000,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 4,
+            "instrument_id": "d76b19b8099a44c99c6b5cc40ab86094",
+            "observed_on": "2026-11-30",
+            "amount_paise": 37345000,
+            "category": "investment"
+          },
+          {
+            "id": 5,
+            "instrument_id": "d76b19b8099a44c99c6b5cc40ab86094",
+            "observed_on": "2026-12-31",
+            "amount_paise": 38115000,
+            "category": "investment"
+          },
+          {
+            "id": 6,
+            "instrument_id": "d76b19b8099a44c99c6b5cc40ab86094",
+            "observed_on": "2027-01-15",
+            "amount_paise": 38500000,
+            "category": "investment"
+          }
+        ],
+        "recorded_activity": [],
+        "upcoming": [
+          {
+            "date": "2027-02-10",
+            "id": "44476358ffd140dda2e260b89502f535",
+            "label": "Monthly SIP",
+            "due_on": "2027-02-10",
+            "cash_paise": -1200000,
+            "income_paise": 0,
+            "returned_principal_paise": 0,
+            "certainty": "confirmed",
+            "instrument_id": "d76b19b8099a44c99c6b5cc40ab86094"
+          }
+        ],
+        "estimated_emi_paise": null
+      },
+      {
+        "id": "39f11d46e30f4d5abc47c1712cf7ef46",
+        "owner_id": "2736c6f0d3db4ee394c63ee79b2b7e56",
+        "label": "Savings account",
+        "category": "account",
+        "kind": "Savings account",
+        "related_id": null,
+        "target_paise": null,
+        "target_date": null,
+        "archived": 0,
+        "revision": 1,
+        "credit_limit_paise": null,
+        "minimum_due_paise": null,
+        "rate_type": null,
+        "next_reset_on": null,
+        "matures_on": null,
+        "cost_basis_paise": null,
+        "amount_paise": 1800000,
+        "observed_on": "2027-01-15",
+        "available_credit_paise": null,
+        "unrealized_gain_paise": null,
+        "value_status": "recorded",
+        "valuations": [
+          {
+            "id": 1,
+            "instrument_id": "39f11d46e30f4d5abc47c1712cf7ef46",
+            "observed_on": "2026-11-30",
+            "amount_paise": 1746000,
+            "category": "account"
+          },
+          {
+            "id": 2,
+            "instrument_id": "39f11d46e30f4d5abc47c1712cf7ef46",
+            "observed_on": "2026-12-31",
+            "amount_paise": 1782000,
+            "category": "account"
+          },
+          {
+            "id": 3,
+            "instrument_id": "39f11d46e30f4d5abc47c1712cf7ef46",
+            "observed_on": "2027-01-15",
+            "amount_paise": 1800000,
+            "category": "account"
+          }
+        ],
+        "recorded_activity": [
+          {
+            "instrument_id": "39f11d46e30f4d5abc47c1712cf7ef46",
+            "kind": "passive_income",
+            "instrument_kind": "Savings account",
+            "id": "5c596e03abe54149bfac42cbaf4dbd9d",
+            "settled_on": "2027-01-12",
+            "amount_paise": 150000,
+            "interest_paise": null,
+            "principal_paise": null
+          }
+        ],
+        "upcoming": [],
+        "estimated_emi_paise": null
+      }
+    ],
+    "forecast": {
+      "scope": "individual",
+      "currency": "INR",
+      "as_of": "2027-01-15",
+      "horizon_days": 90,
+      "opening_paise": 1800000,
+      "opening_observations": [
+        {
+          "id": "39f11d46e30f4d5abc47c1712cf7ef46",
+          "label": "Savings account",
+          "date": "2027-01-15",
+          "paise": 1800000
+        }
+      ],
+      "recorded_change_paise": 0,
+      "starting_cash_paise": 1800000,
+      "series": [
+        {
+          "date": "2027-01-18",
+          "cash_change_paise": 1500000,
+          "available_cash_paise": 3300000,
+          "events": [
+            {
+              "id": "ef80d0d45f714a44a8653a2bb16ca392",
+              "label": "Expected freelance receipt",
+              "due_on": "2027-01-18",
+              "cash_paise": 1500000,
+              "income_paise": 1500000,
+              "returned_principal_paise": 0,
+              "certainty": "estimated",
+              "instrument_id": "3259c5bde3fd4b95b346f96bad45a9f4"
+            }
+          ]
+        },
+        {
+          "date": "2027-01-20",
+          "cash_change_paise": -2200000,
+          "available_cash_paise": 1100000,
+          "events": [
+            {
+              "id": "2b36e58db4ae44a6b89e4063eac3247b",
+              "label": "Home loan EMI",
+              "due_on": "2027-01-20",
+              "cash_paise": -2200000,
+              "income_paise": 0,
+              "returned_principal_paise": 0,
+              "certainty": "confirmed",
+              "instrument_id": "d30166672839402ba784c5a8018520c8"
+            }
+          ]
+        },
+        {
+          "date": "2027-01-22",
+          "cash_change_paise": -600000,
+          "available_cash_paise": 500000,
+          "events": [
+            {
+              "id": "64005a2eb38f4161b00c43402bb63592",
+              "label": "Planned card payment",
+              "due_on": "2027-01-22",
+              "cash_paise": -600000,
+              "income_paise": 0,
+              "returned_principal_paise": 0,
+              "certainty": "confirmed",
+              "instrument_id": "58caa13048e54d3aa411e6f6750b964d"
+            }
+          ]
+        },
+        {
+          "date": "2027-02-05",
+          "cash_change_paise": 8000000,
+          "available_cash_paise": 8500000,
+          "events": [
+            {
+              "id": "6c237c72ddac43b28c2c9c8277ab9181",
+              "label": "February salary",
+              "due_on": "2027-02-05",
+              "cash_paise": 8000000,
+              "income_paise": 8000000,
+              "returned_principal_paise": 0,
+              "certainty": "confirmed",
+              "instrument_id": "3259c5bde3fd4b95b346f96bad45a9f4"
+            }
+          ]
+        },
+        {
+          "date": "2027-02-10",
+          "cash_change_paise": -1200000,
+          "available_cash_paise": 7300000,
+          "events": [
+            {
+              "id": "44476358ffd140dda2e260b89502f535",
+              "label": "Monthly SIP",
+              "due_on": "2027-02-10",
+              "cash_paise": -1200000,
+              "income_paise": 0,
+              "returned_principal_paise": 0,
+              "certainty": "confirmed",
+              "instrument_id": "d76b19b8099a44c99c6b5cc40ab86094"
+            }
+          ]
+        },
+        {
+          "date": "2027-03-15",
+          "cash_change_paise": 51800000,
+          "available_cash_paise": 59100000,
+          "events": [
+            {
+              "id": "11b67ae530ff4a14870e49d92021939b",
+              "label": "FD maturity",
+              "due_on": "2027-03-15",
+              "cash_paise": 51800000,
+              "income_paise": 1800000,
+              "returned_principal_paise": 50000000,
+              "certainty": "confirmed",
+              "instrument_id": "2041e35f044241979508f35417690d55"
+            }
+          ]
+        }
+      ],
+      "first_gap": null,
+      "first_gap_before_estimated_receipts": {
+        "date": "2027-01-20",
+        "amount_paise": 400000
+      },
+      "missing_inputs": [],
+      "loan_revisions": [],
+      "rule_versions": []
+    }
+  },
+  "/families/fe762385b4fc49dd93d40677e33959d9/dashboard?horizon_days=30": {
+    "scope": "family",
+    "family": {
+      "id": "fe762385b4fc49dd93d40677e33959d9",
+      "name": "Sample household"
+    },
+    "currency": "INR",
+    "as_of": "2027-01-15",
+    "horizon_days": 30,
+    "positions": [
+      {
+        "label": "Joint savings",
+        "category": "account",
+        "amount_paise": 5000000,
+        "observed_on": "2027-01-15",
+        "source": "joint record"
+      }
+    ],
+    "current": {
+      "assets_paise": 5000000,
+      "liabilities_paise": 0,
+      "net_worth_paise": 5000000,
+      "known_count": 1,
+      "missing_count": 0
+    },
+    "history": [
+      {
+        "month": "2026-02",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-03",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-04",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-05",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-06",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-07",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-08",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-09",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-10",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-11",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-12",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2027-01",
+        "assets_paise": 5000000,
+        "liabilities_paise": 0,
+        "net_worth_paise": 5000000,
+        "known_count": 1,
+        "missing_count": 0
+      }
+    ],
+    "bills": [
+      {
+        "id": "e21f2df52777422a8faa08b97d6dded7",
+        "label": "Shared household bill",
+        "payer": "sample",
+        "due_on": "2027-01-21",
+        "amount_paise": 4500000,
+        "paid_paise": 0,
+        "received_paise": 2000000,
+        "eligible_pledged_paise": 1500000,
+        "received_gap_paise": 2500000,
+        "projected_gap_paise": 1000000
+      }
+    ],
+    "goals": [
+      {
+        "id": "8d89a536269c4949a551f595be224a3e",
+        "label": "Emergency reserve",
+        "due_on": "2027-03-01",
+        "amount_paise": 15000000,
+        "received_paise": 0,
+        "eligible_pledged_paise": 0,
+        "received_gap_paise": 15000000,
+        "projected_gap_paise": 15000000
+      }
+    ],
+    "projection": [
+      {
+        "date": "2027-01-21",
+        "projected_gap_paise": 1000000
+      }
+    ],
+    "recorded_activity": [
+      {
+        "month": "2026-02",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-03",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-04",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-05",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-06",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-07",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-08",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-09",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-10",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-11",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-12",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2027-01",
+        "received_paise": 2000000,
+        "payments_paise": null
+      }
+    ],
+    "first_gap": {
+      "date": "2027-01-21",
+      "projected_gap_paise": 1000000
+    },
+    "reminders": [
+      {
+        "id": "e21f2df52777422a8faa08b97d6dded7",
+        "label": "Shared household bill",
+        "payer": "sample",
+        "due_on": "2027-01-21",
+        "amount_paise": 4500000,
+        "paid_paise": 0,
+        "received_paise": 2000000,
+        "eligible_pledged_paise": 1500000,
+        "received_gap_paise": 2500000,
+        "projected_gap_paise": 1000000
+      }
+    ]
+  },
+  "/families/fe762385b4fc49dd93d40677e33959d9/dashboard?horizon_days=90": {
+    "scope": "family",
+    "family": {
+      "id": "fe762385b4fc49dd93d40677e33959d9",
+      "name": "Sample household"
+    },
+    "currency": "INR",
+    "as_of": "2027-01-15",
+    "horizon_days": 90,
+    "positions": [
+      {
+        "label": "Joint savings",
+        "category": "account",
+        "amount_paise": 5000000,
+        "observed_on": "2027-01-15",
+        "source": "joint record"
+      }
+    ],
+    "current": {
+      "assets_paise": 5000000,
+      "liabilities_paise": 0,
+      "net_worth_paise": 5000000,
+      "known_count": 1,
+      "missing_count": 0
+    },
+    "history": [
+      {
+        "month": "2026-02",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-03",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-04",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-05",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-06",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-07",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-08",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-09",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-10",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-11",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2026-12",
+        "assets_paise": null,
+        "liabilities_paise": null,
+        "net_worth_paise": null,
+        "known_count": 0,
+        "missing_count": 1
+      },
+      {
+        "month": "2027-01",
+        "assets_paise": 5000000,
+        "liabilities_paise": 0,
+        "net_worth_paise": 5000000,
+        "known_count": 1,
+        "missing_count": 0
+      }
+    ],
+    "bills": [
+      {
+        "id": "e21f2df52777422a8faa08b97d6dded7",
+        "label": "Shared household bill",
+        "payer": "sample",
+        "due_on": "2027-01-21",
+        "amount_paise": 4500000,
+        "paid_paise": 0,
+        "received_paise": 2000000,
+        "eligible_pledged_paise": 1500000,
+        "received_gap_paise": 2500000,
+        "projected_gap_paise": 1000000
+      }
+    ],
+    "goals": [
+      {
+        "id": "8d89a536269c4949a551f595be224a3e",
+        "label": "Emergency reserve",
+        "due_on": "2027-03-01",
+        "amount_paise": 15000000,
+        "received_paise": 0,
+        "eligible_pledged_paise": 0,
+        "received_gap_paise": 15000000,
+        "projected_gap_paise": 15000000
+      }
+    ],
+    "projection": [
+      {
+        "date": "2027-01-21",
+        "projected_gap_paise": 1000000
+      }
+    ],
+    "recorded_activity": [
+      {
+        "month": "2026-02",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-03",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-04",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-05",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-06",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-07",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-08",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-09",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-10",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-11",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2026-12",
+        "received_paise": null,
+        "payments_paise": null
+      },
+      {
+        "month": "2027-01",
+        "received_paise": 2000000,
+        "payments_paise": null
+      }
+    ],
+    "first_gap": {
+      "date": "2027-01-21",
+      "projected_gap_paise": 1000000
+    },
+    "reminders": [
+      {
+        "id": "e21f2df52777422a8faa08b97d6dded7",
+        "label": "Shared household bill",
+        "payer": "sample",
+        "due_on": "2027-01-21",
+        "amount_paise": 4500000,
+        "paid_paise": 0,
+        "received_paise": 2000000,
+        "eligible_pledged_paise": 1500000,
+        "received_gap_paise": 2500000,
+        "projected_gap_paise": 1000000
+      }
+    ]
+  }
+}

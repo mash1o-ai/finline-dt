@@ -68,7 +68,9 @@ export function Chart({ title, labels, series }: {
   </figure>
 }
 
-export function Dashboard({ onSessionExpired }: { onSessionExpired: () => void }) {
+export function Dashboard({ onSessionExpired, load = request }: {
+  onSessionExpired: () => void; load?: typeof request
+}) {
   const [horizon, setHorizon] = useState('30')
   const [commitmentsOpen, setCommitmentsOpen] = useState(false)
   const [view, setView] = useState('overview')
@@ -79,7 +81,7 @@ export function Dashboard({ onSessionExpired }: { onSessionExpired: () => void }
     let active = true
     setReport(undefined)
     setError('')
-    request<Report>('/dashboard?horizon_days=' + horizon).then(data => {
+    load<Report>('/dashboard?horizon_days=' + horizon).then(data => {
       if (active) setReport(data)
     }).catch(failure => {
       if (!active) return

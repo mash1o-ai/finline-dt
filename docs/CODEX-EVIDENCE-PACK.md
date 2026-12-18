@@ -150,6 +150,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-18 | Persistent SQLite demo frontend delivery | GitHub Actions and Vercel | N/A (tool only) | `deploy/vercel-sqlite-demo` at `00e2fdc` | [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50199538600) and [foundation and Docker](https://github.com/mash1o-ai/finline-dt/actions/runs/50199538567) passed. The [protected staging frontend](https://finline-gmybj9qpc-maheshc276-8903.vercel.app) reached Ready and returned 302 to Vercel sign-in for anonymous requests. An earlier upload was assigned to the public production alias. Automatic review declined cancellation. Anonymous API access on that alias returned 503 because its backend is unconfigured. External HTTPS SQLite host and end-to-end deployment are pending. |
 
+| 2026-12-18 | Public synthetic dashboard demo | Codex | Not exposed | Read-only FinLife walkthrough on Vercel | Added the [sample build](06-deliver/vercel-feasibility.md#public-sample-dashboard) on a dedicated branch. Seeded a temporary SQLite database and exported reports from the existing FastAPI implementation. Verified the demo browser flow without sign-in or live API requests, including dashboard switching, investment and liability details, and the forecast window. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

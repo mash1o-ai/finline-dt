@@ -41,3 +41,9 @@ Generate a dedicated random gateway secret and set it using each provider's secr
 The container applies migrations at startup. Use the backend host's console to run `/app/.venv/bin/python -m app provision demo` against the mounted database and enter a synthetic account passphrase. Use the same volume on restarts and redeployments. Do not mount the local development database into this service.
 
 After deploying a protected preview, sign in through the Vercel URL, save a synthetic balance, restart the backend without replacing its volume, and confirm the balance remains visible after signing in again. Verify that a request to the backend API without the gateway secret is rejected, and that sign-out invalidates the app session. Document both live URLs, the container revision and the verification results in the Evidence Pack. Hosted retention and restore remain blocked under US-12-03.
+
+## Public sample dashboard
+
+The `demo/vercel-synthetic` branch is a separate read-only walkthrough for `finline-dt.vercel.app`. It opens directly into a synthetic household and uses the existing individual and family dashboard components. The sample includes investment and liability details, charts and both forecast windows. It requires no credentials or server-side database and does not accept personal records.
+
+Generate the snapshots with `PYTHONPATH=. backend/.venv/bin/python scripts/generate_sample_demo.py`. The generator creates a disposable SQLite database and runs the same FastAPI routes used by the full application. The public artifact contains only synthetic dashboard responses. Build with `npm run build -- --mode sample` from `frontend/`. The Vercel build config uses this mode. Deploy only the frontend source, excluding the backend gateway from the public demo artifact. The authenticated SQLite demo stays on its own deployment branch and needs the separate persistent backend.

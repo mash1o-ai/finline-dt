@@ -16,12 +16,14 @@ type Report = {
   first_gap: { date: string; projected_gap_paise: number } | null
 }
 
-export function DashboardScope({ onSessionExpired }: { onSessionExpired: () => void }) {
+export function DashboardScope({ onSessionExpired, load = request }: {
+  onSessionExpired: () => void; load?: typeof request
+}) {
   const [families, setFamilies] = useState<Family[]>([])
   const [scope, setScope] = useState('')
   useEffect(() => {
     const controller = new AbortController()
-    request<Family[]>('/families', { signal: controller.signal })
+    load<Family[]>('/families', { signal: controller.signal })
       .then(result => { if (!controller.signal.aborted) setFamilies(result) })
       .catch(error => { if (!controller.signal.aborted && error instanceof SessionError) onSessionExpired() })
     return () => controller.abort()
@@ -31,12 +33,14 @@ export function DashboardScope({ onSessionExpired }: { onSessionExpired: () => v
       <option value="">Individual</option>
       {families.map(family => <option value={family.id} key={family.id}>Family · {family.name}</option>)}
     </select></label>
-    {scope ? <FamilyReport key={scope} familyId={scope} onSessionExpired={onSessionExpired} /> :
-      <Dashboard onSessionExpired={onSessionExpired} />}
+    {scope ? <FamilyReport key={scope} familyId={scope} onSessionExpired={onSessionExpired} load={load} /> :
+      <Dashboard onSessionExpired={onSessionExpired} load={load} />}
   </>
 }
 
-function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSessionExpired: () => void }) {
+function FamilyReport({ familyId, onSessionExpired, load }: {
+  familyId: string; onSessionExpired: () => void; load: typeof request
+}) {
   const [report, setReport] = useState<Report>()
   const [failure, setFailure] = useState('')
   const [horizon, setHorizon] = useState('30')
@@ -53,7 +57,7 @@ function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSess
     const controller = new AbortController()
     setReport(undefined)
     setFailure('')
-    request<Report>('/families/' + familyId + '/dashboard?horizon_days=' + horizon, { signal: controller.signal })
+    load<Report>('/families/' + familyId + '/dashboard?horizon_days=' + horizon, { signal: controller.signal })
       .then(value => { if (!controller.signal.aborted) setReport(value) })
       .catch(error => {
         if (controller.signal.aborted) return
