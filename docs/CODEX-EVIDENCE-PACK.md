@@ -150,6 +150,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-18 | M1 acceptance verification | Codex | Not exposed | `d835a17`, Alembic `0009` | Reran 42 registered cases, 27 backend tests, nine Chromium tests, the component test, TypeScript checks and build. All passed. Verified [GitHub feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50118137241) and [foundation and Compose checks](https://github.com/mash1o-ai/finline-dt/actions/runs/50118137436) on the accepted application revision. |
 | 2026-12-18 | M1 milestone sign-off | Codex | Not exposed | Offline POC with synthetic data | Recorded the [local acceptance](06-deliver/m1-signoff.md) and updated the [completion tracker](02-plan/completion-tracker.csv). The tracker records 41 complete stories and US-12-03 blocked for hosted execution. The local restore limitation when an administrator is absent from the snapshot remains recorded. |
 
+| 2026-12-18 | M1 Linear reconciliation | Codex and Linear | Not exposed | M1 acceptance at `f502d70` | Updated the [FinLife M1 milestone](https://linear.app/m-codex/project/finlife-ee0d08dfaff5) and verified all 42 live issue records against the tracker. 41 issues are Done. [M-9 / US-12-03](https://linear.app/m-codex/issue/M-9/us-12-03-handle-account-deletion) records local acceptance and the hosted release gate. The team has no Blocked workflow state, so M-9 remains in Backlog with a Blocked label. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
