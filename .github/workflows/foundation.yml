@@ -28,6 +28,7 @@ jobs:
         working-directory: frontend
       - run: uv run --offline --no-sync python -m pytest -q
         working-directory: backend
+      - run: node frontend/tests/gateway.test.js
       - run: npm test && npm run build && npm run test:browser
         working-directory: frontend
       - name: Verify separate container images

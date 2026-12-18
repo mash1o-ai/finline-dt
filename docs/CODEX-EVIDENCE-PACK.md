@@ -146,6 +146,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-17 | M1 focused cash-flow delivery verification | GitHub Actions | N/A (tool only) | Instrument setup commit `5ce077f` | [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50117483225) passed all 42 registered checks. [Foundation and Docker](https://github.com/mash1o-ai/finline-dt/actions/runs/50117483174) passed backend, browser, frontend and separate-image checks. Remote M0 remained at `228a280`. |
 
+| 2026-12-18 | Persistent SQLite demo preparation | Codex | Not exposed | User-selected Vercel frontend with a separate FastAPI host | Configured the protected Vercel project for the Vite frontend. Added a same-origin [deployment gateway](06-deliver/vercel-feasibility.md#selected-demo-deployment-with-persistent-sqlite), enforced the gateway credential on data requests, and verified session cookies, sign-out and SQLite readback across recreated app instances. The external HTTPS container host and volume are pending. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

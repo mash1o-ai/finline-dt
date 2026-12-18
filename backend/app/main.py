@@ -7,6 +7,7 @@ import time
 from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.openapi.docs import get_swagger_ui_html
@@ -45,19 +46,25 @@ class Credentials(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
-def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, preview_origin=None, local_retention=False):
+def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, preview_origin=None,
+               local_retention=False, gateway_secret=None):
+    if gateway_secret is not None:
+        origin = urlsplit(preview_origin or "")
+        if (len(gateway_secret) < 32 or origin.scheme != "https" or not origin.hostname
+                or origin.username or origin.password or origin.path or origin.query or origin.fragment):
+            raise ValueError("A protected gateway requires a strong secret and the exact HTTPS frontend origin")
     local_retention = local_retention and preview_origin is None
     engine = engine_for(path)
     dummy_hash = PASSWORDS.hash(secrets.token_urlsafe(32))
     events = deque(maxlen=100)
-    cookie_name = "__Host-finlife_preview" if preview_origin else COOKIE
+    cookie_name = "__Host-finlife" if gateway_secret else "__Host-finlife_preview" if preview_origin else COOKIE
 
     def write_session_cookie(response, token, max_age):
         response.set_cookie(
             cookie_name, token, max_age=max_age, httponly=True,
-            secure=bool(preview_origin), samesite="none" if preview_origin else "strict",
+            secure=bool(preview_origin), samesite="none" if preview_origin and not gateway_secret else "strict",
         )
-        if preview_origin:
+        if preview_origin and not gateway_secret:
             # Python 3.12 does not expose Partitioned through http.cookies.
             response.headers["Set-Cookie"] += "; Partitioned"
 
@@ -139,11 +146,18 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
     @app.middleware("http")
     async def diagnostics(request, call_next):
         request.state.request_id = secrets.token_hex(12)
-        try:
-            response = await call_next(request)
-        except Exception:
-            response = error(request, 503)
-        if request.url.path.startswith("/api/"):
+        api_request = request.url.path.startswith("/api/")
+        if (gateway_secret and api_request and request.url.path != "/api/v1/health"
+                and not secrets.compare_digest(
+                    request.headers.get("x-finlife-gateway", "").encode(), gateway_secret.encode(),
+                )):
+            response = error(request, 403)
+        else:
+            try:
+                response = await call_next(request)
+            except Exception:
+                response = error(request, 503)
+        if api_request:
             if request.scope.get("route"):
                 route = request.scope["route"].path
             else:
@@ -227,6 +241,8 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
     @app.delete("/api/v1/auth/session", status_code=204)
     def logout(request: Request, csrf_token: str = Header(default="", alias="X-CSRF-Token")):
         user = identity(request)
+        if gateway_secret and request.headers.get("origin") != preview_origin:
+            raise HTTPException(403)
         if not secrets.compare_digest(csrf_token.encode(),
                                       user["csrf_token"].encode()):
             raise HTTPException(403)
@@ -272,5 +288,6 @@ def local_app():
         configured_path(),
         static_dir=Path(__file__).resolve().parents[2] / "frontend" / "dist",
         preview_origin=preview_origin,
+        gateway_secret=os.environ.get("FINLIFE_GATEWAY_SECRET"),
         local_retention=not preview_origin,
     )

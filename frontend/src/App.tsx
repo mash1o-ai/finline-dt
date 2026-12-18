@@ -37,7 +37,7 @@ export function App() {
 
   return <main>
     <header>FinLife</header>
-    <p className="scope">Local foundation · Synthetic data</p>
+    <p className="scope">FinLife demo · Synthetic data only</p>
     {session === undefined ? <p role="status">Checking session…</p> : session === null ?
       <form onSubmit={event => {
         event.preventDefault()
@@ -57,7 +57,7 @@ export function App() {
       </form> :
       <section>
         <h1>Signed in as {session.username}</h1>
-        <p>This workspace verifies local sign-in and record isolation.</p>
+        <p>Use synthetic records to explore the demo.</p>
         <div className="actions">
           <button disabled={busy} onClick={() => void act(async () => {
             setRecord((await request<{ label: string }>('/synthetic/' + session.id)).label)

@@ -26,3 +26,18 @@ Vercel documents Vite deployments, FastAPI on Python Functions and URL rewrites.
 3. Apply a migration and rehearse a compatible rollback or a tested recovery with the preview data. Record the exact commit, deployment, schema revision, measured limits and cost assumptions in the [Evidence Pack](../CODEX-EVIDENCE-PACK.md).
 
 A public release would follow the [hosted promotion and rollback process](ci-cd-devops.md#hosted-delivery-and-rollback) and the [public security checks](../03-design/security-design.md#public-launch-checks). This assessment uses the existing code and vendor documentation. Deployment and runtime feasibility still require the preview checks above.
+
+## Selected demo deployment with persistent SQLite
+
+The approved demo topology is a protected Vercel frontend plus the FastAPI container on a separate HTTPS host. The backend needs one writable persistent volume. Use synthetic accounts and records.
+
+| Component | Configuration |
+| --- | --- |
+| Vercel project | Use branch `deploy/vercel-sqlite-demo`, root `frontend/`, and deployment protection. The gateway sends `/api/*` to the configured backend. Set Preview-only server variables `FINLIFE_BACKEND_ORIGIN` and `FINLIFE_GATEWAY_SECRET`. |
+| FastAPI host | Deploy from the same revision using `backend/Dockerfile`. Run one backend replica and mount a persistent volume at `/data` writable by UID 10001. Expose internal port 8000 through HTTPS with `/api/v1/health` as the health check. Set `FINLIFE_DB=/data/finlife.sqlite`, `FINLIFE_PREVIEW_ORIGIN` to the exact protected frontend origin, and the matching `FINLIFE_GATEWAY_SECRET`. |
+
+Generate a dedicated random gateway secret and set it using each provider's secret manager. Browser requests use relative API paths. The gateway only forwards the FinLife session cookie, required request headers and the requested API path. The backend requires the shared gateway secret for data requests and checks the configured HTTPS origin on mutations. Deploy the preview with Vercel Authentication enabled.
+
+The container applies migrations at startup. Use the backend host's console to run `/app/.venv/bin/python -m app provision demo` against the mounted database and enter a synthetic account passphrase. Use the same volume on restarts and redeployments. Do not mount the local development database into this service.
+
+After deploying a protected preview, sign in through the Vercel URL, save a synthetic balance, restart the backend without replacing its volume, and confirm the balance remains visible after signing in again. Verify that a request to the backend API without the gateway secret is rejected, and that sign-out invalidates the app session. Document both live URLs, the container revision and the verification results in the Evidence Pack. Hosted retention and restore remain blocked under US-12-03.
