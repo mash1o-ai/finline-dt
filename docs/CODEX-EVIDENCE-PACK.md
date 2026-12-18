@@ -146,6 +146,9 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-17 | M1 focused cash-flow delivery verification | GitHub Actions | N/A (tool only) | Instrument setup commit `5ce077f` | [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50117483225) passed all 42 registered checks. [Foundation and Docker](https://github.com/mash1o-ai/finline-dt/actions/runs/50117483174) passed backend, browser, frontend and separate-image checks. Remote M0 remained at `228a280`. |
 
+| 2026-12-18 | Vercel deployment preparation | Codex | Not exposed | Full implemented M1 application, protected hosted preview | Created the [protected Vercel project](https://vercel.com/maheshc276-8903/finline-dt). Added same-origin Vercel Services routing, a hosted FastAPI entry point, PostgreSQL support and explicit migration and account provisioning commands. The [deployment guide](06-deliver/vercel-feasibility.md#protected-full-app-preview) records the missing Preview database connection and hosted retention boundary. |
+| 2026-12-18 | Hosted compatibility verification | Codex | Not exposed | SQLite regression and PostgreSQL | Local feature validation passed all 42 registered cases, the frontend component test and build passed, and the PostgreSQL smoke test covered schema upgrade, secure sign-in and readback across two app instances. A separate real PostgreSQL run exercised 43 existing acceptance cases. The local backup and deletion policy remains scoped to SQLite. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

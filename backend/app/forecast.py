@@ -9,6 +9,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
+from .storage import begin_snapshot
 from .calculation_rules import Accrual, LoanRate, Rule, RuleKey, accrue, loan_rate, repayment_preview
 from .calendar_planning import owner_commitments, scheduled_dates
 from .families import locked_write, mutation_identity
@@ -250,7 +251,7 @@ def forecast_router(engine, identity, clock, preview_origin):
         if day > today() or day > date.max - timedelta(days=int(horizon_days)):
             raise HTTPException(422)
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             return make_forecast(connection, user["id"], day, int(horizon_days))
 
     @router.get("/calculation-rules")
@@ -387,9 +388,9 @@ def forecast_router(engine, identity, clock, preview_origin):
             result = connection.exec_driver_sql(
                 "INSERT INTO loan_schedule_revision "
                 "(instrument_id, recorded_at, request_key, status, terms, previous_schedule) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
                 (instrument_id, int(clock()), key, status, json.dumps(terms, default=str), json.dumps(previous)),
             )
-            return {"id": result.lastrowid, "status": status, "terms": terms, "previous_schedule": previous}
+            return {"id": result.scalar_one(), "status": status, "terms": terms, "previous_schedule": previous}
 
     return router

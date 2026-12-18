@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .storage import begin_snapshot
 from .families import family_scope, locked_write, mutation_identity
 from .inventory import Label, Money, PositiveMoney, Revision, owned_instrument
 
@@ -150,7 +151,7 @@ def assemble_plan(connection, family_id, actor, today):
 def end_planning_membership(connection, family_id, account_id, actor, clock):
     rows = connection.exec_driver_sql(
         "SELECT r.id FROM family_plan_record r WHERE r.family_id = ? AND (r.payer_id = ? "
-        "OR EXISTS (SELECT 1 FROM family_plan_interest p WHERE p.record_id = r.id AND p.account_id = ? AND p.can_edit) "
+        "OR EXISTS (SELECT 1 FROM family_plan_interest p WHERE p.record_id = r.id AND p.account_id = ? AND p.can_edit <> 0) "
         "OR EXISTS (SELECT 1 FROM family_plan_contribution c WHERE c.record_id = r.id AND c.account_id = ? AND c.status = 'pledged') "
         "OR EXISTS (SELECT 1 FROM family_plan_link l JOIN instrument i ON l.instrument_id = i.id "
         "WHERE l.record_id = r.id AND i.owner_id = ?))",
@@ -189,7 +190,7 @@ def planning_router(engine, identity, clock, preview_origin):
             if target["kind"] not in JOINT:
                 raise HTTPException(422)
             duplicate = connection.exec_driver_sql(
-                "SELECT 1 FROM family_plan_record WHERE joint_record_id = ? AND due_on = ? AND id IS NOT ?",
+                "SELECT 1 FROM family_plan_record WHERE joint_record_id = ? AND due_on = ? AND id IS DISTINCT FROM ?",
                 (body.joint_record_id, body.due_on.isoformat(), record_id),
             ).first()
             if duplicate:
@@ -204,7 +205,7 @@ def planning_router(engine, identity, clock, preview_origin):
     @router.get("")
     def read(family_id: str, user=Depends(identity)):
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             family_scope(connection, family_id, user["id"])
             return assemble_plan(connection, family_id, user["id"], today().isoformat())
 
@@ -282,7 +283,7 @@ def planning_router(engine, identity, clock, preview_origin):
             connection.exec_driver_sql(
                 "INSERT INTO family_plan_interest VALUES (?, ?, ?, ?) ON CONFLICT(record_id, account_id) DO UPDATE SET "
                 "share_bps = excluded.share_bps, can_edit = excluded.can_edit",
-                (record_id, account_id, body.share_bps, body.can_edit),
+                (record_id, account_id, body.share_bps, int(body.can_edit)),
             )
             audit(connection, record_id, user["id"], clock, "ownership_updated",
                   {"account_id": account_id, **body.model_dump()})
@@ -325,7 +326,7 @@ def planning_router(engine, identity, clock, preview_origin):
     @router.get("/records/{record_id}/history")
     def history(family_id: str, record_id: str, user=Depends(identity)):
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             family_scope(connection, family_id, user["id"])
             plan_record(connection, family_id, record_id)
             rows = connection.exec_driver_sql(
@@ -404,7 +405,7 @@ def planning_router(engine, identity, clock, preview_origin):
             )
             connection.exec_driver_sql(
                 "INSERT INTO family_payment_day VALUES (?, ?, ?) ON CONFLICT(record_id, day) "
-                "DO UPDATE SET amount_paise = amount_paise + excluded.amount_paise",
+                "DO UPDATE SET amount_paise = family_payment_day.amount_paise + excluded.amount_paise",
                 (record_id, today().isoformat(), body.amount_paise),
             )
             audit(connection, record_id, user["id"], clock, "payment_recorded", {"amount_paise": body.amount_paise})

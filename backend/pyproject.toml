@@ -12,6 +12,11 @@ dependencies = [
     "uvicorn>=0.57.0",
 ]
 
+[project.optional-dependencies]
+hosted = [
+    "psycopg[binary]>=3.2,<4",
+]
+
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",

@@ -5,7 +5,7 @@ import os
 import secrets
 import time
 from collections import deque
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
@@ -21,13 +21,13 @@ from starlette.exceptions import HTTPException as StarletteError
 from .account_controls import account_controls_router
 from .calendar_planning import calendar_router
 from .dashboard import dashboard_router
-from .families import family_router
+from .families import check_origin, family_router
 from .family_dashboard import family_dashboard_router
 from .family_planning import planning_router
 from .forecast import forecast_router
 from .inventory import inventory_router
 from .local_retention import database_lock, maintain
-from .storage import PASSWORDS, engine_for
+from .storage import PASSWORDS, engine_for, postgres_url, serialize_write
 
 COOKIE = "finlife_session"
 SESSION_SECONDS = 8 * 3600
@@ -45,19 +45,22 @@ class Credentials(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
-def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, preview_origin=None, local_retention=False):
-    local_retention = local_retention and preview_origin is None
+def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, preview_origin=None,
+               local_retention=False, hosted=False):
+    if hosted and postgres_url(path) is None:
+        raise ValueError("Hosted FinLife requires PostgreSQL")
+    local_retention = local_retention and preview_origin is None and not hosted
     engine = engine_for(path)
     dummy_hash = PASSWORDS.hash(secrets.token_urlsafe(32))
     events = deque(maxlen=100)
-    cookie_name = "__Host-finlife_preview" if preview_origin else COOKIE
+    cookie_name = "__Host-finlife" if hosted else "__Host-finlife_preview" if preview_origin else COOKIE
 
     def write_session_cookie(response, token, max_age):
         response.set_cookie(
             cookie_name, token, max_age=max_age, httponly=True,
-            secure=bool(preview_origin), samesite="none" if preview_origin else "strict",
+            secure=hosted or bool(preview_origin), samesite="none" if preview_origin and not hosted else "strict",
         )
-        if preview_origin:
+        if preview_origin and not hosted:
             # Python 3.12 does not expose Partitioned through http.cookies.
             response.headers["Set-Cookie"] += "; Partitioned"
 
@@ -82,7 +85,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
 
     @asynccontextmanager
     async def lifespan(_app):
-        with database_lock(path):
+        with (nullcontext() if hosted else database_lock(path)):
             if local_retention:
                 await asyncio.to_thread(maintain, path, int(clock()))
             stop = asyncio.Event()
@@ -101,6 +104,8 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
         title="FinLife Foundation", version="0.1.0", lifespan=lifespan,
         openapi_url="/api/openapi.json", docs_url=None, redoc_url=None,
     )
+
+    app.state.hosted = hosted
 
     # The M0 schema uses OpenAPI 3.0 constructs supported by the bundled UI.
     app.openapi_version = "3.0.3"
@@ -184,10 +189,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
 
     @app.post("/api/v1/auth/session")
     def login(credentials: Credentials, response: Response, request: Request):
-        origin = request.headers.get("origin")
-        expected_origin = preview_origin or str(request.base_url).rstrip("/")
-        if (origin or preview_origin) and origin != expected_origin:
-            raise HTTPException(403)
+        check_origin(request, preview_origin)
         username = credentials.username.strip().casefold()
         now = int(clock())
         key = digest(username)
@@ -195,7 +197,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
             connection.exec_driver_sql("DELETE FROM login_attempt WHERE expires <= ?", (now,))
             attempt = connection.exec_driver_sql(
                 "INSERT INTO login_attempt VALUES (?, 1, ?) ON CONFLICT(key) "
-                "DO UPDATE SET count = count + 1 RETURNING count",
+                "DO UPDATE SET count = login_attempt.count + 1 RETURNING count",
                 (key, now + 60),
             ).scalar_one()
             account = connection.exec_driver_sql(
@@ -207,7 +209,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
             raise HTTPException(401)
         token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
         with engine.begin() as connection:
-            connection.exec_driver_sql("BEGIN IMMEDIATE")
+            serialize_write(connection)
             if connection.exec_driver_sql("SELECT 1 FROM account WHERE id = ?", (account.id,)).first() is None:
                 raise HTTPException(401)
             connection.exec_driver_sql("DELETE FROM login_attempt WHERE key = ?", (key,))
@@ -226,6 +228,8 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
 
     @app.delete("/api/v1/auth/session", status_code=204)
     def logout(request: Request, csrf_token: str = Header(default="", alias="X-CSRF-Token")):
+        if hosted:
+            check_origin(request, preview_origin)
         user = identity(request)
         if not secrets.compare_digest(csrf_token.encode(),
                                       user["csrf_token"].encode()):

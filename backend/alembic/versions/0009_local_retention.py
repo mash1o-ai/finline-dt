@@ -36,7 +36,7 @@ def upgrade():
             day = datetime.fromtimestamp(row["changed_at"], UTC).date().isoformat()
             connection.exec_driver_sql(
                 "INSERT INTO family_payment_day VALUES (?, ?, ?) ON CONFLICT(record_id, day) "
-                "DO UPDATE SET amount_paise = amount_paise + excluded.amount_paise",
+                "DO UPDATE SET amount_paise = family_payment_day.amount_paise + excluded.amount_paise",
                 (row["record_id"], day, data["amount_paise"]),
             )
         else:

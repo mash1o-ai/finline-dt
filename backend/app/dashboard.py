@@ -6,6 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 
+from .storage import begin_snapshot
 from .forecast import make_forecast
 from .inventory import BALANCE_STALE_DAYS, INSTRUMENTS, INFLOWS, PAYOUTS
 
@@ -122,7 +123,7 @@ def dashboard_router(engine, identity, clock):
     def dashboard(horizon_days: Literal["30", "90"] = "30", user=Depends(identity)):
         day = datetime.fromtimestamp(clock(), UTC).date()
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             return assemble_dashboard(connection, user["id"], day, int(horizon_days))
 
     return router

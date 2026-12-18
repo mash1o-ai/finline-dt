@@ -9,6 +9,7 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+from .storage import begin_snapshot
 from .families import family_scope, locked_write, mutation_identity
 
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -40,7 +41,7 @@ def cash_creation_id(operation, owner, instrument_id, key):
 
 def guided_cash_exists(connection, instrument_id, kind, due):
     return connection.exec_driver_sql(
-        "SELECT 1 FROM cash_event WHERE instrument_id = ? AND kind = ? AND due_on IS ? "
+        "SELECT 1 FROM cash_event WHERE instrument_id = ? AND kind = ? AND due_on IS NOT DISTINCT FROM ? "
         "AND cancelled_at IS NULL LIMIT 1", (instrument_id, kind, due),
     ).first() is not None
 
@@ -161,7 +162,7 @@ ACTIVE_GRANT_JOINS = (
 )
 ACTIVE_GRANT_FILTER = (
     "g.family_id = ? AND g.revoked_at IS NULL AND NOT i.archived "
-    "AND m.departed_at IS NULL AND m.invitation_id IS g.membership_invitation_id"
+    "AND m.departed_at IS NULL AND m.invitation_id IS NOT DISTINCT FROM g.membership_invitation_id"
 )
 
 
@@ -346,7 +347,7 @@ def inventory_router(engine, identity, clock, preview_origin):
     def calendar(as_of: date | None = None, user=Depends(identity)):
         day = as_of.isoformat() if as_of else today()
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             return event_views(connection, EVENTS + " ORDER BY e.due_on IS NULL, e.due_on, e.id",
                                (user["id"],), day)
 
@@ -438,7 +439,7 @@ def inventory_router(engine, identity, clock, preview_origin):
     def summary(as_of: date | None = None, user=Depends(identity)):
         day = as_of.isoformat() if as_of else today()
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             items = connection.exec_driver_sql(
                 INSTRUMENTS + " WHERE i.owner_id = ? AND NOT i.archived", (day, user["id"]),
             ).mappings().all()
@@ -472,7 +473,7 @@ def inventory_router(engine, identity, clock, preview_origin):
     @router.post("/inventory/funding-preview")
     def preview_funding(body: FundingInput, user=Depends(identity)):
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             bill = owned_event(connection, user["id"], body.bill_id)
             receipt = connection.exec_driver_sql(
                 "SELECT s.*, e.kind FROM cash_settlement s JOIN cash_event e ON e.id = s.event_id "
@@ -496,7 +497,7 @@ def inventory_router(engine, identity, clock, preview_origin):
     @router.get("/families/{family_id}/shared-items", response_model=list[SharedItem])
     def shared_items(family_id: str, user=Depends(identity)):
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             family_scope(connection, family_id, user["id"])
             return [projection(row) for row in authorized_shared_items(connection, family_id, today())]
 
@@ -510,7 +511,7 @@ def inventory_router(engine, identity, clock, preview_origin):
     @router.get("/families/{family_id}/grants/{instrument_id}", response_model=SharedItem)
     def share_preview(family_id: str, instrument_id: str, user=Depends(identity)):
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             return grant_item(connection, family_id, instrument_id, user["id"])
 
     @router.put("/families/{family_id}/grants/{instrument_id}", response_model=SharedItem)

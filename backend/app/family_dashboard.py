@@ -6,6 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 
+from .storage import begin_snapshot
 from .dashboard import VALUED, net_worth, recent_months
 from .families import family_scope
 from .family_planning import JOINT, assemble_plan
@@ -108,7 +109,7 @@ def family_dashboard_router(engine, identity, clock):
     @router.get("/{family_id}/dashboard")
     def dashboard(family_id: str, horizon_days: Literal["30", "90"] = "30", user=Depends(identity)):
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             family = family_scope(connection, family_id, user["id"])
             day = datetime.fromtimestamp(clock(), UTC).date()
             return family_report(connection, family, user["id"], day, int(horizon_days))

@@ -26,3 +26,14 @@ Vercel documents Vite deployments, FastAPI on Python Functions and URL rewrites.
 3. Apply a migration and rehearse a compatible rollback or a tested recovery with the preview data. Record the exact commit, deployment, schema revision, measured limits and cost assumptions in the [Evidence Pack](../CODEX-EVIDENCE-PACK.md).
 
 A public release would follow the [hosted promotion and rollback process](ci-cd-devops.md#hosted-delivery-and-rollback) and the [public security checks](../03-design/security-design.md#public-launch-checks). This assessment uses the existing code and vendor documentation. Deployment and runtime feasibility still require the preview checks above.
+
+## Protected full-app preview
+
+The [Vercel project](https://vercel.com/maheshc276-8903/finline-dt) was created with deployment protection enabled. The repository's Vercel Services configuration routes the React frontend and FastAPI backend under one origin. Vercel Services is in beta. The supported preview data is synthetic. Hosted account deletion and hosted backup/restore policy remain pending under US-12-03.
+
+1. In the existing Vercel project, add a dedicated Neon PostgreSQL database through Marketplace. Enable its TLS connection URL as the server-only `DATABASE_URL` variable for Preview. Check the project's plan and the database plan before accepting any charge. Preserve Vercel Authentication on the preview.
+2. From `backend/` in a trusted admin environment with the dedicated database URL set, run `uv sync --locked --extra hosted`, then `uv run --offline --no-sync python -m app migrate-hosted`. Use `uv run --offline --no-sync python -m app provision-hosted demo` to create a synthetic account with a private passphrase. Keep the database URL and passphrase out of source control and build logs. Application requests do not run migrations.
+3. Deploy the tested revision to a protected Preview. Verify that the same HTTPS origin serves the React application and `/api/v1/health`. Sign in, record a synthetic balance, verify the forecast, then sign in again after a second deployment to confirm the database keeps records. Verify member access and sign-out.
+4. Keep local and hosted backup operations in their respective environments. The SQLite retention commands are for the local POC. A rollout using real financial records needs the approved hosted retention and restore policy.
+
+The FastAPI service requires PostgreSQL at startup and uses secure same-origin session cookies. PostgreSQL API writes preserve the existing serialized validation boundary with a transaction lock, while reports use repeatable-read snapshots. This favors correct pacing for the initial preview. Database load and availability should be measured before opening access beyond the protected preview.
