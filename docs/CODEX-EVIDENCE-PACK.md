@@ -166,6 +166,10 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-22 | PostgreSQL deployment integration into M1 | Codex | Not exposed | phase-1-personal-family-planning | At the project owner's request, fast-forwarded M1 from 2d94fd6 through deployment commit f53f248 and made M1 the active working branch. Verified [feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50993682989) and [foundation and PostgreSQL Compose](https://github.com/mash1o-ai/finline-dt/actions/runs/50993682872) on the integrated deployment revision. The hosted account deletion release gate still applies. |
 
+| 2026-12-22 | M1 frontend design review | Codex | Not exposed | BR-01, BR-02, BR-04, BR-06, BR-09, BR-12 | Compared [six concepts](03-design/FinLife-UI-concepts.pdf) with the existing M1 views. Retained the existing record entry flow and deferred the M2 scenario simulator. |
+| 2026-12-22 | M1 frontend implementation | Codex | Not exposed | Individual and family planning | [Home and individual reports](../frontend/src/Dashboard.tsx), [scope and coverage](../frontend/src/DashboardScope.tsx), [pledge preview](../frontend/src/FamilyPlanning.tsx), [responsive styles](../frontend/src/styles.css). Printing uses the browser. No backend changes. |
+| 2026-12-22 | M1 frontend verification | Codex | Not exposed | Local Chromium and build | Reviewed [desktop](05-test/ui/m1-desktop.png) and [mobile](05-test/ui/m1-mobile.png) using isolated fixtures. Production build, two [unit tests](../frontend/tests/screen.test.tsx) and nine browser scenarios passed, including [forecast and navigation](../frontend/tests/forecast.spec.ts). Local only. Hosted UI and physical print output unverified. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

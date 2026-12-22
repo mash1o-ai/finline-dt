@@ -8,6 +8,7 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Signed in as ' + username })).toBeVisible()
+  await page.getByRole('button', { name: 'Family', exact: true }).click()
 }
 
 test('local inventory shows dated events and only explicitly shared items reach family', async ({ browser }) => {
@@ -73,7 +74,7 @@ test('local inventory shows dated events and only explicitly shared items reach 
     const shared = admin.getByRole('region', { name: 'Family shared items' })
     await expect(shared).toContainText('Community membership')
     await expect(shared).not.toContainText(/Private vehicle|Synthetic private note|Membership renewal/)
-    await admin.getByRole('button', { name: 'Dashboard', exact: true }).click()
+    await admin.getByRole('button', { name: 'Home', exact: true }).click()
     await admin.getByLabel('Dashboard scope').selectOption({ label: 'Family · Inventory family' })
     const familyDashboard = admin.getByRole('region', { name: 'Family dashboard' })
     await expect(familyDashboard.getByRole('heading', { name: 'Family dashboard · Inventory family' })).toBeVisible()
@@ -87,7 +88,7 @@ test('local inventory shows dated events and only explicitly shared items reach 
     await expect(familyDashboard.getByRole('heading', { name: 'Family dashboard · Inventory family' })).toBeVisible()
     await expect(familyDashboard).not.toContainText('Community membership')
     await admin.getByLabel('Dashboard scope').selectOption({ label: 'Individual' })
-    await expect(admin.getByRole('heading', { name: 'Individual dashboard', exact: true })).toBeVisible()
+    await expect(admin.getByRole('heading', { name: 'Your month ahead', exact: true })).toBeVisible()
     await admin.getByRole('button', { name: 'My money' }).click()
     await admin.getByRole('combobox', { name: 'Family for sharing' }).selectOption({ label: 'Inventory family' })
     await admin.getByRole('button', { name: 'Refresh inventory' }).click()

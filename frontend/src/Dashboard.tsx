@@ -29,6 +29,7 @@ type Report = {
 
 const formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 export const money = (value: Amount) => value === null ? 'Unknown' : formatter.format(value / 100)
+const shortDate = (date: string) => new Date(date+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
 const readable = (value: string) => value.replaceAll('_', ' ')
 
 export function Chart({ title, labels, series }: {
@@ -39,6 +40,8 @@ export function Chart({ title, labels, series }: {
   const range = maximum - minimum || 1
   return <figure className="dashboard-chart">
     <figcaption>{title} (INR)</figcaption>
+    {title === 'Projected daily available cash' || title.includes('net worth') ?
+      <Trend labels={labels} values={series[0].values} step={series.length > 1} gap={series[1]?.values} /> :
     <div className="dashboard-chart-scroll">
       <div className="dashboard-plot" aria-hidden="true" style={{ minWidth: Math.max(300, labels.length * 12) }}>
         <div className="dashboard-zero" style={{ bottom: (0 - minimum) / range * 100 + '%' }} />
@@ -52,7 +55,7 @@ export function Chart({ title, labels, series }: {
           })}
         </div>)}
       </div>
-    </div>
+    </div>}
     {series.length > 1 && <ul className="chart-legend">{series.map((line, index) => <li key={line.label}>
       <span aria-hidden="true" className={'dashboard-bar bar-' + index} />{line.label}
     </li>)}</ul>}
@@ -68,7 +71,7 @@ export function Chart({ title, labels, series }: {
   </figure>
 }
 
-export function Dashboard({ onSessionExpired }: { onSessionExpired: () => void }) {
+export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (next: string) => void; reports?: boolean; onSessionExpired: () => void }) {
   const [horizon, setHorizon] = useState('30')
   const [commitmentsOpen, setCommitmentsOpen] = useState(false)
   const [view, setView] = useState('overview')
@@ -107,8 +110,11 @@ export function Dashboard({ onSessionExpired }: { onSessionExpired: () => void }
     return cash
   })
 
+  if (reports) return error ? <p role="alert">{error}</p> : report ? <MonthlyReport rows={report.monthly_cash_flow}/> : <p role="status">Loading report…</p>
   return <section className="inventory dashboard" aria-label="Individual dashboard">
-    <h2>Individual dashboard</h2>
+    <div className="heading"><div><h2>Your month ahead</h2>
+      <p><span>Individual dashboard</span>{report && ' · As of ' + report.as_of} · Based on recorded balances and upcoming events</p></div>
+      <button onClick={() => navigate('add')}>＋ Add a record</button></div>
     <div className="actions" aria-label="Dashboard views">
       {[['overview', 'Overview'], ['investment', 'Investments'], ['liability', 'Liabilities']].map(([value, label]) =>
         <button key={value} type="button" aria-pressed={view === value} onClick={() => { setView(value); setKind('') }}>{label}</button>)}
@@ -116,17 +122,15 @@ export function Dashboard({ onSessionExpired }: { onSessionExpired: () => void }
     {error && <p role="alert">{error}</p>}
     {!report && !error && <p role="status">Loading dashboard…</p>}
     {report && forecast && month && view === 'overview' && <>
-      <h3>Cash outlook</h3>
-      <label>Projection window<select value={horizon} onChange={event => setHorizon(event.target.value)}>
-        <option value="30">Next 30 days</option><option value="90">Next 90 days</option>
-      </select></label>
-      <dl><dt>Available cash on {report.as_of}</dt><dd>{money(forecast.starting_cash_paise)}</dd>
-        <dt>First projected shortfall</dt><dd>{gap ? money(gap.amount_paise) + ' on ' + gap.date
-          : forecast.starting_cash_paise === null ? 'Unknown' : 'None in this window'}</dd>
-        {gapWithoutEstimates && (gap?.date !== gapWithoutEstimates.date || gap?.amount_paise !== gapWithoutEstimates.amount_paise) && <>
-          <dt>Shortfall without estimated receipts</dt><dd>{money(gapWithoutEstimates.amount_paise)} on {gapWithoutEstimates.date}</dd>
-        </>}
-      </dl>
+      <div className="grid">
+      <article className="hero">
+        <small>{gap ? 'First projected shortfall' : 'Cash forecast · ' + horizon + ' days'}</small>
+        <h3>{gap ? money(gap.amount_paise) + ' short on ' + shortDate(gap.date) :
+          forecast.starting_cash_paise === null ? 'Plan for your next bill' : 'No shortfall projected'}</h3>
+        <p>{forecast.starting_cash_paise === null ? 'Start with a spendable balance and your next payment.' :
+          forecast.missing_inputs.length ? 'Partial forecast based on known amounts.' : 'Based on your scheduled payments and receipts.'}</p>
+        {!explainedGap && <button onClick={() => navigate(forecast.starting_cash_paise === null ? 'add' : 'forecast')}>
+          {forecast.starting_cash_paise === null ? 'Add a balance' : 'See forecast'} →</button>}
       {forecast.missing_inputs.length > 0 && <details><summary>Partial forecast · missing inputs</summary>
         <ul>{forecast.missing_inputs.map((item, index) => <li key={index}>{item.code === 'stale_opening_balance' && 'Opening balance needs updating · '}{item.label}</li>)}</ul>
       </details>}
@@ -141,14 +145,35 @@ export function Dashboard({ onSessionExpired }: { onSessionExpired: () => void }
             ? <a href={'#dashboard-event-' + event.id} onClick={() => setCommitmentsOpen(true)}>{event.label}</a>
             : event.label} · {money(event.cash_paise)} · {event.certainty}</li>)}</ul>
       </details>}
-      {movements.some(event => event.cash_paise < 0) && <details open={commitmentsOpen} onToggle={event => setCommitmentsOpen(event.currentTarget.open)}><summary>Upcoming commitments</summary>
-        <ul>{movements.filter(event => event.cash_paise < 0).map(event =>
-          <li key={event.id} id={'dashboard-event-' + event.id}>{event.due_on} · {event.label} · {money(-event.cash_paise)} · {event.certainty}</li>)}</ul>
-      </details>}
+      </article>
+      <article className="panel"><h3>Today’s balances</h3>
+      <dl><dt>Cash available</dt><dd>{money(forecast.starting_cash_paise)}</dd>
+        <dt>Net worth</dt><dd>{money(report.current.net_worth_paise)}</dd>
+        {gapWithoutEstimates && (gap?.date !== gapWithoutEstimates.date || gap?.amount_paise !== gapWithoutEstimates.amount_paise) && <>
+          <dt>Shortfall without estimated receipts</dt><dd>{money(gapWithoutEstimates.amount_paise)} on {gapWithoutEstimates.date}</dd>
+        </>}
+      </dl><p>Net worth includes assets you can’t spend today.</p></article>
+      <article className="panel"><div className="heading"><h3>Cash forecast</h3>
+        <div className="switch">{['30','90'].map(days => <button key={days} aria-pressed={days === horizon} onClick={() => setHorizon(days)}>{days} days</button>)}</div></div>
       <Chart title="Projected daily available cash" labels={forecastDays} series={[
         { label: 'Projected cash', values: cashSeries },
         { label: 'First shortfall', values: forecastDays.map(day => day === gap?.date ? -gap.amount_paise : null) },
       ]} />
+      <dl><dt>Projected cash on {forecastDays.at(-1)}</dt><dd>{money(cashSeries.at(-1) ?? null)}</dd></dl></article>
+      <article className="panel"><div className="heading"><h3>Coming up</h3>
+        <button className="link" onClick={() => navigate('calendar')}>View calendar</button></div>
+        {!movements.length && <p>No upcoming events in this window.</p>}
+        {movements.slice(0,4).map(event => <div className="event" key={event.id}>
+          <time dateTime={event.date}>{new Date(event.date+'T00:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'})}</time>
+          <div><strong>{event.label}</strong><br/>{event.certainty}</div>
+          <strong className={event.cash_paise < 0 ? 'negative' : 'positive'}>{money(event.cash_paise)}</strong>
+        </div>)}
+      {movements.some(event => event.cash_paise < 0) && <details open={commitmentsOpen} onToggle={event => setCommitmentsOpen(event.currentTarget.open)}><summary>Upcoming commitments</summary>
+        <ul>{movements.filter(event => event.cash_paise < 0).map(event =>
+          <li key={event.id} id={'dashboard-event-' + event.id}>{event.due_on} · {event.label} · {money(-event.cash_paise)} · {event.certainty}</li>)}</ul>
+      </details>}
+      </article></div>
+      <div className="grid"><article className="panel">
       <h3>Current position</h3>
       <dl><dt>Net worth as of {report.as_of}</dt><dd>{money(report.current.net_worth_paise)}</dd>
         <dt>Assets</dt><dd>{money(report.current.assets_paise)}</dd>
@@ -160,20 +185,20 @@ export function Dashboard({ onSessionExpired }: { onSessionExpired: () => void }
       </details>
       <Chart title="Current assets and liabilities" labels={['Assets', 'Liabilities']}
         series={[{ label: 'Recorded value', values: [report.current.assets_paise, report.current.liabilities_paise] }]} />
-      <h3>Recorded cash flow · {month.month}</h3>
+      </article><article className="panel"><h3>Recorded cash flow · {month.month}</h3>
       {month.recorded_count ? <dl><dt>Income</dt><dd>{money(month.income_paise)}</dd><dt>Passive income within total</dt><dd>{money(month.passive_paise)}</dd>
         <dt>Outflows</dt><dd>{money(month.outflows_paise)}</dd><dt>Surplus</dt><dd>{money(month.surplus_paise)}</dd>
         {Object.entries(month.outflow_breakdown).map(([label, amount]) => <React.Fragment key={label}>
           <dt>{readable(label)}</dt><dd>{money(amount)}</dd></React.Fragment>)}</dl> : <p>No recorded cash activity this month.</p>}
       {month.unknown_payout_splits > 0 && <p>Income excludes unclassified payout components.</p>}
-      <h3>Recorded history</h3>
+      </article></div><article className="panel"><h3>How your net worth changed</h3>
       {report.history.some(row => row.net_worth_paise !== null) ? <Chart title="Recorded net worth" labels={report.history.map(row =>
         row.observed_on ? row.observed_on + (row.missing_count ? ' (partial)' : '') : row.month)}
         series={[{ label: 'Net worth', values: report.history.map(row => row.net_worth_paise) }]} /> : <p>No dated net-worth history.</p>}
       <Chart title="Recorded monthly cash flow" labels={report.monthly_cash_flow.map(row => row.month)}
         series={[{ label: 'Income', values: report.monthly_cash_flow.map(row => row.recorded_count ? row.income_paise : null) },
           { label: 'Outflows', values: report.monthly_cash_flow.map(row => row.recorded_count ? row.outflows_paise : null) }]} />
-    </>}
+    </article></>}
     {report && view !== 'overview' && <>
       <h3>{view === 'investment' ? 'Investments' : 'Liabilities'}</h3>
       <label>Filter by type<select value={kind} onChange={event => setKind(event.target.value)}>
@@ -216,4 +241,70 @@ function InvestmentAllocation({ items }: { items: Item[] }) {
     <p>{items.filter(item => item.amount_paise === null).length} holdings without a value</p>
     <ul>{[...groups].map(([name, amount]) => <li key={name}>{name} · {money(amount)}</li>)}</ul>
   </details>
+}
+
+function Trend({ labels, values, step, gap }: {labels: string[]; values: Amount[]; step: boolean; gap?: Amount[]}) {
+  const known = values.filter((value): value is number => value !== null)
+  if (!known.length) return <p>No dated balances available for this period.</p>
+  const low = Math.min(...known, 0)
+  const high = Math.max(...known, 0)
+  const x = (index: number) => 108 + index * 478 / Math.max(1, labels.length - 1)
+  const y = (amount: number) => 158 - (amount - low) * 140 / (high - low || 1)
+  return <svg className="trend" viewBox="0 0 600 200" aria-hidden="true">
+    {(low === high ? [low] : [high, (low+high)/2, low]).map(tick => <g key={tick}>
+      <text x="99" textAnchor="end" y={y(tick)+5}>{money(Math.round(tick))}</text>
+      <path d={'M108 '+y(tick)+' H586'} stroke="#b9d3cc"/>
+    </g>)}
+    {values.map((value,i) => {
+      const prev = values[i-1]
+      return <g key={i}>
+        {value !== null && <>
+          {prev != null && <path d={`M${x(i-1)} ${y(prev)} ${step ? 'H'+x(i)+' V' : 'L'+x(i)+' '}${y(value)}`} fill="none" stroke="#007369" strokeWidth="2.5" strokeDasharray={step ? '5 3' : undefined}/>}
+          {(!step || value !== prev || gap?.[i] != null || i === values.length-1) && <circle cx={x(i)} cy={y(value)} r="5" fill={gap?.[i] != null ? '#bb391e' : '#00685f'}>
+            <title>{labels[i]} · {money(value)}</title></circle>}
+        </>}
+        {i % Math.ceil(labels.length/5) === 0 && <text x={x(i)} y="188" textAnchor="middle">{step ? shortDate(labels[i]) : labels[i].slice(0,7)}</text>}
+      </g>
+    })}
+  </svg>
+}
+
+export function cashFlowCsv(lines: [string,number][]) {
+  return ['Category,INR', ...lines.map(([label,value]) => {
+    const name = readable(label).replace(/^\s*[=+@-]/, "'$&").replaceAll('"','""')
+    return '"' + name + '",' + (value/100).toFixed(2)
+  })].join('\r\n')
+}
+
+function MonthlyReport({ rows }: { rows: CashFlow[] }) {
+  const [index,setIndex] = useState(rows.length-1)
+  const [compare,setCompare] = useState(false)
+  const previous = rows[index-1]
+  const [breakdown,setBreakdown] = useState(true)
+  const row = rows[index]
+  if (!row) return <p>No recorded periods.</p>
+  const groups = breakdown ? Object.entries(row.outflow_breakdown) : []
+  const lines: [string,number][] = [['Total income', row.income_paise], ['Total outflows',row.outflows_paise], ['Monthly surplus',row.surplus_paise]]
+  if (compare && previous?.recorded_count) lines.push(['Surplus in ' + previous.month, previous.surplus_paise])
+  const csv = cashFlowCsv([...lines,...groups])
+  return <><h2>Create a report</h2><p>Individual · Review the figures before saving a copy.</p>
+    <div className="builder"><aside className="panel">
+      <h3>Choose the report period</h3>
+      <label>Period<select value={index} onChange={event => setIndex(Number(event.target.value))}>
+        {rows.map((r,i) => <option key={r.month} value={i}>{r.month}</option>)}</select></label>
+      {!!previous?.recorded_count && <label><input type="checkbox" checked={compare} onChange={e => setCompare(e.target.checked)}/> Compare with {previous.month}</label>}
+      <label><input type="checkbox" checked={breakdown} onChange={e => setBreakdown(e.target.checked)}/> Include breakdown</label>
+      {!!row.recorded_count && <div className="actions"><button onClick={() => window.print()}>Print / Save PDF</button>
+        <a download={'cash-flow-'+row.month+'.csv'} href={'data:text/csv;charset=utf-8,'+encodeURIComponent(csv)}>Export CSV</a></div>}
+      <p>Keep downloaded copies private.</p>
+    </aside>
+    <article className="paper"><small>FinLife / Individual / Recorded · INR</small><h2>{row.month} cash flow</h2>
+      {!row.recorded_count ? <p>No recorded cash activity this month.</p> : <>
+      <div className="metrics">{lines.map(([label,value]) => <div key={label}>{label}<strong>{money(value)}</strong></div>)}</div>
+      {breakdown && <h3>Where the money went</h3>}
+      {groups.map(([key,value]) => <div className="event" key={key}>{readable(key)}
+        <progress value={value} max={row.outflows_paise || 1}/><strong>{money(value)}</strong></div>)}
+      {row.unknown_payout_splits > 0 && <p>Income excludes unclassified payout components.</p>}
+      </>}
+    </article></div></>
 }

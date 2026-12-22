@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import React, { useEffect, useState } from 'react'
 import { request, SessionError } from './api'
 import { Chart, Dashboard, money } from './Dashboard'
@@ -16,7 +17,7 @@ type Report = {
   first_gap: { date: string; projected_gap_paise: number } | null
 }
 
-export function DashboardScope({ onSessionExpired }: { onSessionExpired: () => void }) {
+export function DashboardScope({ onSessionExpired, navigate, page }: { navigate: (next: string) => void; page: string; onSessionExpired: () => void }) {
   const [families, setFamilies] = useState<Family[]>([])
   const [scope, setScope] = useState('')
   useEffect(() => {
@@ -26,13 +27,15 @@ export function DashboardScope({ onSessionExpired }: { onSessionExpired: () => v
       .catch(error => { if (!controller.signal.aborted && error instanceof SessionError) onSessionExpired() })
     return () => controller.abort()
   }, [])
+  if (page === 'reports') return <Dashboard reports navigate={navigate} onSessionExpired={onSessionExpired}/>
   return <>
-    <label>Dashboard scope<select value={scope} onChange={event => setScope(event.target.value)}>
+    {document.getElementById('scope') && createPortal(<select aria-label="Dashboard scope" value={scope} onChange={event => setScope(event.target.value)}>
       <option value="">Individual</option>
       {families.map(family => <option value={family.id} key={family.id}>Family · {family.name}</option>)}
-    </select></label>
+    </select>, document.getElementById('scope')!)}
+    {scope && <div className="heading"><div><h2>Our family plan</h2><p>Shared items and contributions only</p></div><button onClick={() => navigate('family')}>Manage members</button></div>}
     {scope ? <FamilyReport key={scope} familyId={scope} onSessionExpired={onSessionExpired} /> :
-      <Dashboard onSessionExpired={onSessionExpired} />}
+      <Dashboard navigate={navigate} onSessionExpired={onSessionExpired} />}
   </>
 }
 
@@ -77,7 +80,20 @@ function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSess
     {failure && <p role="alert">{failure}</p>}
     {!report && !failure && <p role="status">Loading family dashboard…</p>}
     {report && <>
-      <h3>Shared financial position</h3>
+      <div className="grid"><article className="panel">
+        <h3>Shared bills</h3>
+        {report.bills.length === 0 && <p>No upcoming shared bills.</p>}
+        {report.bills.map(bill => <section key={bill.id}>
+          <strong>{bill.label} · due {bill.due_on}</strong>
+          <div className="meter" aria-hidden="true">
+            <i style={{width: 100 * bill.received_paise / bill.amount_paise + '%'}}/>
+            <i style={{width: 100 * bill.eligible_pledged_paise / bill.amount_paise + '%'}}/>
+          </div>
+          <dl><dt>Received</dt><dd>{money(bill.received_paise)}</dd>
+          <dt>Promised by due date</dt><dd>{money(bill.eligible_pledged_paise)}</dd>
+          <dt>Gap after promises</dt><dd>{money(bill.projected_gap_paise)}</dd></dl>
+        </section>)}
+      </article><article className="panel"><h3>Shared financial position</h3>
       <dl><dt>Known net worth on {report.as_of}</dt><dd>{money(report.current.net_worth_paise)}</dd>
         <dt>Shared assets</dt><dd>{money(report.current.assets_paise)}</dd>
         <dt>Shared liabilities</dt><dd>{money(report.current.liabilities_paise)}</dd></dl>
@@ -86,6 +102,7 @@ function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSess
         <ul>{report.positions.map((item, index) => <li key={index}>{item.label} · {item.source} · {money(item.amount_paise)}
           {item.observed_on && ' on ' + item.observed_on}</li>)}</ul>
       </details>
+      </article></div>
       <Chart title="Current shared position" labels={['Assets', 'Liabilities']}
         series={[{ label: 'Known value', values: [report.current.assets_paise, report.current.liabilities_paise] }]} />
       <Chart title="Recorded shared net worth" labels={report.history.map(row => row.month + (row.missing_count && row.net_worth_paise !== null ? ' (partial)' : ''))}

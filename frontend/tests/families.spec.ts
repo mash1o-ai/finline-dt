@@ -6,6 +6,7 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Signed in as ' + username })).toBeVisible()
+  await page.getByRole('button', { name: 'Family', exact: true }).click()
 }
 
 test('two local accounts can invite, accept, transfer and leave with external browser requests blocked', async ({ browser }) => {

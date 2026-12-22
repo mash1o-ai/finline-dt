@@ -150,6 +150,7 @@ function RecordPanel({ record, records, planPath, members, items, session, isAdm
   const options = items.filter(item => !item.archived && item.category === record.kind)
   const pledgeKey = useRef(crypto.randomUUID())
   const lastPledge = useRef('')
+  const [preview, setPreview] = useState('')
   return <details>
     <summary>{record.label} · {kinds[record.kind]} · {money(record.amount_paise)}</summary>
     {joint(record.kind) ? <>
@@ -193,7 +194,14 @@ function RecordPanel({ record, records, planPath, members, items, session, isAdm
         <dt>Gap on received funds</dt><dd>{money(record.received_gap_paise)}</dd>
         <dt>Projected gap</dt><dd>{money(record.projected_gap_paise)}</dd>
         {record.kind === 'bill' && <><dt>Payments recorded</dt><dd>{money(record.paid_paise)}</dd></>}</dl>
-      <form aria-label="Pledge a contribution" onSubmit={event => {
+      <form aria-label="Pledge a contribution" onChange={event => {
+        const draft = new FormData(event.currentTarget)
+        try {
+          const amount = paise(text(draft, 'amount'))
+          const date = text(draft, 'promised')
+          setPreview(amount && date ? session.username + ' promises ' + money(amount) + ' by ' + date : '')
+        } catch { setPreview('') }
+      }} onSubmit={event => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
         const signature = JSON.stringify([text(form, 'amount'), text(form, 'promised')])
@@ -207,6 +215,10 @@ function RecordPanel({ record, records, planPath, members, items, session, isAdm
       }}>
         <label>Contribution in INR<input name="amount" inputMode="decimal" required /></label>
         <label>Expected contribution date<input name="promised" type="date" required min={today()} defaultValue={today()} /></label>
+        <aside className="preview" aria-live="polite"><strong>What your family will see</strong>
+          <p>{preview || 'Enter an amount and date to preview your promise.'}</p>
+          Your bank details stay private. Saving a pledge does not transfer money.
+        </aside>
         <button disabled={busy}>Save pledge</button>
       </form>
       <ul>{record.contributions?.map(row => {

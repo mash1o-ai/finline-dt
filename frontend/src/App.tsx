@@ -14,7 +14,16 @@ export function App() {
   const [record, setRecord] = useState('')
   const [error, setError] = useState('')
   const [activity, setActivity] = useState<Activity[] | null>(null)
-  const [page, setPage] = useState<'family' | 'inventory' | 'forecast' | 'dashboard' | 'account'>('family')
+  const [page, setPage] = useState('dashboard')
+  const [hidden, setHidden] = useState(false)
+  const [revision, setRevision] = useState(0)
+  function navigate(next: string) {
+    setPage(next)
+    setRevision(value => value + 1)
+    setActivity(null)
+    setRecord('')
+    window.scrollTo(0, 0)
+  }
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     request<Session>('/me').then(setSession).catch(() => setSession(null))
@@ -27,6 +36,7 @@ export function App() {
     catch (failure) {
       if (failure instanceof SessionError) {
         setSession(null)
+        navigate('dashboard')
         setRecord('')
         setActivity(null)
       }
@@ -35,9 +45,12 @@ export function App() {
     finally { setBusy(false) }
   }
 
-  return <main>
-    <header>FinLife</header>
-    <p className="scope">Local foundation · Synthetic data</p>
+  const brand = <strong className="brand"><svg viewBox="0 0 40 40" width="36" aria-hidden="true">
+    <circle cx="20" cy="20" r="20" fill="#006e63"/><circle cx="15" cy="12" r="4" fill="#ffd37c"/>
+    <path d="M9 29Q8 18 31 11Q29 30 9 29" fill="white"/><path d="M8 30L23 20" stroke="#006e63" strokeWidth="3"/>
+  </svg>FinLife</strong>
+  return <main className={session ? 'workspace' : 'login'}>
+    {!session && brand}
     {session === undefined ? <p role="status">Checking session…</p> : session === null ?
       <form onSubmit={event => {
         event.preventDefault()
@@ -56,36 +69,41 @@ export function App() {
         <button disabled={busy}>Sign in</button>
       </form> :
       <section>
-        <h1>Signed in as {session.username}</h1>
-        <p>This workspace verifies local sign-in and record isolation.</p>
-        <div className="actions">
+        <header><div className="top">
+          {brand}
+          <nav aria-label="Main">
+            {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', reports: 'Reports', forecast: 'Forecast', family: 'Family' }).map(([key,label]) =>
+              <button key={key} aria-pressed={page === key || key === 'inventory' && page === 'add'}
+                onClick={() => navigate(key)}>{label}</button>)}
+          </nav>
+          <button aria-label={hidden ? "Show amounts" : "Hide amounts"} className="privacy" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>
+            <svg width="20" viewBox="0 0 24 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M1 8Q12 -6 23 8Q12 22 1 8Z"/><circle cx="12" cy="8" r="3"/></svg>
+            {hidden ? 'Show amounts' : 'Hide amounts'}</button>
+          <div id="scope" hidden={hidden}/>
+          <button className="avatar" title="Account and data" aria-label="Account and data" onClick={() => navigate('account')}>{session.username.slice(0,2).toUpperCase()}</button>
+        </div></header>
+        {hidden && <p className="panel">Your financial details are hidden. Select Show amounts to resume.</p>}
+        <div className="content" hidden={hidden}>
+        <h1 className="sr">Signed in as {session.username}</h1>
+        {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
+          setSession(null)
+          navigate('dashboard')
+        } })}
+        <footer className="actions">
           <button disabled={busy} onClick={() => void act(async () => {
             setRecord((await request<{ label: string }>('/synthetic/' + session.id)).label)
           })}>Open sample record</button>
           <button disabled={busy} onClick={() => void act(async () => {
             setActivity(await request<Activity[]>('/me/activity'))
           })}>Diagnostics</button>
-          <button type="button" onClick={() => setPage(page === 'dashboard' ? 'family' : 'dashboard')}
-            aria-pressed={page === 'dashboard'}>Dashboard</button>
-          <button type="button" onClick={() => setPage(page === 'inventory' ? 'family' : 'inventory')} aria-pressed={page === 'inventory'}>My money</button>
-          <button type="button" onClick={() => setPage(page === 'forecast' ? 'family' : 'forecast')}
-            aria-pressed={page === 'forecast'}>Forecast</button>
-          <button type="button" onClick={() => setPage(page === 'account' ? 'family' : 'account')}
-            aria-pressed={page === 'account'}>Account and data</button>
           <button disabled={busy} onClick={() => void act(async () => {
             await request('/auth/session', { method: 'DELETE', headers: { 'X-CSRF-Token': session.csrf_token } })
             setRecord('')
             setActivity(null)
             setSession(null)
-            setPage('family')
+            navigate('dashboard')
           })}>Sign out</button>
-        </div>
-        {React.createElement(page === 'inventory' ? Inventory : page === 'forecast' ? Forecast : page === 'dashboard' ? DashboardScope : page === 'account' ? AccountControls : Families, { key: session.id, session, onSessionExpired: () => {
-          setSession(null)
-          setRecord('')
-          setActivity(null)
-          setPage('family')
-        } })}
+        </footer>
         {record && <p role="status">{record}</p>}
         {activity && <section aria-label="Diagnostics">
           <h2>Recent activity</h2>
@@ -93,6 +111,7 @@ export function App() {
             <li key={item.request_id}>{item.operation} · {item.status} · {item.request_id}</li>
           )}</ul> : <p>No activity yet.</p>}
         </section>}
+        </div>
       </section>}
     {error && <p role="alert">{error}</p>}
   </main>

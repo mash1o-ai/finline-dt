@@ -265,7 +265,7 @@ function SettlementForm({ event, busy, submit }: {
   </form>
 }
 
-export function Inventory({ session, onSessionExpired }: { session: Session; onSessionExpired: () => void }) {
+export function Inventory({ session, onSessionExpired, page }: { page?: string; session: Session; onSessionExpired: () => void }) {
   const [data, setData] = useState<InventoryData | null>(null)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -389,6 +389,12 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
   const [shareHistory, setShareHistory] = useState(false)
   const grantPath = '/families/' + familyId + '/grants/' + selected
 
+  const loaded = Boolean(data)
+  useEffect(() => {
+    if (loaded && (page === 'calendar' || page === 'add')) {
+      document.getElementById(page)?.focus()
+    }
+  }, [loaded, page])
   return <section className="inventory" aria-label="My money">
     <h2>My money</h2>
     <p>Individual · Items start private. Amounts are in INR.</p>
@@ -416,8 +422,8 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
       {summary.goals.map(goal => <p key={goal.id}>{goal.label}: {money(goal.contributed_paise)} contributed toward {money(goal.target_paise)}{goal.target_date ? ' by ' + goal.target_date : ''}</p>)}
     </section>}
     {data && <>
-      <details>
-        <summary>Add an item</summary>
+      <details open={page === 'add'}>
+        <summary id="add">Add an item</summary>
         <ItemForm items={data.items} busy={busy} submit={form => void action(async () => {
           const created = await write<Instrument>('/instruments', 'POST', itemPayload(form))
           setSelected(created.id)
@@ -565,7 +571,7 @@ export function Inventory({ session, onSessionExpired }: { session: Session; onS
           </li>)}</ul>)}
       </section>
       <section aria-label="Dated cash calendar">
-        <h3>Cash calendar</h3>
+        <h3 id="calendar" tabIndex={-1}>Cash calendar</h3>
         <p>Recurring events are generated through the next 90 days. Entered events and payment history remain visible.</p>
         <section aria-label="Recurring commitments">
           <h4>Recurring commitments</h4>
