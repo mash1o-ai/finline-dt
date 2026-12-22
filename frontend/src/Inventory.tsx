@@ -265,7 +265,7 @@ function SettlementForm({ event, busy, submit }: {
   </form>
 }
 
-export function Inventory({ session, onSessionExpired, page }: { page?: string; session: Session; onSessionExpired: () => void }) {
+export function Inventory({ session, onSessionExpired, page, navigate }: { page?: string; navigate: (page: string) => void; session: Session; onSessionExpired: () => void }) {
   const [data, setData] = useState<InventoryData | null>(null)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -391,12 +391,18 @@ export function Inventory({ session, onSessionExpired, page }: { page?: string; 
 
   const loaded = Boolean(data)
   useEffect(() => {
-    if (loaded && (page === 'calendar' || page === 'add')) {
+    if (loaded && page === 'calendar') {
       document.getElementById(page)?.focus()
     }
   }, [loaded, page])
+  if (page === 'add' || page === 'balance' || page === 'plan') return <section className="inventory">
+    <h2>Add a record</h2>
+    {error && <p role="alert">{error}</p>}
+    {data ? <RecordEntry data={data} busy={busy} action={action} write={write} reload={reload}
+      navigate={navigate} initial={page === 'add' ? 'actual' : page}/> : !error && <p role="status">Loading records…</p>}
+  </section>
   return <section className="inventory" aria-label="My money">
-    <h2>My money</h2>
+    <div className="heading"><h2>My money</h2><button onClick={() => navigate('add')}>＋ Add a record</button></div>
     <p>Individual · Items start private. Amounts are in INR.</p>
     <button type="button" onClick={reload} disabled={busy}>Refresh inventory</button>
     {error && <p role="alert">{error}</p>}
@@ -422,7 +428,7 @@ export function Inventory({ session, onSessionExpired, page }: { page?: string; 
       {summary.goals.map(goal => <p key={goal.id}>{goal.label}: {money(goal.contributed_paise)} contributed toward {money(goal.target_paise)}{goal.target_date ? ' by ' + goal.target_date : ''}</p>)}
     </section>}
     {data && <>
-      <details open={page === 'add'}>
+      <details>
         <summary id="add">Add an item</summary>
         <ItemForm items={data.items} busy={busy} submit={form => void action(async () => {
           const created = await write<Instrument>('/instruments', 'POST', itemPayload(form))
@@ -688,4 +694,163 @@ function cashPayload(form: FormData) {
   return { label: text(form, 'label'), kind: text(form, 'kind'), due_on: dateValue(form, 'due_on'),
     gross_paise: paise(form, 'gross'), credit_paise: paise(form, 'credit') ?? 0,
     certainty: text(form, 'certainty') || 'estimated', expected_interest_paise: paise(form, 'expected_interest') }
+}
+
+const inflows = new Set<EventKind>(['earned_income','passive_income','refund','other_receipt','transfer_in','loan_proceeds','asset_sale','fd_maturity','chit_payout'])
+type Write = <T>(path: string, method: string, body: object, key?: string) => Promise<T>
+
+function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
+  data: InventoryData; busy: boolean; action: (operation: () => Promise<void>) => Promise<boolean>
+  write: Write; reload: () => void; navigate: (page: string) => void; initial: string
+}) {
+  const [mode, setMode] = useState(initial)
+  const [direction, setDirection] = useState('in')
+  const [kind, setKind] = useState<EventKind>('earned_income')
+  const [amount, setAmount] = useState('')
+  const [date, setDate] = useState(isoToday)
+  const [label, setLabel] = useState('')
+  const [category, setCategory] = useState<Category>('account')
+  const [itemId, setItemId] = useState(data.items.some(item => !item.archived) ? 'choose' : '')
+  const [created, setCreated] = useState<Instrument>()
+  const [matchId, setMatchId] = useState('')
+  const [frequency, setFrequency] = useState('once')
+  const [saved, setSaved] = useState('')
+  const [key, setKey] = useState(() => crypto.randomUUID())
+  const balance = mode === 'balance'
+  const planned = mode === 'plan'
+  const recurring = planned && frequency !== 'once'
+  const items = data.items.filter(item => !item.archived)
+  if (created && !data.items.some(item => item.id === created.id)) items.push(created)
+  const item = items.find(row => row.id === itemId)
+  const options = data.events.filter(row => row.instrument_id === itemId && row.direction === direction &&
+    !['settled','cancelled'].includes(row.status))
+  const match = mode === 'actual' ? options.find(row => row.id === matchId) : undefined
+  const eventKind = match?.kind ?? kind
+  const payout = ['fd_maturity','chit_payout'].includes(eventKind)
+  const types = (Object.keys(eventKinds) as EventKind[]).filter(value => inflows.has(value) === (direction === 'in'))
+  const cleanAmount = amount.trim().replace(/^₹\s*/, '')
+  const normalized = /^(?:\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})*,\d{3})(\.\d{1,2})?$/.test(cleanAmount)
+    ? cleanAmount.replaceAll(',', '') : cleanAmount
+  let value: number | null = null
+  let invalid = ''
+  try { value = moneyValue(normalized) } catch (error) { invalid = (error as Error).message }
+
+  async function save(form: FormData) {
+    if (invalid || value === null || (!balance && !value)) throw new Error(invalid || 'Enter a positive amount.')
+    if (itemId === 'choose') throw new Error('Choose a record or create a new one under Link to.')
+    if (matchId && !match) throw new Error('This event changed. Choose another event or a new entry.')
+    if (match && match.remaining_paise !== null && value > match.remaining_paise) throw new Error('Amount exceeds the remaining payment.')
+    const interest = paise(form, 'interest')
+    if (interest !== null && interest > value) throw new Error('Income cannot exceed the total received.')
+    const name = item?.label ?? text(form, 'newName')
+    if (!name || (itemId && !item)) throw new Error('Choose an active record or enter a new name.')
+    let target = item
+    if (!target) {
+      target = await write<Instrument>('/instruments', 'POST', { label: name, category, kind: text(form,'type') })
+      setCreated(target)
+      setItemId(target.id)
+      reload()
+    }
+    const path = '/instruments/' + target.id
+    if (balance) {
+      await write(path + '/valuations', 'POST', { observed_on: date, amount_paise: value })
+    } else if (match) {
+      await write('/inventory/events/' + match.id + '/settlements', 'POST', {
+        revision: match.revision, settled_on: date, amount_paise: value,
+        interest_paise: interest, principal_paise: interest === null ? null : value - interest,
+      }, key)
+    } else {
+      const event = { kind, label: label.trim() || name, gross_paise: value,
+        certainty: planned ? text(form,'certainty') : 'confirmed' }
+      if (recurring) {
+        await write('/commitments', 'POST', { ...event, instrument_id: target.id, starts_on: date, frequency }, key)
+      } else {
+        await write(path + '/events' + (planned ? '' : '?record_now=true'), 'POST',
+          { ...event, due_on: date, expected_interest_paise: interest }, key)
+      }
+    }
+    setSaved([balance ? 'Balance saved' : planned ? 'Scheduled' : direction === 'in' ? 'Received' : 'Paid',
+      money(value), name, balance ? '' : match?.label ?? label.trim(), date].filter(Boolean).join(' · '))
+    setCreated(undefined)
+    setKey(crypto.randomUUID())
+    setAmount('')
+    setMatchId('')
+    setLabel('')
+    reload()
+  }
+
+  return <form className="entry" aria-label="Record entry" onSubmit={e => {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    void action(() => save(form))
+  }} onChange={() => setSaved('')}>
+    <fieldset disabled={busy}>
+      <legend>What are you recording?</legend>
+      <div className="actions">
+        {Object.entries({actual:'Received or paid', plan:'Event / forecast', balance:'Balance'}).map(([id,title]) =>
+          <button type="button" key={id} aria-pressed={mode === id} onClick={() => {
+            setMode(id); setMatchId(''); setSaved(''); setDate(isoToday())
+          }}>{title}</button>)}
+      </div>
+      <div className="fields">
+        {!balance && <label>Direction<select value={direction} onChange={e => {
+          setDirection(e.target.value); setKind(e.target.value === 'in' ? 'earned_income' : 'bill'); setMatchId('')
+        }}><option value="in">Credit · Money in</option><option value="out">Debit · Money out</option></select></label>}
+        <label>{planned ? 'Expected amount' : balance ? 'Balance' : 'Amount'} in INR
+          <input inputMode="decimal" placeholder="0.00" required value={amount} onChange={e => setAmount(e.target.value)}/>
+        </label>
+        <label>{planned ? 'First due date' : balance ? 'As of' : 'Transaction date'}
+          <input required type="date" min={planned ? isoToday() : undefined} max={planned ? undefined : isoToday()}
+            value={date} onChange={e => setDate(e.target.value)}/></label>
+        <label>Link to<select value={itemId} onChange={e => { setItemId(e.target.value); setMatchId('') }}>
+          <option value="choose" disabled>Choose a record</option>
+          <option value="">＋ Create a private record</option>
+          {items.map(row => <option key={row.id} value={row.id}>{row.label} · {row.kind}</option>)}
+        </select></label>
+        {!itemId && <>
+          <label>Record name<input name="newName" required maxLength={80} placeholder="e.g. Savings account"/></label>
+          <label>Category<select value={category} onChange={e => setCategory(e.target.value as Category)}>
+            {Object.entries(categoryLabels).map(([id,title]) => <option value={id} key={id}>{title}</option>)}
+          </select></label>
+          <label>Record type<select key={category} name="type">{categories[category].map(type => <option key={type}>{type}</option>)}</select></label>
+        </>}
+        {mode === 'actual' && (options.length > 0 || matchId) && <label>Apply to<select value={matchId} onChange={e => {
+          setMatchId(e.target.value)
+          const row = options.find(event => event.id === e.target.value)
+          if (row && !amount) setAmount(amountInput(row.remaining_paise))
+        }}>
+          <option value="">New transaction</option>
+          {options.map(row => <option value={row.id} key={row.id}>{row.label} · {row.due_on} · {money(row.remaining_paise)} remaining</option>)}
+        </select></label>}
+        {!balance && !match && <>
+          <label>Activity<select value={kind} onChange={e => setKind(e.target.value as EventKind)}>
+            {types.map(id => <option key={id} value={id}>{eventKinds[id]}</option>)}</select></label>
+          <label>Description (optional)<input maxLength={80} placeholder="Defaults to record name" value={label} onChange={e => setLabel(e.target.value)}/></label>
+        </>}
+        {planned && <>
+          <label>Repeat<select value={frequency} onChange={e => setFrequency(e.target.value)}>
+            <option value="once">Once</option><option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+          </select></label>
+          <label>Certainty<select name="certainty"><option value="estimated">Estimated</option><option value="confirmed">Confirmed</option></select></label>
+        </>}
+        {!balance && payout && !recurring && <Amount key={key} name="interest" label="Income within payout in INR (optional)"/>}
+      </div>
+      {invalid && <p role="alert">{invalid}</p>}
+      {balance && !['account','investment','asset','liability'].includes(item?.category ?? category) &&
+        <p>This category’s balance does not count toward net worth.</p>}
+      {created && <p>Record created separately · {created.label}. Check the selected record before retrying.</p>}
+      <div className="preview">
+        <strong>{value !== null && money(value)} {balance ? 'Balance' : direction === 'in' ? 'money in' : 'money out'} · {item?.label ?? (itemId ? 'Choose a record' : 'New record')}</strong>
+        <p>{balance ? 'Updates the dated value without recording a payment.' : planned ? 'Added to the calendar and forecast. No payment is recorded.' :
+          match ? 'Applies to ' + match.label + '. Remaining before payment: ' + money(match.remaining_paise) :
+          'Records a completed transaction. Account balance snapshots stay unchanged.'}</p>
+      </div>
+      <div className="actions">
+        <button disabled={!!invalid}>{busy ? 'Saving…' : balance ? 'Save balance' : planned ? 'Schedule event' : match ? 'Apply payment' : 'Save transaction'}</button>
+        <button className="link" type="button" onClick={() => navigate('dashboard')}>Back to Home</button>
+      </div>
+      {saved && <p role="status">{saved}</p>}
+    </fieldset>
+  </form>
 }

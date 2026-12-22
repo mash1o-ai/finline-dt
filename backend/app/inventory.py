@@ -357,9 +357,14 @@ def inventory_router(engine, identity, clock, preview_origin):
 
     @router.post("/instruments/{instrument_id}/events", status_code=201)
     def create_event(instrument_id: str, body: CashEventInput, prevent_duplicate: bool = False,
+                     record_now: bool = False,
                      key: str | None = Header(default=None, alias="Idempotency-Key", min_length=1, max_length=80),
                      user=Depends(write_identity)):
-        event_id = cash_creation_id("event", user["id"], instrument_id, key)
+        if record_now and (not key or not body.due_on or body.due_on.isoformat() > today() or
+                           not body.gross_paise or body.gross_paise <= body.credit_paise or
+                           body.certainty != "confirmed"):
+            raise HTTPException(422)
+        event_id = cash_creation_id("actual" if record_now else "event", user["id"], instrument_id, key)
         values = event_values(body)
         with locked_write(engine) as connection:
             if owned_instrument(connection, user["id"], instrument_id)["archived"]:
@@ -378,6 +383,17 @@ def inventory_router(engine, identity, clock, preview_origin):
                 "INSERT INTO cash_event (id, instrument_id, label, kind, due_on, gross_paise, credit_paise, certainty, expected_interest_paise)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (event_id, instrument_id, *values),
             )
+            if record_now:
+                # Create the actual and its event in the same transaction. A replay
+                # returns above before either insert can run a second time.
+                interest = body.expected_interest_paise
+                amount = body.gross_paise - body.credit_paise
+                connection.exec_driver_sql(
+                    "INSERT INTO cash_settlement VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (uuid4().hex, event_id, key, values[2], amount, interest,
+                     None if interest is None else amount - interest),
+                )
+                connection.exec_driver_sql("UPDATE cash_event SET revision = revision + 1 WHERE id = ?", (event_id,))
             return event_view(connection, owned_event(connection, user["id"], event_id), today())
 
     @router.patch("/inventory/events/{event_id}")

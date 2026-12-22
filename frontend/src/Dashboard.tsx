@@ -129,7 +129,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
           forecast.starting_cash_paise === null ? 'Plan for your next bill' : 'No shortfall projected'}</h3>
         <p>{forecast.starting_cash_paise === null ? 'Start with a spendable balance and your next payment.' :
           forecast.missing_inputs.length ? 'Partial forecast based on known amounts.' : 'Based on your scheduled payments and receipts.'}</p>
-        {!explainedGap && <button onClick={() => navigate(forecast.starting_cash_paise === null ? 'add' : 'forecast')}>
+        {!explainedGap && <button onClick={() => navigate(forecast.starting_cash_paise === null ? 'balance' : 'forecast')}>
           {forecast.starting_cash_paise === null ? 'Add a balance' : 'See forecast'} →</button>}
       {forecast.missing_inputs.length > 0 && <details><summary>Partial forecast · missing inputs</summary>
         <ul>{forecast.missing_inputs.map((item, index) => <li key={index}>{item.code === 'stale_opening_balance' && 'Opening balance needs updating · '}{item.label}</li>)}</ul>

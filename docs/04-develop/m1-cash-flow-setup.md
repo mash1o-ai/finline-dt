@@ -1,5 +1,17 @@
 # Focused instrument setup for cash-flow planning
 
+## Single-window entry
+
+Open **＋ Entry** from any signed-in screen. Enter a positive INR amount, including up to two decimal places. Direction determines the sign. Use **Link to** to select an active item or create a private record inline.
+
+- **Received or paid** records completed cash activity. If you already scheduled the event, select it under **Apply to** and enter the amount actually paid or received. For example, paying ₹2,000 against a ₹5,000 bill leaves ₹3,000 scheduled. Selecting **New transaction** instead leaves the original bill open.
+- **Event / forecast** schedules a future credit or debit once, weekly, monthly or yearly. Select estimated or confirmed. Neither choice records a payment.
+- **Balance** records a dated value, including zero. Use a bank or cash account for spendable opening cash. Transactions do not overwrite dated observations.
+
+The API saves a new completed transaction and its settlement together using the same request key for retries. Creating a new instrument is a separate first step. If saving the amount fails, reuse that instrument. Check the calendar before re-entering an interrupted transaction after refreshing the page.
+
+## Instrument-specific actions
+
 Open **My money**, select an item, and use its suggested action. Existing ledger entries and the generic cash activity form are still available.
 
 | Instrument | Suggested action and forecast effect |

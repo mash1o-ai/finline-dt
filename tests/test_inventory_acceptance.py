@@ -204,3 +204,20 @@ class InventoryAcceptanceTest(TestCase):
         self.assertEqual(self.call("GET", scope, user="admin"), [])
         self.join(family)
         self.assertEqual(self.call("GET", scope, user="admin"), [])
+
+    def test_record_actual_is_atomic_private_and_replay_safe(self):
+        item = self.item("Bank", "account")
+        path = f"/instruments/{item['id']}/events?record_now=true"
+        body = {"label": "Salary", "kind": "earned_income", "due_on": "2026-12-16",
+                "gross_paise": 12345, "certainty": "confirmed"}
+        self.call("POST", path, body, 404, user="outsider", key="actual")
+        self.call("POST", path, {**body, "due_on": "2026-12-17"}, 422, key="actual")
+        self.call("POST", path, {**body, "gross_paise": 0}, 422, key="actual")
+        self.assertEqual(self.events(), {})
+        for _ in range(2):
+            event = self.call("POST", path, body, 201, key="actual")
+            self.assertEqual(event["status"], "settled")
+            self.assertEqual(event["settled_paise"], 12345)
+            self.assertEqual(len(event["settlements"]), 1)
+        self.call("POST", path, {**body, "gross_paise": 999}, 409, key="actual")
+        self.assertEqual(len(self.events()), 1)

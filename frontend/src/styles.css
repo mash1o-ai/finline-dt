@@ -156,3 +156,19 @@ footer button:last-child { margin-left:auto }
   .hero h3,.hero p { max-width:100% }
   .hero { background-size:35% auto }
 }
+
+.entry { max-width:none; padding:clamp(.6rem,2vw,1.6rem) }
+.entry fieldset { border:0; padding:0; margin:0 }
+.entry legend { font-weight:700; margin-bottom:.6rem }
+.entry button[aria-pressed=false] { background:white; color:#00685f; border:1px solid #a7c6bf }
+.entry .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; margin-block:1.25rem }
+.entry label { margin:0; max-width:none }
+.entry [role=status] { margin-top:1rem; color:#00594e; font-weight:700 }
+@media(max-width:1180px) {
+  .top nav { order:4; width:100%; justify-content:space-between }
+}
+@media(max-width:580px) {
+  .top nav { grid-template-columns:repeat(4,1fr) }
+  .entry .actions { gap:.3rem }
+  .entry button { padding:.5rem }
+}

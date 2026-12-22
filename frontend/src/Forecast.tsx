@@ -50,7 +50,7 @@ const flagLabels: Record<string, string> = {
 }
 const today = () => new Date().toISOString().slice(0, 10)
 
-export function Forecast({ session, onSessionExpired }: { session: Session; onSessionExpired: () => void }) {
+export function Forecast({ session, onSessionExpired, navigate }: { navigate: (page: string) => void; session: Session; onSessionExpired: () => void }) {
   const [horizon, setHorizon] = useState('90')
   const [report, setReport] = useState<Report>()
   const [rules, setRules] = useState<Rule[]>([])
@@ -114,7 +114,7 @@ export function Forecast({ session, onSessionExpired }: { session: Session; onSe
   const selected = upcoming.find(event => event.id === instalment)
 
   return <section className="inventory forecast" aria-label="Personal cash forecast">
-    <h2>Personal cash forecast</h2>
+    <div className="heading"><h2>Personal cash forecast</h2><button onClick={() => navigate('plan')}>＋ Schedule event</button></div>
     <label>Forecast window<select value={horizon} disabled={busy} onChange={event => setHorizon(event.target.value)}>
       <option value="30">Next 30 days</option><option value="90">Next 90 days</option>
     </select></label>

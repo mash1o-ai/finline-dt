@@ -170,6 +170,9 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-22 | M1 frontend implementation | Codex | Not exposed | Individual and family planning | [Home and individual reports](../frontend/src/Dashboard.tsx), [scope and coverage](../frontend/src/DashboardScope.tsx), [pledge preview](../frontend/src/FamilyPlanning.tsx), [responsive styles](../frontend/src/styles.css). Printing uses the browser. No backend changes. |
 | 2026-12-22 | M1 frontend verification | Codex | Not exposed | Local Chromium and build | Reviewed [desktop](05-test/ui/m1-desktop.png) and [mobile](05-test/ui/m1-mobile.png) using isolated fixtures. Production build, two [unit tests](../frontend/tests/screen.test.tsx) and nine browser scenarios passed, including [forecast and navigation](../frontend/tests/forecast.spec.ts). Local only. Hosted UI and physical print output unverified. |
 
+| 2026-12-22 | M1 workflow review and implementation | Codex | Not exposed | BR-02, BR-04, BR-06 | Consolidated [record entry](../frontend/src/Inventory.tsx) for actuals, forecasts and snapshots. [Inventory API](../backend/app/inventory.py) saves completed events and settlements atomically. [Guide](04-develop/m1-cash-flow-setup.md) documents separate instrument creation and retry behavior. |
+| 2026-12-22 | M1 local verification | Codex | Not exposed | Record mapping and partial payments | Frontend build, two unit tests and ten Chromium scenarios passed including [mobile entry](../frontend/tests/forecast.spec.ts). Corrected an ISO date comparison caught by the [API regression](../tests/test_inventory_acceptance.py), then verified replay safety, ownership and future-date rejection. Local SQLite only. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.

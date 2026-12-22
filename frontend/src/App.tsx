@@ -72,8 +72,8 @@ export function App() {
         <header><div className="top">
           {brand}
           <nav aria-label="Main">
-            {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', reports: 'Reports', forecast: 'Forecast', family: 'Family' }).map(([key,label]) =>
-              <button key={key} aria-pressed={page === key || key === 'inventory' && page === 'add'}
+            {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', reports: 'Reports', forecast: 'Forecast', family: 'Family', add: '＋ Entry' }).map(([key,label]) =>
+              <button key={key} aria-pressed={page === key || key === 'add' && ['balance','plan'].includes(page)}
                 onClick={() => navigate(key)}>{label}</button>)}
           </nav>
           <button aria-label={hidden ? "Show amounts" : "Hide amounts"} className="privacy" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>
