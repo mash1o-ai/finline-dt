@@ -47,6 +47,11 @@ services:
     restart: unless-stopped
 
   frontend:
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-q", "-O", "/dev/null", "--no-check-certificate", "https://127.0.0.1:8443/api/v1/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     image: finlife-frontend:postgres
     build: ./frontend
     ports:

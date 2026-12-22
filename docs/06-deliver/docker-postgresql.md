@@ -1,6 +1,6 @@
 # Deploy FinLife with Docker Compose and PostgreSQL
 
-Use Docker Engine or Docker Desktop with Docker Compose v2. The deployment runs Nginx and FastAPI in separate images and keeps PostgreSQL 16 data in a named volume. The database and API have no published ports. Nginx serves the UI over HTTPS on loopback port 8443 and proxies same-origin API requests to FastAPI.
+Use Docker Engine or Docker Desktop with Docker Compose v2 and BuildKit enabled. The deployment runs Nginx and FastAPI in separate images and keeps PostgreSQL 16 data in a named volume. The database and API have no published ports. Nginx serves the UI over HTTPS on loopback port 8443 and proxies same-origin API requests to FastAPI.
 
 ## Localhost configuration
 
@@ -15,7 +15,9 @@ mkcert -cert-file local/tls/localhost.pem -key-file local/tls/localhost-key.pem 
 docker compose --env-file local/finlife-postgres.env -f compose.postgres.yaml up --build --wait
 ```
 
-On Linux, create the directory with `mkdir -p -m 700 local/tls` and give the container's unprivileged Nginx process read access with `chmod 644 local/tls/localhost-key.pem`. Keep the parent directory private. The certificate and key stay under the Git-ignored `local/` directory.
+On Linux, create the directory with `mkdir -p -m 700 local/tls` and give the container's unprivileged Nginx process read access with `chmod 644 frontend/nginx-localhost.conf local/tls/localhost.pem local/tls/localhost-key.pem`. Keep the parent directory private. The certificate and key stay under the Git-ignored `local/` directory.
+
+Both Compose stacks wait for the frontend to reach the API through Nginx. The internal HTTPS probe skips certificate verification for the loopback endpoint only. CI separately verifies the certificate with a trusted test CA. If the frontend fails to start, run `docker compose --env-file local/finlife-postgres.env -f compose.postgres.yaml logs frontend`. A permission error on `default.conf` refers to the mounted `frontend/nginx-localhost.conf`.
 
 Open [https://localhost:8443](https://localhost:8443/). Nginx terminates TLS and forwards `/api/` to FastAPI on the internal network. Stop a previous local HTTPS proxy first if it is using port 8443. The Compose project and PostgreSQL volume names stay the same when upgrading an existing local stack.
 
@@ -28,6 +30,22 @@ docker compose --env-file local/finlife-postgres.env -f compose.postgres.yaml ex
 ```
 
 Provision an account only if you need a new one. Use [the HTTPS health endpoint](https://localhost:8443/api/v1/health) to check API and database reachability. Inspect `migrate` logs if startup fails. Changing the env file's password after PostgreSQL has initialized does not rotate the existing database password.
+
+## Local verification on a small Docker disk
+
+On a fresh test stack, if Docker runs out of space keeping a stopped migration container, build the images and run the migration as a disposable job. Wait for each command to succeed before proceeding. Use the normal startup above for routine deployments.
+
+```sh
+finlife_compose() {
+  docker compose --env-file local/finlife-postgres.env -f compose.postgres.yaml "$@"
+}
+finlife_compose build frontend backend &&
+  finlife_compose up --wait db &&
+  finlife_compose run --rm --no-deps migrate &&
+  finlife_compose up --wait --no-deps backend frontend
+```
+
+[Container CI](../../.github/workflows/foundation.yml) provisions a temporary account and sets `FINLIFE_TEST_M1=1` to create a loan and verify the schedule, calendar, dashboard and forecast. Use this option only with an isolated test database. The PostgreSQL job repeats the check after a database restart.
 
 ## Data and release boundaries
 

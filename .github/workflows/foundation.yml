@@ -1,6 +1,9 @@
-name: M0 foundation
+name: FinLife foundation and M1
 
 on: [push, pull_request]
+
+env:
+  FINLIFE_TEST_M1: "1"
 
 permissions:
   contents: read

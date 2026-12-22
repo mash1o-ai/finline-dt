@@ -1,6 +1,8 @@
-"""Exercise the deployed M0 stack through Nginx with a synthetic account."""
+"""Exercise the deployed M1 stack through Nginx with a synthetic account."""
 import json
 import sys
+import os
+from datetime import datetime, timedelta, UTC
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener
@@ -45,6 +47,27 @@ def verify(origin, public_origin=None):
     assert json.loads(call("/api/v1/me"))["id"] == session["id"]
     assert json.loads(call(f"/api/v1/synthetic/{session['id']}"))["label"] == "Protected synthetic record"
     assert json.loads(call("/api/v1/me/activity"))
+    if os.getenv("FINLIFE_TEST_M1") == "1":
+        # Only enable writes against an isolated smoke-test project.
+        day = datetime.now(UTC).date()
+        headers = {"Origin": public_origin or origin, "Content-Type": "application/json",
+                   "X-CSRF-Token": session["csrf_token"], "Idempotency-Key": "smoke-loan-" + day.isoformat()}
+        plan = dict(label="Smoke loan", kind="Home loan", rate_type="floating", principal=300000,
+                    percent="0", months=3, effective_on=day.isoformat(),
+                    first_due=(day + timedelta(days=3)).isoformat(), source="Synthetic")
+        def submit():
+            return json.loads(call("/api/v1/loan-plans", "POST", 200, json.dumps(plan).encode(), headers))
+        result = submit()
+        if "schedule" in result:
+            plan["approved"] = result["schedule"]
+            result = submit()
+        loan = result["instrument_id"]
+        rows = [row for row in json.loads(call("/api/v1/occurrences")) if row["instrument_id"] == loan]
+        assert len(rows) == 3 and all(row["gross_paise"] == 100000 for row in rows)
+        dashboard = json.loads(call("/api/v1/dashboard?horizon_days=90"))
+        assert any(item["id"] == loan and item["amount_paise"] == 300000 for item in dashboard["items"])
+        assert any(event["instrument_id"] == loan for row in dashboard["forecast"]["series"] for event in row["events"])
+        print("M1 loan schedule, calendar, dashboard and forecast passed.")
     call("/api/v1/auth/session", "DELETE", 204, headers={"X-CSRF-Token": session["csrf_token"], "Origin": origin})
     call("/api/v1/me", expected=401)
     print("Nginx UI, proxied sessions, protected record, diagnostics and sign-out passed.")

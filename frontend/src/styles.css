@@ -244,8 +244,7 @@ summary { line-height:1.5 }
   #scope select { font-size:1rem; width:auto; max-width:100% }
   .top .brand { margin-right:auto }
   .dashboard .trend { min-width:32rem }
-  .dashboard-chart:has(.trend) { overflow-x:auto }
-  .dashboard-chart:has(.trend) details { position:sticky; left:0 }
+  .grid .cash-chart { order:1 }
   .inventory dl { grid-template-columns:1fr 1fr }
 }
 @media(max-width:26rem) {
@@ -255,4 +254,22 @@ summary { line-height:1.5 }
   .top .avatar { order:1 }
   .top .privacy { margin-left:0 }
   .top { justify-content:space-between }
+}
+
+/* Keep account and scope controls on the same desktop row. */
+@media(min-width:1351px) {
+  .top { gap:.5rem }
+  .top .brand { margin-right:.5rem }
+  .top nav { gap:.4rem }
+  .top nav button { padding-inline:.3rem }
+}
+@media(min-width:360px) and (max-width:760px) {
+  .top nav { grid-template-columns:repeat(4,1fr) }
+}
+@media(max-width:760px) {
+  .top nav button { font-size:clamp(.875rem,3.9vw,1rem) }
+  .top nav button:last-child { background:#006c62; color:white; border-radius:.55rem }
+}
+@media(max-width:760px) and (min-width:360px) {
+  .top nav { grid-template-columns:repeat(auto-fit,minmax(min(100%,4.9rem),1fr)) }
 }

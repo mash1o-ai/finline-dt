@@ -42,7 +42,7 @@ export function Chart({ title, labels, series }: {
   return <figure className="dashboard-chart">
     <figcaption>{title} (INR)</figcaption>
     {title === 'Projected daily available cash' || title.includes('net worth') ?
-      <Trend labels={labels} values={series[0].values} step={series.length > 1} gap={series[1]?.values} /> :
+      <div className="dashboard-chart-scroll"><Trend labels={labels} values={series[0].values} step={title === 'Projected daily available cash'} gap={series[1]?.values} /></div> :
     <div className="dashboard-chart-scroll">
       <div className="dashboard-plot" aria-hidden="true" style={{ minWidth: Math.max(300, labels.length * 12) }}>
         <div className="dashboard-zero" style={{ bottom: (0 - minimum) / range * 100 + '%' }} />
@@ -117,6 +117,13 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
     return cash
   })
 
+  const minimum = cashSeries.reduce<number | null>((low, value) =>
+    value !== null && (low === null || value < low) ? value : low, null)
+  const prior = report?.history.at(-2)
+  const latest = report?.history.at(-1)
+  const change = latest?.net_worth_paise != null && prior?.net_worth_paise != null &&
+    !latest.missing_count && !prior.missing_count ? latest.net_worth_paise - prior.net_worth_paise : null
+
   if (reports) return error ? <p role="alert">{error}</p> : report ? <MonthlyReport rows={report.monthly_cash_flow}/> : <p role="status">Loading report…</p>
   return <section className="inventory dashboard" aria-label="Individual dashboard">
     <div className="heading"><div><h2>Your month ahead</h2>
@@ -133,7 +140,8 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
       <article className="hero">
         <small>{gap ? 'First projected shortfall' : 'Cash forecast · ' + horizon + ' days'}</small>
         <h3>{gap ? money(gap.amount_paise) + ' short on ' + shortDate(gap.date) :
-          forecast.starting_cash_paise === null ? 'Plan for your next bill' : 'No shortfall projected'}</h3>
+          forecast.starting_cash_paise === null ? 'Plan for your next bill' :
+          minimum !== null ? money(minimum) + ' lowest on ' + shortDate(forecastDays[cashSeries.indexOf(minimum)]) : 'More details needed'}</h3>
         <p>{forecast.starting_cash_paise === null ? 'Start with a spendable balance and your next payment.' :
           forecast.missing_inputs.length ? 'Partial forecast based on known amounts.' : 'Based on your scheduled payments and receipts.'}</p>
         {!explainedGap && <button onClick={() => navigate(forecast.starting_cash_paise === null ? 'balance' : 'forecast')}>
@@ -160,7 +168,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
           <dt>Shortfall without estimated receipts</dt><dd>{money(gapWithoutEstimates.amount_paise)} on {gapWithoutEstimates.date}</dd>
         </>}
       </dl><p>Net worth includes assets you can’t spend today.</p></article>
-      <article className="panel"><div className="heading"><h3>Cash forecast</h3>
+      <article className="panel cash-chart"><div className="heading"><h3>Cash forecast</h3>
         <div className="switch">{['30','90'].map(days => <button key={days} aria-pressed={days === horizon} onClick={() => setHorizon(days)}>{days} days</button>)}</div></div>
       <Chart title="Projected daily available cash" labels={forecastDays} series={[
         { label: 'Projected cash', values: cashSeries },
@@ -203,7 +211,11 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
         {Object.entries(month.outflow_breakdown).map(([label, amount]) => <React.Fragment key={label}>
           <dt>{readable(label)}</dt><dd>{money(amount)}</dd></React.Fragment>)}</dl> : <p>No recorded cash activity this month.</p>}
       {month.unknown_payout_splits > 0 && <p>Income excludes unclassified payout components.</p>}
-      </article></div><article className="panel"><h3>How your net worth changed</h3>
+      </article></div><article className="panel"><div className="heading"><h3>How your net worth changed</h3>
+        <button className="link" onClick={()=>navigate('balance')}>Add a dated balance →</button></div>
+      {change !== null ? <p>Compared with {prior?.month}, net worth {change === 0 ? 'was unchanged' :
+        (change > 0 ? 'rose by ' : 'fell by ') + money(Math.abs(change))}.</p> :
+        <p>Two consecutive months of complete balances are needed to compare net worth.</p>}
       {report.history.some(row => row.net_worth_paise !== null) ? <Chart title="Recorded net worth" labels={report.history.map(row =>
         row.observed_on ? row.observed_on + (row.missing_count ? ' (partial)' : '') : row.month)}
         series={[{ label: 'Net worth', values: report.history.map(row => row.net_worth_paise) }]} /> : <p>No dated net-worth history.</p>}
@@ -262,12 +274,13 @@ function Trend({ labels, values, step, gap }: {labels: string[]; values: Amount[
   if (!known.length) return <p>No dated balances available for this period.</p>
   const low = Math.min(...known, 0)
   const high = Math.max(...known, 0)
-  const x = (index: number) => 108 + index * 478 / Math.max(1, labels.length - 1)
+  const x = (index: number) => 148 + index * 438 / Math.max(1, labels.length - 1)
   const y = (amount: number) => 158 - (amount - low) * 140 / (high - low || 1)
   return <svg className="trend" viewBox="0 0 600 200" aria-hidden="true">
+    {low < 0 && high > 0 && <path d={'M148 '+y(0)+' H586'} stroke="#496565" strokeWidth="1.5"/>}
     {(low === high ? [low] : [high, (low+high)/2, low]).map(tick => <g key={tick}>
-      <text x="99" textAnchor="end" y={y(tick)+5}>{money(Math.round(tick))}</text>
-      <path d={'M108 '+y(tick)+' H586'} stroke="#b9d3cc"/>
+      <text x="139" textAnchor="end" y={y(tick)+5}>{money(Math.round(tick))}</text>
+      <path d={'M148 '+y(tick)+' H586'} stroke="#b9d3cc"/>
     </g>)}
     {values.map((value,i) => {
       const prev = values[i-1]
@@ -297,7 +310,7 @@ function MonthlyReport({ rows }: { rows: CashFlow[] }) {
   const [breakdown,setBreakdown] = useState(true)
   const row = rows[index]
   if (!row) return <p>No recorded periods.</p>
-  const groups = breakdown ? Object.entries(row.outflow_breakdown) : []
+  const groups = breakdown ? Object.entries(row.outflow_breakdown).sort((a,b)=>b[1]-a[1]) : []
   const lines: [string,number][] = [['Total income', row.income_paise], ['Total outflows',row.outflows_paise], ['Monthly surplus',row.surplus_paise]]
   if (compare && previous?.recorded_count) lines.push(['Surplus in ' + previous.month, previous.surplus_paise])
   const csv = cashFlowCsv([...lines,...groups])
@@ -310,9 +323,9 @@ function MonthlyReport({ rows }: { rows: CashFlow[] }) {
       <label><input type="checkbox" checked={breakdown} onChange={e => setBreakdown(e.target.checked)}/> Include breakdown</label>
       {!!row.recorded_count && <div className="actions"><button onClick={() => window.print()}>Print / Save PDF</button>
         <a download={'cash-flow-'+row.month+'.csv'} href={'data:text/csv;charset=utf-8,'+encodeURIComponent(csv)}>Export CSV</a></div>}
-      <p>Keep downloaded copies private.</p>
+      <p>Downloaded copies cannot be recalled. Keep them private.</p>
     </aside>
-    <article className="paper"><small>FinLife / Individual / Recorded · INR</small><h2>{row.month} cash flow</h2>
+    <article className="paper"><small>FinLife / Individual / Recorded · INR · Generated {new Date().toLocaleDateString("en-GB")}</small><h2>{row.month} cash flow</h2>
       {!row.recorded_count ? <p>No recorded cash activity this month.</p> : <>
       <div className="metrics">{lines.map(([label,value]) => <div key={label}>{label}<strong>{money(value)}</strong></div>)}</div>
       {breakdown && <h3>Where the money went</h3>}

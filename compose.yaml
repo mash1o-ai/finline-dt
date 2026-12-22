@@ -10,6 +10,11 @@ services:
       timeout: 3s
       retries: 6
   frontend:
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     image: finlife-frontend:m0
     build: ./frontend
     ports:

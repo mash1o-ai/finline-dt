@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { request, SessionError } from './api'
 import { Chart, Dashboard, money } from './Dashboard'
 
-type Family = { id: string; name: string }
+type Family = { id: string; name: string; role: 'admin' | 'member' }
 type Position = { label: string; category: string; amount_paise: number | null; observed_on: string | null; source: string }
 type Coverage = { id: string; label: string; due_on: string; amount_paise: number; received_paise: number
   eligible_pledged_paise: number; received_gap_paise: number; projected_gap_paise: number }
@@ -33,7 +33,7 @@ export function DashboardScope({ onSessionExpired, navigate, page }: { navigate:
       <option value="">Individual</option>
       {families.map(family => <option value={family.id} key={family.id}>Family · {family.name}</option>)}
     </select>, document.getElementById('scope')!)}
-    {scope && <div className="heading"><div><h2>Our family plan</h2><p>Shared items and contributions only</p></div><button onClick={() => navigate('family')}>Manage members</button></div>}
+    {scope && <div className="heading"><div><h2>Our family plan</h2><p>Shared items and contributions only</p></div><button onClick={() => navigate('family')}>{families.find(row=>row.id===scope)?.role === 'admin' ? 'Manage members' : 'View family'}</button></div>}
     {scope ? <FamilyReport key={scope} familyId={scope} onSessionExpired={onSessionExpired} /> :
       <Dashboard navigate={navigate} onSessionExpired={onSessionExpired} />}
   </>
