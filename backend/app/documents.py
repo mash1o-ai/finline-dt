@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFil
 from pydantic import BaseModel
 
 from .families import locked_write, mutation_identity
+from .portfolio import Review, reconcile
 from .inventory import Money, owned_instrument
 
 
@@ -79,6 +80,30 @@ def documents_router(engine, identity, clock, origin):
         return row
 
 
+    def parse(file, portfolio=False):
+        data = file.file.read(2_000_001)
+        name = Path(file.filename or "").name
+        extension = ".pdf" if data.startswith(b"%PDF-") else ".txt"
+        if len(data) > 2_000_000 or len(name) > 150 or not name.lower().endswith((".txt", ".csv") if portfolio and extension == ".txt" else extension):
+            raise HTTPException(422)
+        try:
+            fields = subprocess.run([sys.executable, str(Path(__file__).with_name("statement.py")), *(["--portfolio"] if portfolio else [])],
+                                    input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    timeout=6, check=True).stdout.decode()
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            raise HTTPException(422) from None
+        return data, name, fields
+
+    @router.post("/portfolio", response_model=Review)
+    def portfolio(file: UploadFile, observed_on: date = Form(), approval: str = Form(""),
+                  user=Depends(writer)):
+        """Preview consolidated positions. Resubmit with the preview revision to apply."""
+        if observed_on.isoformat() > today():
+            raise HTTPException(422)
+        _, _, fields = parse(file, True)
+        with locked_write(engine) as connection:
+            return reconcile(connection, user["id"], observed_on.isoformat(), json.loads(fields), approval)
+
     @router.get("", response_model=list[Document])
     def list_documents(user=Depends(identity)):
         with engine.connect() as connection:
@@ -91,17 +116,7 @@ def documents_router(engine, identity, clock, origin):
                         user=Depends(writer)):
         with engine.connect() as connection:
             owned_instrument(connection, user["id"], instrument_id)
-        data = file.file.read(2_000_001)
-        name = Path(file.filename or "").name
-        extension = ".pdf" if data.startswith(b"%PDF-") else ".txt"
-        if len(data) > 2_000_000 or len(name) > 150 or not name.lower().endswith(extension):
-            raise HTTPException(422)
-        try:
-            fields = subprocess.run([sys.executable, str(Path(__file__).with_name("statement.py"))],
-                                    input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                    timeout=6, check=True).stdout.decode()
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-            raise HTTPException(422) from None
+        data, name, fields = parse(file)
         digest = hashlib.sha256(data).hexdigest()
         with locked_write(engine) as connection:
             if owned_instrument(connection, user["id"], instrument_id)["archived"]:

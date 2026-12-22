@@ -1,4 +1,5 @@
 """Read labelled fields from a bounded statement in a separate process."""
+import csv
 import io
 import json
 import re
@@ -14,7 +15,7 @@ LABELS = {
 }
 
 
-def extract(data):
+def extract(data, portfolio=False):
     if data.startswith(b"%PDF-"):
         from pypdf import PdfReader
         reader = PdfReader(io.BytesIO(data))
@@ -27,6 +28,8 @@ def extract(data):
             raise ValueError()
     if len(pages) > 30 or not any(p.strip() for p in pages):
         raise ValueError()
+    if portfolio:
+        return holdings(pages)
     fields = []
     for number, page in enumerate(pages, 1):
         for line in page.splitlines():
@@ -49,8 +52,70 @@ def extract(data):
     return fields
 
 
+KINDS = {"stock": "Stock", "equity": "Stock", "bond": "Bond", "debenture": "Bond",
+         "etf": "ETF", "reit": "REIT", "invit": "InvIT", "mutual fund": "Mutual fund"}
+
+
+def holdings(pages):
+    """Accept one consolidated INR market value per ISIN. Never infer value from price."""
+    from decimal import Decimal
+    rows = {}
+    columns = None
+    aliases = [
+        {"isin", "isin code"},
+        {"name", "security", "security name", "name of security", "scheme name", "company name"},
+        {"type", "instrument type", "asset class", "security type"},
+        {"units", "quantity", "qty", "closing balance", "balance units"},
+        {"value", "value inr", "market value", "market value inr", "total value in inr", "current value"},
+    ]
+    for page, text in enumerate(pages, 1):
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if len(line) > 1000:
+                raise ValueError()
+            sep = "|" if "|" in line else "\t" if "\t" in line else ","
+            if sep != "," or line.count(",") >= 4:
+                cells = [v.strip() for v in next(csv.reader([line], delimiter=sep, strict=True))]
+                headings = [re.sub(r"[^a-z]+", " ", v.lower()).strip() for v in cells]
+                if "isin" in headings or "isin code" in headings:
+                    columns = []
+                    for choices in aliases:
+                        index, = [n for n, heading in enumerate(headings) if heading in choices]
+                        columns.append(index)
+                    width = len(cells)
+                    continue
+                if columns and len(cells) != width:
+                    raise ValueError()
+                isin, name, kind, units, amount = [cells[i] for i in columns] if columns else cells
+            elif line.lower() == "isin name type units value":
+                continue
+            else:
+                match = re.fullmatch(r"(\S+)\s+(.+?)\s+(stock|equity|bond|debenture|ETF|REIT|InvIT|mutual fund)\s+(\S+)\s+(\S+)", line, re.I)
+                if not match:
+                    raise ValueError()
+                isin, name, kind, units, amount = match.groups()
+            isin = isin.upper()
+            if not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", isin) or isin in rows or len(rows) >= 500:
+                raise ValueError()
+            if not 1 <= len(name) <= 80 or not re.fullmatch(r"\d{1,14}(?:\.\d{1,8})?", units):
+                raise ValueError()
+            if not re.fullmatch(r"(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?", amount):
+                raise ValueError()
+            value = int(Decimal(amount.replace(",", "")) * 100)
+            if value > 10**15 or (not Decimal(units) and value):
+                raise ValueError()
+            rows[isin] = dict(isin=isin, name=name, kind=KINDS[kind.lower()], page=page,
+                              units=format(Decimal(units).normalize(), "f"),
+                              amount_paise=value)
+    if not rows:
+        raise ValueError()
+    return list(rows.values())
+
+
 if __name__ == "__main__":
     if sys.platform == "linux":
         import resource
         resource.setrlimit(resource.RLIMIT_AS, (384 << 20, 384 << 20))
-    print(json.dumps(extract(sys.stdin.buffer.read())))
+    print(json.dumps(extract(sys.stdin.buffer.read(), "--portfolio" in sys.argv)))

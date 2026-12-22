@@ -113,7 +113,7 @@ def purge_personal_data(connection, account, former_id, deleted_at, administrato
     connection.exec_driver_sql(
         f"DELETE FROM income_assignment WHERE bill_id IN ({events}) OR income_id IN ({events})", (actor, actor),
     )
-    for table, column in (("instrument_document", "instrument_id"), ("cash_event", "instrument_id"), ("commitment", "instrument_id"),
+    for table, column in (("holding_snapshot", "instrument_id"), ("instrument_document", "instrument_id"), ("cash_event", "instrument_id"), ("commitment", "instrument_id"),
                           ("family_plan_link", "instrument_id"), ("loan_schedule_revision", "instrument_id"),
                           ("valuation", "instrument_id"), ("instrument_grant", "instrument_id")):
         connection.exec_driver_sql(f"DELETE FROM {table} WHERE {column} IN ({instruments})", (actor,))

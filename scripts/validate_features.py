@@ -85,6 +85,7 @@ def validate():
     check_linear_export()
     print(f"Validated {len(covered)} features and {len(rows)} stories/test cases.", flush=True)
     suite = unittest.TestSuite()
+    automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_portfolio_import"] = "US-05-02"
     for selector, story in automated.items():
         tests = unittest.defaultTestLoader.loadTestsFromName(selector)
         require(tests.countTestCases() == 1, f"{story}: selector must identify one test method")

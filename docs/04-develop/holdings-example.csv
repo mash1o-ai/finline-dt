@@ -1,0 +1,5 @@
+ISIN,Name,Type,Units,Market Value (INR)
+INE000000001,Example Industries,Stock,10,1000.00
+INE000000002,Example Infrastructure,Bond,2,200.00
+INF000000003,Example Index,ETF,15,1500.00
+INF000000004,Example Growth,Mutual fund,3.25,325.00

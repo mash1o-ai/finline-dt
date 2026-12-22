@@ -1,6 +1,6 @@
 # Development handoff
 
-**M2 implementation** — [Implementation plan](m2-implementation-plan.md) and [document review workflow and API](m2-api.md). Install the locked backend dependencies and migrate to revision 0010 before testing.
+**M2 implementation** — [Implementation plan](m2-implementation-plan.md) and [document review workflow and API](m2-api.md). Install the locked backend dependencies and migrate to revision 0011 before testing.
 
 Use the [M1 implementation plan](m1-implementation-plan.md) for the build order and acceptance gates.
 See the [Individual Dashboard guide](m1-individual-dashboard.md) for the Overview, Investments and Liabilities views.

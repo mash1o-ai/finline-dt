@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) and six document operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) and seven document operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -68,3 +68,13 @@ The first affected point on 5 February has baseline 500000, scenario −100000 a
 - At implementation, add only completed routes to FastAPI. Compare method, path, request, status and actual response with the reviewed operation. Extend the [contract audit](../../scripts/check_m1_api.py) with positive and denied calls before merging. The draft alone does not satisfy a tracker case.
 
 **Review result.** The specification validated with openapi-spec-validator 0.9.0. The bundled Swagger UI 4.15.5 rendered 28 operations in Chromium with network requests blocked and execution disabled. Checked unique operation IDs, all 24 story links, request header requirements and method/path collisions with M1. The live audit covers implemented operations only. Provider integrations remain planned.
+
+## Consolidated holdings pilot · US-05-02
+
+Open **Documents → Import multiple investments** and choose the [synthetic holdings CSV](holdings-example.csv). Enter the statement date and preview. In an empty account the four positions total ₹3,025. Confirm once and reopen Home. Repeat the import to verify that no additional value appears.
+
+Use a single consolidated position per ISIN, with total market value in INR. Include holdings across all accounts in that total. The importer accepts up to 500 rows in CSV, UTF-8 text or selectable PDF tables within the document limits. Simple rows use ISIN, name, type, units and value in that order. Delimited headers can also identify fields in a different order. Examples of supported headings include Quantity and Market Value (INR). Quote CSV amounts containing commas. Convert provider-specific CAS sections to this layout first. Scans, encrypted files, transaction ledgers and arbitrary statement layouts are unsupported. The type must identify stock/equity, bond/debenture, ETF, mutual fund, REIT or InvIT. ISIN format is checked locally without registry verification.
+
+POST multipart data to `/api/v1/documents/portfolio` with file and observed_on. After reviewing all matches, repeat with approval set to the returned revision. The original file is transient. Revision 0011 stores dated units, ISIN and valuation per instrument. Each new investment starts private. Existing grants continue to apply to updated values. Match by ISIN first. Verify proposed exact name and type links to previously unlinked investments. Cancel if a suggested creation would duplicate a differently named manual record. Use a later statement date to update a previously imported holding.
+
+Invalid rows and repeated ISINs reject the full file. Ambiguous matches, changed same-day snapshots and stale actionable previews block confirmation. Older rows and unchanged snapshots are skipped. Absent previously imported holdings stay in inventory. No sales, cash movements, taxable gains or transaction histories are inferred.

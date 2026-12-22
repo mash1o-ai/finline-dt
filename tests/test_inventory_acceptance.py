@@ -317,3 +317,39 @@ class InventoryAcceptanceTest(TestCase):
         pdf = self.upload_statement(item, output.getvalue(), name="sample.pdf")
         self.assertEqual(pdf["fields"][0]["value"], "234.56")
         self.assertEqual(pdf["fields"][0]["page"], 2)
+
+    def test_portfolio_import(self):
+        stock = self.item("Example", "investment", "Stock")
+        data = b"INE000000001|Example|Stock|10|1,000\nINE000000002|Govt|Bond|2|200"
+        def submit(content=data, approval="", expected=200, day="2026-12-10"):
+            response = self.clients["owner"].post("/api/v1/documents/portfolio",
+                headers={"X-CSRF-Token": self.users["owner"]["csrf_token"]},
+                data={"observed_on": day, "approval": approval},
+                files={"file": ("positions.txt", content, "text/plain")})
+            self.assertEqual(response.status_code, expected, response.text)
+            return response.json()
+        table = (b'Name,ISIN,Asset class,Quantity,Price,Market Value (INR)\n'
+                 b'Example,INE000000001,Equity,10,100,"1,000"')
+        self.assertEqual(submit(table)["rows"][0]["amount_paise"], 100000)
+        submit(table.replace(b"Market Value (INR)", b"Cost"), expected=422)
+        preview = submit()
+        self.assertEqual([r["action"] for r in preview["rows"]], ["Link by name", "Create"])
+        self.assertEqual(len(self.call("GET", "/instruments")), 1)
+        self.value(stock, 500)
+        submit(approval=preview["revision"], expected=409)
+        token = submit()["revision"]
+        for _ in range(2):
+            submit(approval=token)
+        self.assertEqual(len(self.call("GET", "/instruments")), 2)
+        self.assertEqual(self.call("GET", "/inventory/summary")["assets_paise"], 120000)
+        self.assertEqual(len(self.call("GET", "/instruments/"+stock["id"]+"/valuations")), 2)
+        self.assertEqual(self.call("GET", "/instruments", user="outsider"), [])
+        submit(data+b"\ninvalid", expected=422)
+        submit(data+b"\n"+data, expected=422)
+        newer = b"INE000000001|Renamed|Stock|11|1100"
+        self.assertEqual(submit(newer)["rows"][0]["action"], "Conflict")
+        update = submit(newer, day="2026-12-11")
+        self.assertEqual(update["absent"], ["Govt"])
+        submit(newer, update["revision"], day="2026-12-11")
+        self.assertEqual(self.call("GET", "/inventory/summary")["assets_paise"], 130000)
+        self.assertEqual(submit()["rows"][0]["action"], "Older")

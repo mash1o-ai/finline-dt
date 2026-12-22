@@ -1,3 +1,4 @@
+import {PortfolioImport} from './PortfolioImport'
 import React, {useEffect, useState} from 'react'
 import {ApiError, request, SessionError, type Session} from './api'
 import {money} from './Dashboard'
@@ -80,6 +81,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
       <button onClick={()=>navigate('inventory')}>My money</button></div>
     {error && <p role="alert">{error}</p>}
     <p role="status">{busy?'Saving…':message}</p>
+    <PortfolioImport csrf={session.csrf_token} saved={()=>refresh(n=>n+1)} expired={onSessionExpired}/>
     <div className="grid">
       <article className="panel">
         <h3>Attach a document</h3>

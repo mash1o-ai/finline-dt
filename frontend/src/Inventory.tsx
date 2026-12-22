@@ -6,7 +6,7 @@ import { ApiError, request, SessionError, type Session } from './api'
 
 const categories = {
   account: ['Bank account', 'Salary account', 'Current account', 'Savings account', 'Wallet', 'Cash'],
-  investment: ['Stock', 'Mutual fund', 'SIP holding', 'Fixed deposit', 'Recurring deposit', 'PPF', 'EPF', 'NPS', 'Gold', 'Crypto', 'Chit fund'],
+  investment: ['Stock', 'Bond', 'ETF', 'REIT', 'InvIT', 'Mutual fund', 'SIP holding', 'Fixed deposit', 'Recurring deposit', 'PPF', 'EPF', 'NPS', 'Gold', 'Crypto', 'Chit fund'],
   asset: ['Property', 'Vehicle'],
   liability: ['Credit card', 'Home loan', 'Car loan', 'Personal loan', 'Gold loan', 'Insurance policy loan','EMI purchase'],
   insurance: ['Life insurance', 'Term insurance', 'Health insurance', 'Vehicle insurance'],
