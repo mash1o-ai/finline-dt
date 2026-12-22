@@ -156,3 +156,18 @@ Sequence the first release from the financial inventory and individual access co
 - Agree launch metrics and release criteria before committing to delivery dates.
 
 Implementation requires explicit approval of the first-release scope.
+
+
+## M2 requirements coverage
+
+The [implementation plan](../04-develop/m2-implementation-plan.md) sequences all seven M2 requirements. The [test matrix](../05-test/TDD.md#m2-story-acceptance-matrix) and [OpenAPI draft](../03-design/m2-openapi.yaml) reference the same story IDs. The [completion tracker](../02-plan/completion-tracker.csv) owns acceptance status. All 24 stories are planned and mapped to the existing Linear backlog.
+
+| Requirement | Linear issues in story order |
+| --- | --- |
+| BR-05 · Verified document imports | [M-49](https://linear.app/m-codex/issue/M-49), [M-50](https://linear.app/m-codex/issue/M-50), [M-52](https://linear.app/m-codex/issue/M-52), [M-57](https://linear.app/m-codex/issue/M-57), [M-56](https://linear.app/m-codex/issue/M-56) |
+| BR-06 · Scenario simulator | [M-64](https://linear.app/m-codex/issue/M-64), [M-65](https://linear.app/m-codex/issue/M-65) |
+| BR-07 · Financial assistant | [M-67](https://linear.app/m-codex/issue/M-67), [M-66](https://linear.app/m-codex/issue/M-66), [M-63](https://linear.app/m-codex/issue/M-63), [M-61](https://linear.app/m-codex/issue/M-61), [M-62](https://linear.app/m-codex/issue/M-62), [M-68](https://linear.app/m-codex/issue/M-68) |
+| BR-13 · Document analysis with retrieval and citations | [M-60](https://linear.app/m-codex/issue/M-60), [M-59](https://linear.app/m-codex/issue/M-59), [M-58](https://linear.app/m-codex/issue/M-58) |
+| BR-14 · User-configurable AI models | [M-54](https://linear.app/m-codex/issue/M-54), [M-55](https://linear.app/m-codex/issue/M-55), [M-48](https://linear.app/m-codex/issue/M-48) |
+| BR-15 · Automatic equity and REIT pricing | [M-69](https://linear.app/m-codex/issue/M-69), [M-72](https://linear.app/m-codex/issue/M-72) |
+| BR-16 · In-app support tickets | [M-73](https://linear.app/m-codex/issue/M-73), [M-70](https://linear.app/m-codex/issue/M-70), [M-71](https://linear.app/m-codex/issue/M-71) |
