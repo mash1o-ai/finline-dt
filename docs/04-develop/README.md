@@ -15,7 +15,7 @@ The [design baseline](../03-design/README.md) is frozen. M0 development uses `ph
 - Set up separate `frontend/` and `backend/` folders. Keep business rules, calculations and authorization in the backend, with versioned migrations in `backend/alembic/`.
 - Use synthetic accounts and data. Verify the installed application runs offline.
 - Follow the [test design](../05-test/TDD.md) and [CI/CD plan](../06-deliver/ci-cd-devops.md). Record work item IDs, pull requests, test results and migration evidence in the [Codex Evidence Pack](../CODEX-EVIDENCE-PACK.md).
-- M1 kickoff is authorized on `phase-1-personal-family-planning`, which includes the accepted M0 baseline. Accept and integrate M1 before starting M2 on `phase-2-intelligence`.
+- M1 completed on `phase-1-personal-family-planning` for the local POC. Carry this approved baseline into `phase-2-intelligence`.
 
 ## Running the M0 foundation
 

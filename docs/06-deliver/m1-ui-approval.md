@@ -1,8 +1,8 @@
 # M1 UI approval record
 
-**Decision requested · 22 December 2026**
+**Approved for the local POC · 22 December 2026**
 
-Approve the refreshed UI for local, synthetic-data use on `phase-1-personal-family-planning`. Engineering recommends local review. Product owner approval is **pending**. This record supplements the [original local sign-off](m1-signoff.md) and does not authorize hosted customer data, production deployment or M2.
+The product owner closed M1 on the refreshed UI and accepted the local synthetic-data scope at `1833a63`. This supplements the [original local sign-off](m1-signoff.md). Hosted release remains blocked. M2 planning may proceed.
 
 ## Evidence for the decision
 
@@ -98,14 +98,14 @@ Snapshot of the [completion tracker](../02-plan/completion-tracker.csv) at revie
 
 - **Fixed** — Signing out in a different React tab left Account visible. Session change notifications now clear the other tab without transmitting credentials. The regression uses two tabs in one Chromium context. This check covers browsers supporting BroadcastChannel. Server-side session expiry and logout through Swagger rely on the next authenticated request.
 - **Fixed** — The former M0 reference mixed OpenAPI versions, omitted response shapes and misrepresented validation errors, CSRF requirements and nullable rate types. The [schema adapter](../../backend/app/api_docs.py) documents the M1 wire format for the local Swagger bundle. Health executed with external requests blocked. A successful response for an operation does not establish every error path or nested field.
-- **Review before approval** — Confirm the personal-only report preview, desktop sidebar, mobile navigation and scoped family views. Browser report printing and CSV operate on loaded data. Fresh authorization at download is limited to server-managed account exports. Moderated usability, screen-reader testing and other browser engines remain unverified.
+- **Scope limitations** — The review covers the personal-only report preview, desktop sidebar, mobile navigation and scoped family views. Browser report printing and CSV operate on loaded data. Fresh authorization at download is limited to server-managed account exports. Moderated usability, screen-reader testing and other browser engines remain unverified.
 - **Hosted release blocked** — US-12-03 requires the [retention, restore and deletion gate](m1-signoff.md#hosted-account-deletion-release-gate). Successful container checks cover the local test configuration only.
 
 ## Decision log
 
 | Reviewer | Decision | Date and reviewed commit | Exceptions or follow-up |
 | --- | --- | --- | --- |
-| Product owner | Pending — approve local scope, request changes or reject | Pending | Record walkthrough results against the seven slices |
+| Product owner | Approved for local use | 22 December 2026 · `1833a63` | All seven slices accepted. No separate moderated study recorded. |
 | Hosted release owner | Blocked | Pending | US-12-03 |
 
-Before signing, identify the reviewed commit, record any failed steps and link the retest. Repeat the [feature gate](../05-test/README.md), backend pytest, frontend build, unit and Chromium suites and [response audit](../04-develop/m1-api.md#repeat-the-contract-audit) after changes.
+For subsequent revisions, record any failed steps and link the retest. Repeat the [feature gate](../05-test/README.md), backend pytest, frontend build, unit and Chromium suites and [response audit](../04-develop/m1-api.md#repeat-the-contract-audit) after changes.

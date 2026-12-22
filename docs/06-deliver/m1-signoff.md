@@ -1,5 +1,9 @@
 # M1 local acceptance
 
+**M1 complete · 22 December 2026.** The product owner accepted the [refreshed UI](m1-ui-approval.md) and local scope at [1833a63](https://github.com/mash1o-ai/finline-dt/commit/1833a63). [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/51125259759) and [foundation and M1](https://github.com/mash1o-ai/finline-dt/actions/runs/51125259739) passed. Carry the hosted US-12-03 gate forward separately.
+
+## Original acceptance
+
 **Accepted on 18 December 2026 for the offline POC with synthetic data.** The project owner approved accepting the local scope of US-12-03 and carrying hosted deletion forward as a release gate. The accepted application revision is [`d835a17`](https://github.com/mash1o-ai/finline-dt/commit/d835a176c407660532dcd6de9d53d128f71276cb) on `phase-1-personal-family-planning`, with [Alembic revision 0009](../../backend/alembic/versions/0009_local_retention.py).
 
 ## Acceptance evidence

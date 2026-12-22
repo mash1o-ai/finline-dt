@@ -24,7 +24,7 @@ Use the [frozen high-level design](../03-design/HLD.md) to estimate the offline 
 | Ordered milestone | Branch | Planned scope | Acceptance and handoff |
 | --- | --- | --- | --- |
 | M0 · Application foundation | `phase-0-foundation` | 6 tasks, M0-01 through M0-06 | Demonstrate offline startup, two isolated accounts, database migration and restore, safe diagnostics and passing build and smoke checks. Record acceptance and integrate the accepted commit into M1. |
-| M1 · Foundation and family planning | `phase-1-personal-family-planning` | 42 stories across BR-01–04 and BR-08–12 | Start after M0 acceptance, integration and approval for feature work. Pass M0 regression and the agreed personal and family cases, including cash reconciliation, revocation and export isolation. Record M1 acceptance and integrate its commit into M2. |
+| M1 · Personal finance and family planning | `phase-1-personal-family-planning` | 42 stories across BR-01–04 and BR-08–12 | **Complete locally** at `1833a63`. [UI acceptance and limits](../06-deliver/m1-ui-approval.md). |
 | M2 · Imports, simulations, assistant and support | `phase-2-intelligence` | 24 stories across BR-05–07 and BR-13–16 | Start after M1 acceptance and integration. Rerun earlier checks and verify import review, isolated simulations, authorized citations, model consent, quote freshness and ticket privacy. Submit regression results and rollback evidence for the release decision. |
 
 Record the accepted commit, test results, scope decisions and unresolved issues in the [Evidence Pack](../CODEX-EVIDENCE-PACK.md) at each handoff. Use reviewed pull requests with passing validation and keep `main` as the release branch.
@@ -59,7 +59,7 @@ The [accepted M0 baseline](../06-deliver/m0-signoff.md) is `199ebd6` on `phase-0
 
 ## Current milestone progress
 
-As of 18 December 2026, 41 M1 stories are complete and US-12-03 has passed local acceptance. Its hosted scope remains blocked. All 24 M2 stories are planned.
+**M1 complete for local use · 22 December 2026.** All 42 local cases passed. The tracker retains 41 Complete rows and US-12-03 Blocked for the unapproved hosted scope. All 24 M2 stories remain planned.
 
 | Milestone | Product features | Planned items | Progress |
 | --- | --- | --- | --- |
