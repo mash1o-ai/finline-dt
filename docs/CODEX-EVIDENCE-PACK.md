@@ -164,6 +164,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-22 | Localhost HTTPS redirect | Codex | Not exposed | PostgreSQL Compose | Redirected plaintext requests arriving on the Nginx TLS listener to the configured localhost HTTPS URL with a 303. The Compose smoke test verifies the redirect target, including the path and query. |
 
+| 2026-12-22 | PostgreSQL deployment integration into M1 | Codex | Not exposed | phase-1-personal-family-planning | At the project owner's request, fast-forwarded M1 from 2d94fd6 through deployment commit f53f248 and made M1 the active working branch. Verified [feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/50993682989) and [foundation and PostgreSQL Compose](https://github.com/mash1o-ai/finline-dt/actions/runs/50993682872) on the integrated deployment revision. The hosted account deletion release gate still applies. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
