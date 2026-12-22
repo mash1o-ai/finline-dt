@@ -16,6 +16,7 @@ export function App() {
   const [error, setError] = useState('')
   const [activity, setActivity] = useState<Activity[] | null>(null)
   const [page, setPage] = useState('dashboard')
+  const [reveal, setReveal] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [revision, setRevision] = useState(0)
   function navigate(next: string) {
@@ -57,6 +58,11 @@ export function App() {
     return () => { channel?.close(); document.removeEventListener('visibilitychange', reload) }
   }, [page, session])
 
+  useEffect(() => {
+    if (session) document.getElementById('page-start')?.focus({ preventScroll: true })
+    else setReveal(false)
+  }, [session, revision])
+
   const brand = <strong className="brand"><svg viewBox="0 0 40 40" width="36" aria-hidden="true">
     <circle cx="20" cy="20" r="20" fill="#006e63"/><circle cx="15" cy="12" r="4" fill="#ffd37c"/>
     <path d="M9 29Q8 18 31 11Q29 30 9 29" fill="white"/><path d="M8 30L23 20" stroke="#006e63" strokeWidth="3"/>
@@ -77,13 +83,15 @@ export function App() {
       }}>
         <h1>Sign in</h1>
         <label>Username<input name="username" required autoComplete="username" /></label>
-        <label>Passphrase<input name="password" type="password" required autoComplete="current-password" /></label>
+        <label>Passphrase<input name="password" type={reveal ? 'text' : 'password'} required autoComplete="current-password" /></label>
+        <label className="check"><input type="checkbox" checked={reveal} onChange={e=>setReveal(e.target.checked)}/> Show password</label>
         <button disabled={busy}>Sign in</button>
       </form> :
       <section>
         <header><div className="top">
+          <a className="skip" href="#page-start">Skip to content</a>
           {brand}
-          <nav aria-label="Main">
+          <nav aria-label="Main" hidden={hidden}>
             {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', loans: 'Loans', reports: 'Reports', forecast: 'Forecast', family: 'Family', add: '＋ Entry' }).map(([key,label]) =>
               <button key={key} aria-pressed={page.split(':')[0] === key || key === 'add' && ['balance','plan','shopping'].includes(page)}
                 onClick={() => navigate(key)}>{label}</button>)}
@@ -92,30 +100,24 @@ export function App() {
             <svg width="20" viewBox="0 0 24 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M1 8Q12 -6 23 8Q12 22 1 8Z"/><circle cx="12" cy="8" r="3"/></svg>
             {hidden ? 'Show amounts' : 'Hide amounts'}</button>
           <div id="scope" hidden={hidden}/>
-          <button className="avatar" title="Account and data" aria-label="Account and data" onClick={() => navigate('account')}>{session.username.slice(0,2).toUpperCase()}</button>
+          <button hidden={hidden} className="avatar" title="Account and data" aria-label="Account and data" onClick={() => navigate('account')}>Account</button>
         </div></header>
         {hidden && <p className="panel">Your financial details are hidden. Select Show amounts to resume.</p>}
-        <div className="content" hidden={hidden}>
+        <div id="page-start" tabIndex={-1} className="content" hidden={hidden}>
         <h1 className="sr">Signed in as {session.username}</h1>
         {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page.startsWith('loans') ? Loans : page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
           setSession(null)
           navigate('dashboard')
         } })}
-        <footer className="actions">
+        <details className="tools"><summary>Technical tools</summary>
+        <div className="actions">
           <button disabled={busy} onClick={() => void act(async () => {
             setRecord((await request<{ label: string }>('/synthetic/' + session.id)).label)
           })}>Open sample record</button>
           <button disabled={busy} onClick={() => void act(async () => {
             setActivity(await request<Activity[]>('/me/activity'))
           })}>Diagnostics</button>
-          <button disabled={busy} onClick={() => void act(async () => {
-            await request('/auth/session', { method: 'DELETE', headers: { 'X-CSRF-Token': session.csrf_token } })
-            setRecord('')
-            setActivity(null)
-            setSession(null)
-            navigate('dashboard')
-          })}>Sign out</button>
-        </footer>
+        </div>
         {record && <p role="status">{record}</p>}
         {activity && <section aria-label="Diagnostics">
           <h2>Recent activity</h2>
@@ -123,7 +125,19 @@ export function App() {
             <li key={item.request_id}>{item.operation} · {item.status} · {item.request_id}</li>
           )}</ul> : <p>No activity yet.</p>}
         </section>}
+        </details>
         </div>
+        <footer className="actions">
+          <span>{hidden ? 'FinLife' : 'Signed in as ' + session.username}</span>
+          <button disabled={busy} onClick={() => void act(async () => {
+            await request('/auth/session', { method: 'DELETE', headers: { 'X-CSRF-Token': session.csrf_token } })
+            setRecord('')
+            setActivity(null)
+            setSession(null)
+            setHidden(false)
+            navigate('dashboard')
+          })}>Sign out</button>
+        </footer>
       </section>}
     {error && <p role="alert">{error}</p>}
   </main>

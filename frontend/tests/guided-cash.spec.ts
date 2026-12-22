@@ -43,3 +43,40 @@ test('guided card setup schedules the chosen statement amount and edits it in pl
   await expect(calendar.getByText(day(3) + ' · Cash-flow credit card · ₹10,000.00', { exact: false })).toHaveCount(0)
   expect(external).toEqual([])
 })
+
+test('deposit maturity, insurance premium and savings goal keep their entered amounts', async ({page})=>{
+  await page.goto('/')
+  await page.getByLabel('Username').fill('planning-demo')
+  await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
+  await page.getByRole('button',{name:'Sign in'}).click()
+  await page.getByRole('button',{name:'My money'}).click()
+  await page.getByText('Add an item',{exact:true}).click()
+  const form = page.getByRole('form',{name:'New inventory item'})
+  const selected = page.getByRole('region',{name:'Selected inventory item'})
+  const due = new Date(Date.now()+864000000).toISOString().slice(0,10)
+  for (const [category,type,action] of [
+    ['investment','Fixed deposit','Record expected maturity'],
+    ['insurance','Health insurance','Schedule premium renewal'],
+    ['goal','Personal goal',''],
+  ]) {
+    await form.getByLabel('Item label').fill(type)
+    await form.getByRole('combobox',{name:'Category',exact:true}).selectOption(category)
+    await form.getByRole('combobox',{name:'Type',exact:true}).selectOption(type)
+    if (!action) await form.getByLabel('Goal target in INR').fill('₹1,25,000')
+    await form.getByRole('button',{name:'Add private item'}).click()
+    await expect(selected.getByRole('heading',{name:type})).toBeVisible()
+    if (!action) continue
+    await selected.getByText(action,{exact:true}).click()
+    const event = selected.getByRole('form',{name:'New cash event'})
+    await event.getByLabel('Expected date').fill(due)
+    await event.getByLabel('Expected amount in INR').fill(category==='investment'?'₹1,00,000':'12,500.50')
+    await event.getByRole('button',{name:'Save planned event'}).click()
+    await expect(selected.getByRole('link',{name:'Edit '+type+' · '+due})).toBeVisible()
+  }
+  await page.getByText('Balances and income',{exact:true}).click()
+  await expect(page.getByText(/contributed toward ₹1,25,000.00/)).toBeVisible()
+  await page.getByRole('button',{name:'Forecast',exact:true}).click()
+  const table = page.getByRole('table',{name:'Dated cash projection'})
+  await expect(table).toContainText('₹1,00,000.00')
+  await expect(table).toContainText('-₹12,500.50')
+})

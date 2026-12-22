@@ -46,6 +46,7 @@ export function AccountControls({ session, onSessionExpired }: { session: Sessio
     <h2>Account and data</h2>
     {error && <p role="alert">{error}</p>}
     <h3>Download records</h3>
+    <p>Choose whose records to include. Keep the downloaded file private.</p>
     <form onSubmit={event => {
       event.preventDefault()
       const form = event.currentTarget
@@ -63,7 +64,9 @@ export function AccountControls({ session, onSessionExpired }: { session: Sessio
     </form>
     {exportRequest && <p><a href={'/api/v1/me/exports/' + exportRequest.id} download="finlife-export.json">Download JSON export</a>
       {' · expires '}{new Date(exportRequest.expires_at * 1000).toLocaleTimeString()}</p>}
-    <h3>Account deletion request</h3>
+    <details className="danger" open={!!deletion && deletion.status !== 'not_requested'}>
+      <summary>Delete my account</summary>
+      <p>Download a copy first if you want to keep your records. You can withdraw the request before final confirmation.</p>
     {deletion && deletion.status !== 'not_requested' ? <>
       {deletion.status === 'pending_policy_review' ? <p role="status">Deletion request pending hosted policy review.</p> :
         <form onSubmit={event => {
@@ -102,5 +105,6 @@ export function AccountControls({ session, onSessionExpired }: { session: Sessio
       <label>Confirm passphrase for deletion request<input name="password" type="password" autoComplete="current-password" required /></label>
       <button disabled={busy}>Request account deletion</button>
     </form>}
+    </details>
   </section>
 }

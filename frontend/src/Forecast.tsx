@@ -1,3 +1,4 @@
+import { paise } from './amount'
 import { Chart } from './Dashboard'
 import React, { useEffect, useState } from 'react'
 import { request, SessionError, type Session } from './api'
@@ -33,13 +34,6 @@ type Rate = {
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 const money = (paise: number | null) => paise === null ? 'Unknown' : currency.format(paise / 100)
 const input = (form: FormData, key: string) => String(form.get(key) ?? '').trim()
-function paise(value: string) {
-  if (!/^\d{1,14}(\.\d{1,2})?$/.test(value)) throw new Error('Enter an INR amount with up to two decimal places.')
-  const [whole, fraction = ''] = value.split('.')
-  const result = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
-  if (!Number.isSafeInteger(result) || result > 1_000_000_000_000_000) throw new Error('Amount is too large.')
-  return result
-}
 
 const flagLabels: Record<string, string> = {
   stale_opening_balance: 'Opening balance needs updating',

@@ -205,3 +205,54 @@ footer button:last-child { margin-left:auto }
 .rate-chart { margin-block:1rem }
 .rate-chart div { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:1rem; margin:.6rem 0 }
 .rate-chart progress { width:100%; height:1.2rem }
+
+/* Reading and keyboard navigation */
+[hidden] { display:none !important }
+body, p, button, label, input, select, textarea, summary, a, .event { font-size:1rem }
+button, input:not([type=checkbox],[type=radio]), select, summary, .dashboard>.actions button, .switch button { min-height:44px }
+input[type=checkbox],input[type=radio] { width:1.3rem; height:1.3rem; vertical-align:middle; margin:0 .5rem 0 0 }
+label:has(input[type=checkbox]),summary { padding-block:.65rem; cursor:pointer }
+summary { line-height:1.5 }
+:focus-visible { outline:3px solid #1d5895; outline-offset:3px; box-shadow:0 0 0 3px white }
+#page-start:focus { outline:none; box-shadow:none }
+.skip { position:absolute; left:-10000px }
+.skip:focus { left:1rem; top:1rem; z-index:4; background:white; padding:1rem }
+.top .avatar { width:auto; background:#e3f3eb; border-radius:2rem; padding:.5rem .85rem; color:#07564c }
+.top nav { overflow:visible; flex-wrap:wrap }
+.top nav button { font-size:1rem; white-space:normal; line-height:1.4 }
+.top nav button[aria-pressed=true] { background:#e9f6f0 }
+.tools { margin-top:1.5rem }
+.tools summary { color:#486261 }
+.workspace footer { margin:0 auto; padding:1rem 0; width:min(1240px,93%); justify-content:space-between }
+.danger summary { color:#982d1a }
+.danger form button { background:#982d1a }
+.find-events { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:1rem }
+.find-events label { margin:0 }
+.inventory details>summary { padding-inline:.25rem }
+.inventory dl { grid-template-columns:minmax(0,1fr) minmax(0,auto); column-gap:.6rem }
+.forecast-table { max-width:100% }
+.dashboard .switch,.dashboard>.actions { max-width:100%; flex-wrap:wrap }
+@media(max-width:1350px) {
+  .top nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr)); width:100%; order:4; gap:.25rem }
+  .top { padding-top:.65rem }
+}
+@media(max-width:760px) {
+  .top nav { grid-template-columns:repeat(4,1fr) }
+  .top nav button { font-size:.95rem; padding:.25rem .1rem }
+  .top .privacy { font-size:1rem; width:auto }
+  .top .privacy svg { display:none }
+  #scope select { font-size:1rem; width:auto; max-width:100% }
+  .top .brand { margin-right:auto }
+  .dashboard .trend { min-width:32rem }
+  .dashboard-chart:has(.trend) { overflow-x:auto }
+  .dashboard-chart:has(.trend) details { position:sticky; left:0 }
+  .inventory dl { grid-template-columns:1fr 1fr }
+}
+@media(max-width:26rem) {
+  .top nav { grid-template-columns:repeat(2,1fr) }
+  .top .privacy { order:2 }
+  #scope { order:3 }
+  .top .avatar { order:1 }
+  .top .privacy { margin-left:0 }
+  .top { justify-content:space-between }
+}

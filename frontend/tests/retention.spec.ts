@@ -12,6 +12,7 @@ test('local account deletion requires explicit confirmation and ends sign-in', a
   await signIn()
   await page.getByRole('button', { name: 'Account and data', exact: true }).click()
   const controls = page.getByRole('region', { name: 'Account and data controls' })
+  await controls.getByText('Delete my account', {exact:true}).click()
   await controls.getByLabel('Confirm passphrase for deletion request').fill(password)
   await controls.getByRole('button', { name: 'Request account deletion' }).click()
   await controls.getByLabel('Confirm passphrase to delete account').fill(password)

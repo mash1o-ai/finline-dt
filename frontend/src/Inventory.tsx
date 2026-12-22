@@ -1,3 +1,4 @@
+import { optionalPaise as moneyValue } from './amount'
 import React, { useEffect, useState } from 'react'
 import { products } from './Loans'
 import { AllocationForm, type Allocation } from './AllocationForm'
@@ -103,14 +104,6 @@ function paise(data: FormData, name: string): number | null {
   return moneyValue(text(data, name))
 }
 
-function moneyValue(value: string): number | null {
-  if (!value) return null
-  if (!/^\d+(\.\d{1,2})?$/.test(value)) throw new Error('Enter a rupee amount with up to two decimal places.')
-  const [whole, fraction = ''] = value.split('.')
-  const result = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))
-  if (result > 1_000_000_000_000_000n) throw new Error('The amount exceeds the supported limit.')
-  return Number(result)
-}
 
 function Amount({ name, label, value = '', required = false }: {
   name: string; label: string; value?: string; required?: boolean
@@ -283,6 +276,8 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
   const [shared, setShared] = useState<{ familyId: string; items: Shared[] } | null>(null)
   const [preview, setPreview] = useState<{ familyId: string; itemId: string; item: Shared } | null>(null)
   const [funding, setFunding] = useState<Funding | null>(null)
+  const [search,setSearch] = useState('')
+  const [filter,setFilter] = useState('all')
   const [showCancelled, setShowCancelled] = useState(false)
 
   function reload() {
@@ -395,6 +390,13 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
   const [shareHistory, setShareHistory] = useState(false)
   const grantPath = '/families/' + familyId + '/grants/' + selected
 
+  const visibleEvents = data?.events.filter(event => {
+    if (!showCancelled && event.status === 'cancelled') return false
+    if (filter === 'open' && ['settled','cancelled'].includes(event.status)) return false
+    if (filter === 'overdue' && !event.overdue) return false
+    if (filter === 'settled' && event.status !== 'settled') return false
+    return [event.label, event.due_on, eventKinds[event.kind]].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+  }) ?? []
   const loaded = Boolean(data)
   useEffect(() => {
     if (loaded && page === 'calendar') {
@@ -412,19 +414,19 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
   </section>
   return <section className="inventory" aria-label="My money">
     <div className="heading"><h2>{page === 'calendar' ? 'Calendar' : 'My money'}</h2><button onClick={() => navigate('add')}>＋ Add a record</button></div>
-    <p>Individual · Items start private. Amounts are in INR.</p>
+    {page !== 'calendar' && <p>Use Add an item for an account or investment. Use Add a record for a payment or balance. Your entries start private.</p>}
     <button type="button" onClick={reload} disabled={busy}>Refresh inventory</button>
     {error && <p role="alert">{error}</p>}
     {!data && !error && <p role="status">Loading inventory…</p>}
-    {page !== 'calendar' && summary && <section aria-label="Inventory summary">
+      {page !== 'calendar' && summary && Boolean(summary.missing_assets + summary.missing_liabilities) &&
+        <p>Incomplete values: {summary.missing_assets} assets and {summary.missing_liabilities} liabilities.</p>}
+    {page !== 'calendar' && summary && <details><summary>Balances and income</summary>
       <h3>Recorded balances as of {summary.as_of}</h3>
       <dl>
         <dt>Known assets</dt><dd>{money(summary.assets_paise)}</dd>
         <dt>Known liabilities</dt><dd>{money(summary.liabilities_paise)}</dd>
         <dt>Net worth from known values</dt><dd>{money(summary.net_worth_paise)}</dd>
       </dl>
-      {Boolean(summary.missing_assets + summary.missing_liabilities) &&
-        <p>Incomplete values: {summary.missing_assets} assets and {summary.missing_liabilities} liabilities.</p>}
       <h3>Recorded receipts through {summary.as_of}</h3>
       <dl>
         <dt>Cash received</dt><dd>{money(summary.cash_received_paise)}</dd>
@@ -435,7 +437,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       </dl>
       {summary.unknown_payout_splits > 0 && <p>{summary.unknown_payout_splits} payouts have an unknown income split.</p>}
       {summary.goals.map(goal => <p key={goal.id}>{goal.label}: {money(goal.contributed_paise)} contributed toward {money(goal.target_paise)}{goal.target_date ? ' by ' + goal.target_date : ''}</p>)}
-    </section>}
+    </details>}
     {data && <>
       {page !== 'calendar' && <>
       <details>
@@ -619,9 +621,17 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
             })}>Dismiss reminder for {reminder.label}</button>
           </li>)}</ul>
         </section>
+        {page === 'calendar' && data.events.length > 0 && <div className="find-events">
+          <label>Search calendar<input type="search" placeholder="Name, type or date" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+          <label>Payment status<select value={filter} onChange={e=>setFilter(e.target.value)}>
+            <option value="all">All events</option><option value="open">Still due</option>
+            <option value="overdue">Overdue</option><option value="settled">Paid or received</option>
+          </select></label>
+        </div>}
         <label><input type="checkbox" checked={showCancelled} onChange={e => setShowCancelled(e.target.checked)} /> Show cancelled events</label>
         {data.events.length === 0 && <p>No cash events yet.</p>}
-        {data.events.filter(event => showCancelled || event.status !== 'cancelled').map(event => <details key={event.id} id={'cash-event-' + event.id}>
+        {data.events.length > 0 && !visibleEvents.length && <p role="status">No matching events. Try a different payment status or search.</p>}
+        {visibleEvents.map(event => <details key={event.id} id={'cash-event-' + event.id}>
           <summary>{event.due_on ?? 'Date unknown'} · {event.label} · {money(event.net_paise)} · {event.overdue ? 'Overdue' : event.status.replaceAll('_', ' ')}</summary>
           <p>{eventKinds[event.kind]} · Gross {money(event.gross_paise)} · Credit {money(event.credit_paise)} · Recorded {money(event.settled_paise)} · Remaining {money(event.remaining_paise)}</p>
           <ul>{event.settlements.map(payment => <li key={payment.id}>
@@ -741,12 +751,9 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
   const eventKind = match?.kind ?? kind
   const payout = ['fd_maturity','chit_payout'].includes(eventKind)
   const types = (Object.keys(eventKinds) as EventKind[]).filter(value => inflows.has(value) === (direction === 'in'))
-  const cleanAmount = amount.trim().replace(/^₹\s*/, '')
-  const normalized = /^(?:\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})*,\d{3})(\.\d{1,2})?$/.test(cleanAmount)
-    ? cleanAmount.replaceAll(',', '') : cleanAmount
   let value: number | null = null
   let invalid = ''
-  try { value = moneyValue(normalized) } catch (error) { invalid = (error as Error).message }
+  try { value = moneyValue(amount) } catch (error) { invalid = (error as Error).message }
 
   async function save(form: FormData) {
     if (invalid || value === null || (!balance && !value)) throw new Error(invalid || 'Enter a positive amount.')

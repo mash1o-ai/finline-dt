@@ -1,3 +1,4 @@
+import { paise } from './amount'
 import React, {useEffect, useState} from 'react'
 import {ApiError, request, SessionError, type Session} from './api'
 import {Chart, money} from './Dashboard'
@@ -54,10 +55,8 @@ export function Loans({session,page,navigate,onSessionExpired}:{
   async function submit(form:FormData) {
     setBusy(true); setError(''); setNotice('')
     try {
-      const amount = String(form.get('principal')).trim().replace(/^₹\s*/,'')
-      if (!/^(?:\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})*,\d{3})(\.\d{1,2})?$/.test(amount))
-        throw new Error('Enter a positive INR amount with up to two decimals.')
-      const principal = Math.round(Number(amount.replaceAll(',',''))*100)
+      const principal = paise(String(form.get('principal')))
+      if (!principal) throw new Error('Enter an outstanding amount above zero.')
       const body = {instrument_id:id || null, label:selected?.label ?? form.get('label'), kind:selected?.kind ?? form.get('kind'),
         rate_type:selected?.rate_type ?? form.get('type'), principal, percent:form.get('percent'), months:Number(form.get('months')),
         effective_on:effective, first_due:form.get('due'), source:form.get('source'), approved:preview?.schedule}

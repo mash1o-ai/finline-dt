@@ -131,8 +131,8 @@ export function Families({ session, onSessionExpired }: { session: Session; onSe
           setView(null)
           setSelected(family.id)
         }}>{family.name}</button>)}
-      <h3>Invitations</h3>
-      {view.inbox.length === 0 && <p>No pending invitations.</p>}
+      {view.inbox.length > 0 && <h3>Invitations</h3>}
+
       <ul>{view.inbox.map(invite => <li key={invite.id}>
         {invite.family_name} · expires {expiryDate(invite.expires_at)}
         <button disabled={busy} onClick={() => void write('/invitations/' + invite.id + '/accept', 'POST',

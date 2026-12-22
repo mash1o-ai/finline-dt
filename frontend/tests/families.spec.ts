@@ -47,6 +47,7 @@ test('two local accounts can invite, accept, transfer and leave with external br
     owner.once('dialog', dialog => dialog.accept())
     await owner.getByRole('button', { name: 'Leave family' }).click()
     await expect(owner.getByRole('button', { name: 'River family', exact: true })).toHaveCount(0)
+    await owner.getByText('Technical tools', {exact:true}).click()
     await owner.getByRole('button', { name: 'Open sample record' }).click()
     await expect(owner.getByText('Protected synthetic record')).toBeVisible()
     expect(external).toEqual([])

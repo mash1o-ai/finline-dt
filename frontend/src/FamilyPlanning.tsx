@@ -1,3 +1,4 @@
+import { optionalPaise as paise } from './amount'
 import React, { useEffect, useRef, useState } from 'react'
 import { request, SessionError, type Session } from './api'
 
@@ -28,14 +29,6 @@ const format = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'IN
 const money = (value: number | null | undefined) => value == null ? 'Unknown' : format.format(value / 100)
 const text = (form: FormData, field: string) => String(form.get(field) ?? '').trim()
 const today = () => new Date().toISOString().slice(0, 10)
-function paise(value: string) {
-  if (!value) return null
-  if (!/^\d{1,14}(\.\d{1,2})?$/.test(value)) throw new Error('Enter an INR amount with up to two decimal places.')
-  const [whole, fraction = ''] = value.split('.')
-  const amount = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))
-  if (amount > 1_000_000_000_000_000n) throw new Error('Amount is too large.')
-  return Number(amount)
-}
 
 type Write = (path: string, method: string, payload?: () => object) => Promise<void>
 
