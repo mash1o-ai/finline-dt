@@ -2,6 +2,14 @@
 
 Use Docker Engine and Docker Compose v2 on a Linux host. The deployment runs Nginx and FastAPI in separate images and keeps PostgreSQL 16 data in a named volume. The database and API have no published ports. Nginx listens on loopback and serves the UI and same-origin API through the host's HTTPS reverse proxy.
 
+## Localhost configuration
+
+Use the [localhost env template](../../finlife-postgres.env.example). Copy it to `local/finlife-postgres.env` if you do not already have a local file, restrict the copy to permissions `0600`, and replace `REDACTTED` with a generated password. Configure your local HTTPS proxy to forward `https://localhost:8443` to `http://127.0.0.1:8700`.
+
+```sh
+docker compose --env-file local/finlife-postgres.env -f compose.postgres.yaml up --build --wait
+```
+
 ## Configure and launch
 
 1. Create a private environment file outside the checkout with permissions `0600`. Set `POSTGRES_PASSWORD` to a unique generated password, `FINLIFE_PUBLIC_ORIGIN` to your real HTTPS origin without a trailing slash, and optionally `FINLIFE_PORT` to a free loopback port. The default is 8700.

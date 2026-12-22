@@ -154,6 +154,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-22 | PostgreSQL deployment setup and validation | Codex, Docker Compose and PostgreSQL | Not exposed | Deployment branch from accepted M1 | Added the [PostgreSQL Compose deployment](06-deliver/docker-postgresql.md) with a migration service, persistent database and separate UI and API images. Verified Compose configuration, fresh and repeated PostgreSQL migrations and 43 application cases on the available PostgreSQL test server. The local Docker daemon ran out of storage during image extraction. Added a PostgreSQL 16 Compose smoke and restart check to GitHub Actions. The database health check uses TCP so migration waits for the main PostgreSQL listener after initialization. The hosted customer-data release gate still applies. |
 
+| 2026-12-22 | Local PostgreSQL configuration | Codex and Docker Compose | Not exposed | Localhost deployment | Added a tracked [environment template](../finlife-postgres.env.example) with the requested REDACTTED password placeholder and documented the ignored local configuration and HTTPS proxy. Validated Compose configuration without printing credentials. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
