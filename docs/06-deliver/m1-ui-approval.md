@@ -16,6 +16,19 @@ Approve the refreshed UI for local, synthetic-data use on `phase-1-personal-fami
 
 Review the [desktop](../05-test/ui/m1-screen-desktop.jpg) and [mobile](../05-test/ui/m1-screen-mobile.jpg) captures against the [design proposal](../03-design/ui-design-pack.md). Browser scenarios sample workflows. The acceptance matrix also relies on service and calculation tests. A passing row does not mean every branch was manually exercised on screen.
 
+## Container verification
+
+Reviewed application revision [01bd8f1](https://github.com/mash1o-ai/finline-dt/commit/01bd8f180f8917fa9e1b3d5357d31ded04de8f5b) using rebuilt Nginx and Python images. Both stacks passed the [container smoke test](../../backend/tests/container_smoke.py) with `FINLIFE_TEST_M1=1` in isolated Compose projects. The tests provisioned synthetic accounts and exercised sessions, sign-out, diagnostics, loan creation, three instalments, dashboard balances and forecast events.
+
+| Deployment | Additional checks |
+| --- | --- |
+| SQLite over HTTP | OpenAPI 3.0.3 validated through Nginx. Swagger advertised 57 paths, 70 operations and the local session cookie. |
+| PostgreSQL 16 over HTTPS | The same schema checks passed with the secure session cookie. Plain HTTP returned 303 with the query intact. The smoke test passed again after database restart using the existing account. |
+
+The local Docker disk required [staged migration](docker-postgresql.md#local-verification-on-a-small-docker-disk). Test certificates, containers and test volumes were removed.
+
+GitHub Actions passed for `01bd8f1` in both [Feature validation](https://github.com/mash1o-ai/finline-dt/actions/runs/51124230819) and [FinLife foundation and M1](https://github.com/mash1o-ai/finline-dt/actions/runs/51124230870). The PostgreSQL job completed the single-command Compose startup, HTTPS login, redirect and restart checks. The foundation job passed the OpenAPI audit, browser suite and SQLite Compose checks.
+
 ## Product owner walkthrough
 
 Use two synthetic accounts and a disposable local database. The links open relevant automated examples. Record any mismatch with the story ID, viewport and request ID. Exclude credentials and financial data.
@@ -86,7 +99,7 @@ Snapshot of the [completion tracker](../02-plan/completion-tracker.csv) at revie
 - **Fixed** — Signing out in a different React tab left Account visible. Session change notifications now clear the other tab without transmitting credentials. The regression uses two tabs in one Chromium context. This check covers browsers supporting BroadcastChannel. Server-side session expiry and logout through Swagger rely on the next authenticated request.
 - **Fixed** — The former M0 reference mixed OpenAPI versions, omitted response shapes and misrepresented validation errors, CSRF requirements and nullable rate types. The [schema adapter](../../backend/app/api_docs.py) documents the M1 wire format for the local Swagger bundle. Health executed with external requests blocked. A successful response for an operation does not establish every error path or nested field.
 - **Review before approval** — Confirm the personal-only report preview, desktop sidebar, mobile navigation and scoped family views. Browser report printing and CSV operate on loaded data. Fresh authorization at download is limited to server-managed account exports. Moderated usability, screen-reader testing and other browser engines remain unverified.
-- **Hosted release blocked** — US-12-03 requires the [retention, restore and deletion gate](m1-signoff.md#hosted-account-deletion-release-gate). Docker and remote CI were not rerun for this review.
+- **Hosted release blocked** — US-12-03 requires the [retention, restore and deletion gate](m1-signoff.md#hosted-account-deletion-release-gate). Successful container checks cover the local test configuration only.
 
 ## Decision log
 
