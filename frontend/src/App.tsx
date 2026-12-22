@@ -6,6 +6,7 @@ import { DashboardScope } from './DashboardScope'
 import { Forecast } from './Forecast'
 import { Families } from './Families'
 import { Loans } from './Loans'
+import { NavIcon } from './NavIcon'
 import { Inventory } from './Inventory'
 
 type Activity = { request_id: string; operation: string; status: number }
@@ -68,7 +69,10 @@ export function App() {
     <path d="M9 29Q8 18 31 11Q29 30 9 29" fill="white"/><path d="M8 30L23 20" stroke="#006e63" strokeWidth="3"/>
   </svg>FinLife</strong>
   return <main className={session ? 'workspace' : 'login'}>
-    {!session && brand}
+    {!session && <div className="welcome">{brand}
+      <div><h2>Your money,<br/>month by month.</h2>
+      <p>See what’s coming in, what’s due and how much you’ll have left.</p></div>
+    </div>}
     {session === undefined ? <p role="status">Checking session…</p> : session === null ?
       <form onSubmit={event => {
         event.preventDefault()
@@ -81,7 +85,7 @@ export function App() {
           setSession(await request<Session>('/me'))
         })
       }}>
-        <h1>Sign in</h1>
+        <h1>Sign in</h1><p>Open your personal dashboard.</p>
         <label>Username<input name="username" required autoComplete="username" /></label>
         <label>Passphrase<input name="password" type={reveal ? 'text' : 'password'} required autoComplete="current-password" /></label>
         <label className="check"><input type="checkbox" checked={reveal} onChange={e=>setReveal(e.target.checked)}/> Show password</label>
@@ -93,14 +97,14 @@ export function App() {
           {brand}
           <nav aria-label="Main" hidden={hidden}>
             {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', loans: 'Loans', reports: 'Reports', forecast: 'Forecast', family: 'Family', add: '＋ Entry' }).map(([key,label]) =>
-              <button key={key} aria-pressed={page.split(':')[0] === key || key === 'add' && ['balance','plan','shopping'].includes(page)}
-                onClick={() => navigate(key)}>{label}</button>)}
+              <button key={key} aria-label={label} aria-pressed={page.split(':')[0] === key || key === 'add' && ['balance','plan','shopping'].includes(page)}
+                onClick={() => navigate(key)}><NavIcon name={key}/>{key === 'add' ? 'Entry' : label}</button>)}
           </nav>
           <button aria-label={hidden ? "Show amounts" : "Hide amounts"} className="privacy" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>
             <svg width="20" viewBox="0 0 24 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M1 8Q12 -6 23 8Q12 22 1 8Z"/><circle cx="12" cy="8" r="3"/></svg>
             {hidden ? 'Show amounts' : 'Hide amounts'}</button>
           <div id="scope" hidden={hidden}/>
-          <button hidden={hidden} className="avatar" title="Account and data" aria-label="Account and data" onClick={() => navigate('account')}>Account</button>
+          <button hidden={hidden} className="avatar" title="Account and data" aria-label="Account and data" onClick={() => navigate('account')}><NavIcon name="account"/>Account</button>
         </div></header>
         {hidden && <p className="panel">Your financial details are hidden. Select Show amounts to resume.</p>}
         <div id="page-start" tabIndex={-1} className="content" hidden={hidden}>

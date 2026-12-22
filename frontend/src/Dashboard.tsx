@@ -42,7 +42,7 @@ export function Chart({ title, labels, series }: {
   return <figure className="dashboard-chart">
     <figcaption>{title} (INR)</figcaption>
     {title === 'Projected daily available cash' || title.includes('net worth') ?
-      <div className="dashboard-chart-scroll"><Trend labels={labels} values={series[0].values} step={title === 'Projected daily available cash'} gap={series[1]?.values} /></div> :
+      <Trend key={title + labels.length} labels={labels} values={series[0].values} step={title === 'Projected daily available cash'} gap={series[1]?.values} /> :
     <div className="dashboard-chart-scroll">
       <div className="dashboard-plot" aria-hidden="true" style={{ minWidth: Math.max(300, labels.length * 12) }}>
         <div className="dashboard-zero" style={{ bottom: (0 - minimum) / range * 100 + '%' }} />
@@ -127,7 +127,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
   if (reports) return error ? <p role="alert">{error}</p> : report ? <MonthlyReport rows={report.monthly_cash_flow}/> : <p role="status">Loading report…</p>
   return <section className="inventory dashboard" aria-label="Individual dashboard">
     <div className="heading"><div><h2>Your month ahead</h2>
-      <p><span>Individual dashboard</span>{report && ' · As of ' + report.as_of} · Based on recorded balances and upcoming events</p></div>
+      <p><span>Individual dashboard</span>{report && ' · As of ' + report.as_of}</p></div>
       <button onClick={() => navigate('add')}>＋ Add a record</button></div>
     <div className="actions" aria-label="Dashboard views">
       {[['overview', 'Overview'], ['investment', 'Investments'], ['liability', 'Liabilities']].map(([value, label]) =>
@@ -146,7 +146,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
           forecast.missing_inputs.length ? 'Partial forecast based on known amounts.' : 'Based on your scheduled payments and receipts.'}</p>
         {!explainedGap && <button onClick={() => navigate(forecast.starting_cash_paise === null ? 'balance' : 'forecast')}>
           {forecast.starting_cash_paise === null ? 'Add a balance' : 'See forecast'} →</button>}
-      {forecast.missing_inputs.length > 0 && <details><summary>Partial forecast · missing inputs</summary>
+      {forecast.missing_inputs.length > 0 && <details className="missing"><summary>Partial forecast · missing inputs</summary>
         <ul>{forecast.missing_inputs.map((item, index) => <li key={index}>{item.code === 'stale_opening_balance' && 'Opening balance needs updating · '}{item.label}</li>)}</ul>
       </details>}
       {explainedGap && <details><summary>Why this amount?</summary>
@@ -270,13 +270,26 @@ function InvestmentAllocation({ items }: { items: Item[] }) {
 }
 
 function Trend({ labels, values, step, gap }: {labels: string[]; values: Amount[]; step: boolean; gap?: Amount[]}) {
+  const [selected, select] = useState(0)
   const known = values.filter((value): value is number => value !== null)
   if (!known.length) return <p>No dated balances available for this period.</p>
   const low = Math.min(...known, 0)
   const high = Math.max(...known, 0)
   const x = (index: number) => 148 + index * 438 / Math.max(1, labels.length - 1)
   const y = (amount: number) => 158 - (amount - low) * 140 / (high - low || 1)
-  return <svg className="trend" viewBox="0 0 600 200" aria-hidden="true">
+  const index = Math.min(selected, labels.length - 1)
+  const value = values[index]
+  const readout = labels[index] + ' · ' + money(value)
+  function inspect(event: React.PointerEvent<SVGSVGElement>) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const fraction = ((event.clientX - rect.left) / rect.width * 600 - 148) / 438
+    select(Math.round(Math.max(0, Math.min(1, fraction)) * (labels.length - 1)))
+  }
+  return <>
+    <div className="chart-value"><span>{labels[index]}</span><strong>{money(value)}</strong></div>
+    <div className="dashboard-chart-scroll">
+    <svg className="trend" viewBox="0 0 600 200" aria-hidden="true"
+      onPointerDown={inspect} onPointerMove={event => { if (event.pointerType === 'mouse') inspect(event) }}>
     {low < 0 && high > 0 && <path d={'M148 '+y(0)+' H586'} stroke="#496565" strokeWidth="1.5"/>}
     {(low === high ? [low] : [high, (low+high)/2, low]).map(tick => <g key={tick}>
       <text x="139" textAnchor="end" y={y(tick)+5}>{money(Math.round(tick))}</text>
@@ -293,7 +306,13 @@ function Trend({ labels, values, step, gap }: {labels: string[]; values: Amount[
         {i % Math.ceil(labels.length/5) === 0 && <text x={x(i)} y="188" textAnchor="middle">{step ? shortDate(labels[i]) : labels[i].slice(0,7)}</text>}
       </g>
     })}
-  </svg>
+    <path d={'M'+x(index)+' 10V160'} stroke="#247d74" strokeDasharray="4 3"/>
+    {value !== null && <circle cx={x(index)} cy={y(value)} r="7" fill={value < 0 ? '#b23719' : '#007568'} stroke="white" strokeWidth="3"/>}
+    </svg></div>
+    {labels.length > 1 && <input className="chart-slider" type="range" min="0" max={labels.length-1}
+      aria-label={step ? 'Explore projected cash by date' : 'Explore net worth by date'}
+      aria-valuetext={readout} value={index} onChange={event=>select(event.currentTarget.valueAsNumber)}/>}
+  </>
 }
 
 export function cashFlowCsv(lines: [string,number][]) {

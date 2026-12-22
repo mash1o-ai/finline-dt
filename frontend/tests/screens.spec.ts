@@ -47,6 +47,11 @@ test('M1 screen review at desktop and mobile widths', async ({page}, info)=>{
   await post('/families',{name:'Our household'})
   await click('Home')
   await expect(page.getByText(/₹6,800.00 lowest on/)).toBeVisible()
+  const slider = page.getByRole('slider',{name:'Explore projected cash by date'})
+  await slider.press('Home')
+  await expect(slider).toHaveAttribute('aria-valuetext',/₹8,000.00/)
+  await slider.press('End')
+  await expect(slider).toHaveAttribute('aria-valuetext',/₹6,800.00/)
   await review('home')
   for (const title of ['Investments','Liabilities']) {
     await click(title)
