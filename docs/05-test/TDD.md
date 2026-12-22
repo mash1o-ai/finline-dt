@@ -71,7 +71,7 @@ Before accepting M1, rerun M0 checks. Before accepting M2, rerun M0 and M1 check
 
 ## M2 story acceptance matrix
 
-BR-05 has five executable acceptance tests and a mobile browser flow. The other 19 cases remain planned. Use the [tracker](../02-plan/completion-tracker.csv) for status and automation selectors and the [M2 build order](../04-develop/m2-implementation-plan.md) for dependencies. The [Swagger proposal](../03-design/m2-openapi.yaml) carries matching story IDs. Start each case red and record actual results only after implementation.
+BR-05 has five executable acceptance tests and a mobile browser flow. BR-06 adds two scenario tests and a mobile comparison flow. The other 17 cases remain planned. Use the [tracker](../02-plan/completion-tracker.csv) for status and automation selectors and the [M2 build order](../04-develop/m2-implementation-plan.md) for dependencies. The [Swagger proposal](../03-design/m2-openapi.yaml) carries matching story IDs. Start each case red and record actual results only after implementation.
 
 | Slice | Story and case | Level | Fixture and action | Required result |
 | --- | --- | --- | --- | --- |

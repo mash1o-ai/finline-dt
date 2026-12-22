@@ -259,3 +259,60 @@ class ForecastAcceptanceTest(TestCase):
         self.assertEqual(next(i for i in later["items"] if i["category"] == "liability")["annual_percent"], "12")
         self.assertEqual(dashboard["forecast"]["series"][-1]["available_cash_paise"],
                          1000000 - sum(row["gross_paise"] for row in events))
+
+    def test_income_interruption(self):
+        self.opening(100_000)
+        income = self.item("income")
+        salary = self.api("POST", "/commitments", dict(
+            instrument_id=income, label="Salary", kind="earned_income", gross_paise=300_000,
+            starts_on="2027-01-20", frequency="monthly"), 201)["id"]
+        self.event(income, "earned_income", "2027-01-20", 50_000)
+        self.event(self.item("bill"), "bill", "2027-01-21", 200_000)
+        before = self.api("GET", "/forecast")
+        inputs = self.api("GET", "/scenarios/inputs")
+        self.assertEqual(inputs["through"], "2027-07-14")
+        body = dict(kind="income_interruption", source_id=salary, revision=inputs["revision"],
+                    starts_on="2027-01-15", ends_on=inputs["through"])
+        path = "/scenarios/compare"
+        result = self.api("POST", path, body)
+        self.assertEqual(result, self.api("POST", path, body))
+        self.assertEqual(result["first_gap"], {"date":"2027-01-21", "amount_paise":50000})
+        self.assertIsNone(result["baseline_gap"])
+        self.assertEqual(result["series"][-1]["difference_paise"], -1800000)
+        self.assertEqual(self.api("POST", path, dict(body, starts_on="2027-02-01",
+                         ends_on="2027-02-28"))["series"][-1]["difference_paise"], -300000)
+        self.assertEqual(before, self.api("GET", "/forecast"))
+        self.api("POST", path, dict(body, source_id="other"), 422)
+        denied = self.client.post("/api/v1"+path, json=body, headers={"X-CSRF-Token":"wrong"})
+        self.assertEqual(denied.status_code, 403)
+        provision(self.path, "other", self.password)
+        with TestClient(self.app) as other:
+            self.sign_in(other, "other", self.password)
+            own = other.get("/api/v1/scenarios/inputs").json()
+            self.assertEqual(own["sources"], [])
+            self.assertEqual(other.post("/api/v1"+path, json=body).status_code, 409)
+            self.assertEqual(other.post("/api/v1"+path, json=dict(body, revision=own["revision"])).status_code, 422)
+        self.event(income, "passive_income", "2027-02-01", 900)
+        self.api("POST", path, body, 409)
+
+    def test_recurring_expense(self):
+        path = "/scenarios/compare"
+        body = dict(kind="recurring_expense", amount_paise=600000,
+                    starts_on="2027-01-31", ends_on="2027-03-31")
+        body["revision"] = self.api("GET", "/scenarios/inputs")["revision"]
+        unknown = self.api("POST", path, body)
+        self.assertIsNone(unknown["minimum_paise"])
+        self.assertTrue(unknown["missing_inputs"])
+        self.opening(1200000)
+        self.event(self.item("bill"), "bill", "2027-01-25", 700000)
+        body["revision"] = self.api("GET", "/scenarios/inputs")["revision"]
+        result = self.api("POST", path, body)
+        self.assertEqual(result["first_gap"], {"date":"2027-01-31", "amount_paise":100000})
+        self.assertEqual(result["minimum_paise"], -1300000)
+        self.assertEqual([(r["date"], r["difference_paise"]) for r in result["series"] if r["impact_paise"]],
+                         [("2027-01-31",-600000), ("2027-02-28",-1200000), ("2027-03-31",-1800000)])
+        self.assertEqual(len(self.api("GET", "/occurrences")), 1)
+        self.api("POST", path, dict(body, amount_paise=0), 422)
+        self.api("POST", path, dict(body, ends_on="2028-01-01"), 422)
+        with TestClient(self.app) as anonymous:
+            self.assertEqual(anonymous.post("/api/v1"+path, json=body).status_code, 401)

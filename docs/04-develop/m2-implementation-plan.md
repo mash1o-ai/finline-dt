@@ -1,6 +1,6 @@
 # M2 implementation plan
 
-**Planning baseline · 22 December 2026** — `phase-2-intelligence` inherits [M1 closure f8f7959](../06-deliver/m1-ui-approval.md) by fast-forward from `ce99f8c`. The seven features cover all 24 M2 stories in the [tracker](../02-plan/completion-tracker.csv). Implementation authorized. Slice 1 is in local testing with synthetic files. Keep the five stories in progress until schedule review, retention and release checks are accepted. Slices 2–7 remain planned.
+**Planning baseline · 22 December 2026** — `phase-2-intelligence` inherits [M1 closure f8f7959](../06-deliver/m1-ui-approval.md) by fast-forward from `ce99f8c`. The seven features cover all 24 M2 stories in the [tracker](../02-plan/completion-tracker.csv). Implementation authorized. Slice 1 is in local testing with synthetic files. Keep the five stories in progress until schedule review, retention and release checks are accepted. Slice 2 is in local verification. The personal six-month simulator runs beside Forecast using a read-only snapshot. See the [scenario API](m2-api.md#personal-what-if-comparison). Slices 3–7 remain planned.
 
 Use the [feature dependencies](../01-requirements-gathering/features/README.md), [HLD](../03-design/HLD.md#m2-architecture), [LLD](../03-design/foundation-lld.md#m2-module-design), [test design](../05-test/TDD.md#m2-story-acceptance-matrix) and [Swagger proposal](../03-design/m2-openapi.yaml) together. The [API guide](m2-api.md) explains how to review the proposal offline.
 

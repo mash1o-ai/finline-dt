@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) and seven document operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus seven document and two scenario operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -41,24 +41,26 @@ All draft paths are relative to `/api/v1`. Each operation's `x-story-ids` links 
 | Advisor | Resolve the same scope and revision as the dashboard. Explain deterministic results and cite relevant evidence. | Withhold comparison rankings if a material fee is unknown. |
 | Ticket | Create, reply, read notifications, resolve via operator action and request reopening. | Separate requester and operator response schemas. A family admin has no implicit ticket permissions. |
 
-### Example proposed comparison
+## Personal What-if comparison
 
-For `POST /api/v1/scenarios/compare`, use a synthetic snapshot with ₹5,000 available immediately before the first expense. This example illustrates the proposal only.
+Open **Forecast → What if? Compare six months**. The simulator uses today's UTC date through the day before the six-month anniversary. The underlying 30/90-day forecast window stays independent. Compare known inputs, inspect dated cash differences, then clear the scenario. No simulation or override is stored. The chart uses end-of-day balances. Minimum cash and the first shortfall also consider opening cash. Missing opening cash leaves absolute amounts unknown. The change itself can still be calculated.
+
+1. GET `/api/v1/scenarios/inputs` for the signed-in individual's revision, date range and eligible sources. A recurring source combines already generated and future occurrences. One-off receipts are separate choices.
+2. POST `/api/v1/scenarios/compare` with the session CSRF header. Replace the example dates with dates in the returned window and copy its revision.
 
 ```json
 {
-  "scope": {"view": "individual", "revision": "snapshot-a"},
-  "as_of": "2026-12-22",
-  "horizon_days": 90,
+  "revision": "<revision from inputs>",
   "kind": "recurring_expense",
   "starts_on": "2027-02-05",
   "ends_on": "2027-03-20",
-  "frequency": "monthly",
   "amount_paise": 600000
 }
 ```
 
-The first affected point on 5 February has baseline 500000, scenario −100000 and delta −600000 paise. A 30-day run excludes this event. Retain original records in both runs.
+With ₹5,000 available before this charge, the 5 February balance falls to −₹1,000. The monthly charge repeats on 5 March. Month-end charges follow the existing calendar rules. For `income_interruption`, replace amount_paise with source_id. Only remaining earned or passive income on the selected stream within the inclusive range is removed. Actual receipts and other streams stay in the baseline.
+
+A stale revision returns 409. Invalid date windows, empty interruptions and incompatible fields return 422. The live endpoints infer owner, as-of date, horizon and monthly frequency on the server. The YAML describes broader future options. Family simulations, early repayment, retirement and long-term growth remain outside this slice.
 
 ### Promotion checklist
 

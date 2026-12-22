@@ -61,7 +61,7 @@ The [accepted M0 baseline](../06-deliver/m0-signoff.md) is `199ebd6` on `phase-0
 
 ## Current milestone progress
 
-**M1 complete for local use · 22 December 2026.** All 42 local cases passed. The tracker retains 41 Complete rows and US-12-03 Blocked for the unapproved hosted scope. The five BR-05 stories are in progress. The other 19 M2 stories remain planned.
+**M1 complete for local use · 22 December 2026.** All 42 local cases passed. The tracker retains 41 Complete rows and US-12-03 Blocked for the unapproved hosted scope. Five BR-05 and two BR-06 stories are in progress. The other 17 M2 stories remain planned.
 
 | Milestone | Product features | Planned items | Progress |
 | --- | --- | --- | --- |

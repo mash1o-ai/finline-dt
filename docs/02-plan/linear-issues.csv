@@ -652,7 +652,7 @@ Run a scenario that removes salary for six months and rerun with identical input
 **Expected result**
 Preserve the baseline, show the first affected gap and return identical results on rerun.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-06"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-06"
 "US-06-02 · Compare a new recurring expense","BR-06 · Scenario simulator
 
 As a FinLife user, I want to compare a new recurring expense.
@@ -663,7 +663,7 @@ Add an extra ₹6,000 outflow to a baseline with ₹5,000 projected cash before 
 **Expected result**
 Show a ₹1,000 gap on the expense date and ₹6,000 lower forecast cash.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-06"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-06"
 "US-07-01 · Explain a projection from its inputs","BR-07 · Financial assistant
 
 As a FinLife user, I want to explain a projection from its inputs.

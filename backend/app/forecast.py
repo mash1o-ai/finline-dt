@@ -9,6 +9,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
+from . import scenarios
 from .storage import begin_snapshot
 from .calculation_rules import Accrual, Rate, LoanRate, Rule, RuleKey, accrue, loan_rate, repayment_preview
 from .calendar_planning import owner_commitments, scheduled_dates
@@ -106,14 +107,14 @@ def expected_events(connection, owner, day, end):
                                    date.fromisoformat(end), commitment["frequency"]):
             slot = due.isoformat()
             amount = commitment["gross_paise"]
-            yield {**commitment, "id": f'{commitment["id"]}:{slot}', "due_on": slot,
+            yield {**commitment, "commitment_id": commitment["id"], "id": f'{commitment["id"]}:{slot}', "due_on": slot,
                    "direction": "in" if commitment["kind"] in INFLOWS else "out",
                    "remaining_paise": None if amount is None else amount - commitment["credit_paise"],
                    "settled_paise": 0, "expected_interest_paise": None}
     yield from events
 
 
-def make_forecast(connection, owner, as_of, horizon):
+def make_forecast(connection, owner, as_of, horizon, streams=None):
     day = as_of.isoformat()
     end = (as_of + timedelta(days=horizon)).isoformat()
     instruments = {row["id"]: row for row in connection.exec_driver_sql(
@@ -174,6 +175,10 @@ def make_forecast(connection, owner, as_of, horizon):
         if incoming and due < day:
             flag("overdue_inflow", event["label"], event["id"])
             continue
+        if streams is not None and event["kind"] in {"earned_income", "passive_income"}:
+            source = event.get("commitment_id") or event["id"]
+            streams.setdefault(source, []).append({
+                "label": event["label"], "due_on": due, "remaining_paise": remaining})
         dated_inflow |= incoming
         income = remaining if event["kind"] in {"earned_income", "passive_income"} else 0
         principal = 0
@@ -263,6 +268,19 @@ def forecast_router(engine, identity, clock, preview_origin):
 
     def today():
         return datetime.fromtimestamp(clock(), UTC).date()
+
+    def scenario_snapshot(user):
+        with engine.connect() as connection:
+            begin_snapshot(connection)
+            return scenarios.snapshot(connection, user["id"], today(), make_forecast)
+
+    @router.get("/scenarios/inputs", response_model=scenarios.Inputs)
+    def scenario_inputs(user=Depends(identity)):
+        return scenario_snapshot(user)[0]
+
+    @router.post("/scenarios/compare", response_model=scenarios.Comparison)
+    def compare_scenario(body: scenarios.Scenario, user=Depends(write_identity)):
+        return scenarios.compare(body, *scenario_snapshot(user))
 
     @router.get("/forecast")
     def forecast(horizon_days: Literal["30", "90"] = "90", as_of: date | None = None, user=Depends(identity)):

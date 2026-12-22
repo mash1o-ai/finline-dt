@@ -2,6 +2,8 @@
 
 **M2 implementation** — [Implementation plan](m2-implementation-plan.md) and [document review workflow and API](m2-api.md). Install the locked backend dependencies and migrate to revision 0011 before testing.
 
+Open **Forecast → What if? Compare six months** to pause a scheduled income or add a monthly expense. [Scenario inputs and expected results](m2-api.md#personal-what-if-comparison).
+
 Use the [M1 implementation plan](m1-implementation-plan.md) for the build order and acceptance gates.
 See the [Individual Dashboard guide](m1-individual-dashboard.md) for the Overview, Investments and Liabilities views.
 See the [family planning guide](m1-family-planning.md) for canonical joint records, ownership, bill funding and membership departure.

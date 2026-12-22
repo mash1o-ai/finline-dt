@@ -1,3 +1,4 @@
+import {WhatIf} from './WhatIf'
 import { paise } from './amount'
 import { Chart } from './Dashboard'
 import React, { useEffect, useState } from 'react'
@@ -116,6 +117,7 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
 
   return <section className="inventory forecast" aria-label="Personal cash forecast">
     <div className="heading"><h2>Personal cash forecast</h2><button onClick={() => navigate('plan')}>＋ Schedule event</button></div>
+    <WhatIf key={revision} csrf={session.csrf_token} expired={onSessionExpired} flags={flagLabels}/>
     <label>Forecast window<select value={horizon} disabled={busy} onChange={event => setHorizon(event.target.value)}>
       <option value="30">Next 30 days</option><option value="90">Next 90 days</option>
     </select></label>
@@ -170,7 +172,7 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
             annual_percent: input(form, 'rate'), starts_on: input(form, 'start'), ends_before: input(form, 'end') || null,
             reviewed_on: input(form, 'review'), source_url: input(form, 'source'),
           })
-          setRules(await request<Rule[]>('/calculation-rules'))
+          invalidate(n=>n+1)
           setNotice('Calculation rule saved.')
         })
       }}>
@@ -276,7 +278,7 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
             effective_on: input(form, 'effective') || null, reset_on: input(form, 'reset') || null,
             treatment: input(form, 'treatment') || null, instalments: changes,
           }, crypto.randomUUID())
-          accept(await refresh())
+          invalidate(n=>n+1)
           setNotice(result.status === 'confirmed' ? 'Confirmed instalment updated.' : 'Pending review. Current dues remain visible.')
         })
       }}>
