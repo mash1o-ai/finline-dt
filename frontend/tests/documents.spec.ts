@@ -16,6 +16,10 @@ test('private document review updates an open dashboard and linked loan', async 
   await home.goto('/')
   await expect(home.getByText('Today’s balances')).toBeVisible()
   await click('Documents')
+  await expect(page.getByText('Supported files')).toBeVisible()
+  await expect(page.getByLabel('Choose file')).toHaveAccessibleDescription(
+    /Searchable PDF.*Plain text.*UTF-8.*2 MB and 30 pages.*Password-protected PDFs.*image-only scans/)
+
   await expect(page.getByRole('button',{name:'Upload and review'})).toBeDisabled()
   await page.getByLabel('Linked record').selectOption(loan.id)
   await page.getByLabel('Choose file').setInputFiles({name:'missing.txt',mimeType:'text/plain',

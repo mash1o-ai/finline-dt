@@ -33,7 +33,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
   function fail(reason:unknown) {
     if (reason instanceof SessionError) return onSessionExpired()
     setError(reason instanceof ApiError && reason.status===409 ? 'This record changed. Check the latest balance before confirming again.' :
-      reason instanceof ApiError && reason.status===422 ? 'Check the date and file. Use readable text or an unlocked PDF up to 2 MB and 30 pages.' :
+      reason instanceof ApiError && reason.status===422 ? 'Check the date and file. Use a searchable PDF without password protection or a UTF-8 text file, up to 2 MB and 30 pages.' :
       reason instanceof Error ? reason.message : 'Please try again.')
   }
   useEffect(()=>{
@@ -101,8 +101,16 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
         }}>
           <fieldset disabled={busy || !items.some(i=>i.id===target && !i.archived)}>
             <label>Document type<select name="kind">{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
-            <label>Choose file<input type="file" name="file" accept=".txt,.pdf" required/></label>
-            <p>Text or searchable PDF · up to 2 MB and 30 pages. Use one record per file.</p>
+            <div id="file-requirements">
+              <p><strong>Supported files</strong></p>
+              <ul>
+                <li>Searchable PDF (.pdf) with selectable text</li>
+                <li>Plain text (.txt) saved as UTF-8</li>
+              </ul>
+              <p>Up to 2 MB and 30 pages per file. Use one record per file.</p>
+              <p>Password-protected PDFs, image-only scans, photos, spreadsheets and Word documents are unsupported.</p>
+            </div>
+            <label>Choose file<input type="file" name="file" accept=".txt,.pdf" aria-describedby="file-requirements" required/></label>
             <button>Upload and review</button>
           </fieldset>
         </form>
