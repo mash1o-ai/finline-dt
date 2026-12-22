@@ -1,4 +1,4 @@
-"""Exercise the deployed M1 stack through Nginx with a synthetic account."""
+"""Exercise the deployed M1 and M2 stack through Nginx with a synthetic account."""
 import json
 import sys
 import os
@@ -67,6 +67,18 @@ def verify(origin, public_origin=None):
         dashboard = json.loads(call("/api/v1/dashboard?horizon_days=90"))
         assert any(item["id"] == loan and item["amount_paise"] == 300000 for item in dashboard["items"])
         assert any(event["instrument_id"] == loan for row in dashboard["forecast"]["series"] for event in row["events"])
+        # A statement can be reviewed without replacing the confirmed schedule.
+        boundary = "finlife-smoke-boundary"
+        parts = (f'--{boundary}\r\nContent-Disposition: form-data; name="instrument_id"\r\n\r\n{loan}\r\n'
+                 f'--{boundary}\r\nContent-Disposition: form-data; name="kind"\r\n\r\nStatement\r\n'
+                 f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="sample.txt"\r\n'
+                 f'Content-Type: text/plain\r\n\r\nBalance: 3000\r\n--{boundary}--\r\n')
+        upload = {**headers, "Content-Type": "multipart/form-data; boundary=" + boundary}
+        doc = json.loads(call("/api/v1/documents", "POST", 201, parts.encode(), upload))
+        assert doc["instrument_id"] == loan and doc["fields"][0]["value"] == "3000"
+        assert call("/api/v1/documents/" + doc["id"] + "/content") == b"Balance: 3000"
+        assert len(json.loads(call("/api/v1/documents"))) == 1
+        print("M2 private upload, evidence and binary download passed.")
         print("M1 loan schedule, calendar, dashboard and forecast passed.")
     call("/api/v1/auth/session", "DELETE", 204, headers={"X-CSRF-Token": session["csrf_token"], "Origin": origin})
     call("/api/v1/me", expected=401)
