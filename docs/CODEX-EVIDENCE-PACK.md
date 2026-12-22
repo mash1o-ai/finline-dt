@@ -156,6 +156,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-22 | Local PostgreSQL configuration | Codex and Docker Compose | Not exposed | Localhost deployment | Added a tracked [environment template](../finlife-postgres.env.example) with the requested REDACTTED password placeholder and documented the ignored local configuration and HTTPS proxy. Validated Compose configuration without printing credentials. |
 
+| 2026-12-22 | Docker frontend build fix | Codex | Not exposed | PostgreSQL Compose frontend | The lockfile already lists native TypeScript packages. The frontend image now explicitly includes development and optional dependencies and checks the native compiler during installation before building the app. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
