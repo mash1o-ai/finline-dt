@@ -60,6 +60,8 @@ jobs:
           SSL_CERT_FILE: ${{ github.workspace }}/local/tls/localhost.pem
         run: |
           docker compose -f compose.postgres.yaml exec -T backend /app/.venv/bin/python -c 'from app.main import configured_path; from app.storage import provision; provision(configured_path(), "container-smoke", "synthetic container passphrase")'
+          redirect=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' 'http://127.0.0.1:8443/api/v1/health?check=redirect')
+          test "$redirect" = '303 https://localhost:8443/api/v1/health?check=redirect'
           python3 backend/tests/container_smoke.py "$FINLIFE_PUBLIC_ORIGIN"
           docker compose -f compose.postgres.yaml restart db
           docker compose -f compose.postgres.yaml up --wait

@@ -162,6 +162,8 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 
 | 2026-12-22 | Single-file PostgreSQL Compose startup | Codex | Not exposed | Local Nginx and PostgreSQL deployment | Merged the localhost HTTPS configuration into compose.postgres.yaml. Updated the [launch guide](06-deliver/docker-postgresql.md) and CI to start the stack from one file and check HTTPS sign-in before and after a database restart. Verified the Compose service graph and retained volume name. |
 
+| 2026-12-22 | Localhost HTTPS redirect | Codex | Not exposed | PostgreSQL Compose | Redirected plaintext requests arriving on the Nginx TLS listener to the configured localhost HTTPS URL with a 303. The Compose smoke test verifies the redirect target, including the path and query. |
+
 ## Entry guide
 
 - **Stage** names the work performed, such as scope planning, feature design, implementation, review, validation, or delivery. For delegated work, name the contributing agent and its role.
