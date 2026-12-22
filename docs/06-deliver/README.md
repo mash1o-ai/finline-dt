@@ -6,6 +6,8 @@ The [CI/CD and DevOps plan](ci-cd-devops.md) defines milestone checks, local del
 
 [Vercel deployment feasibility](vercel-feasibility.md) covers a static preview, an authenticated hosted preview, and the changes required for a durable hosted release.
 
+The [Docker Compose with PostgreSQL guide](docker-postgresql.md) covers configuration, startup, provisioning, and the hosted release boundary.
+
 Keep the release checklist, release notes, deployment and rollback instructions, post-deployment verification, and operational handoff here.
 
 Record the release decision and the deployed version. Complete the stage after smoke checks and handoff, with remaining issues assigned to owners.

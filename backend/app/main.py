@@ -5,8 +5,9 @@ import os
 import secrets
 import time
 from collections import deque
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.openapi.docs import get_swagger_ui_html
@@ -14,6 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from sqlalchemy.engine import URL
 from sqlalchemy.exc import SQLAlchemyError
 from swagger_ui_bundle import swagger_ui_path
 from starlette.exceptions import HTTPException as StarletteError
@@ -27,7 +29,7 @@ from .family_planning import planning_router
 from .forecast import forecast_router
 from .inventory import inventory_router
 from .local_retention import database_lock, maintain
-from .storage import PASSWORDS, engine_for
+from .storage import PASSWORDS, begin_write, configured_database, engine_for
 
 COOKIE = "finlife_session"
 SESSION_SECONDS = 8 * 3600
@@ -46,7 +48,13 @@ class Credentials(BaseModel):
 
 
 def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, preview_origin=None, local_retention=False):
-    local_retention = local_retention and preview_origin is None
+    hosted = isinstance(path, URL)
+    if hosted:
+        origin = urlsplit(preview_origin or "")
+        if (origin.scheme != "https" or not origin.hostname or origin.username is not None
+                or origin.path or origin.query or origin.fragment):
+            raise ValueError("PostgreSQL deployment requires an HTTPS FINLIFE_PUBLIC_ORIGIN")
+    local_retention = local_retention and preview_origin is None and not hosted
     engine = engine_for(path)
     dummy_hash = PASSWORDS.hash(secrets.token_urlsafe(32))
     events = deque(maxlen=100)
@@ -55,9 +63,9 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
     def write_session_cookie(response, token, max_age):
         response.set_cookie(
             cookie_name, token, max_age=max_age, httponly=True,
-            secure=bool(preview_origin), samesite="none" if preview_origin else "strict",
+            secure=bool(preview_origin), samesite="none" if preview_origin and not hosted else "strict",
         )
-        if preview_origin:
+        if preview_origin and not hosted:
             # Python 3.12 does not expose Partitioned through http.cookies.
             response.headers["Set-Cookie"] += "; Partitioned"
 
@@ -82,7 +90,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
 
     @asynccontextmanager
     async def lifespan(_app):
-        with database_lock(path):
+        with (nullcontext() if hosted else database_lock(path)):
             if local_retention:
                 await asyncio.to_thread(maintain, path, int(clock()))
             stop = asyncio.Event()
@@ -195,7 +203,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
             connection.exec_driver_sql("DELETE FROM login_attempt WHERE expires <= ?", (now,))
             attempt = connection.exec_driver_sql(
                 "INSERT INTO login_attempt VALUES (?, 1, ?) ON CONFLICT(key) "
-                "DO UPDATE SET count = count + 1 RETURNING count",
+                "DO UPDATE SET count = login_attempt.count + 1 RETURNING count",
                 (key, now + 60),
             ).scalar_one()
             account = connection.exec_driver_sql(
@@ -207,7 +215,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
             raise HTTPException(401)
         token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
         with engine.begin() as connection:
-            connection.exec_driver_sql("BEGIN IMMEDIATE")
+            begin_write(connection)
             if connection.exec_driver_sql("SELECT 1 FROM account WHERE id = ?", (account.id,)).first() is None:
                 raise HTTPException(401)
             connection.exec_driver_sql("DELETE FROM login_attempt WHERE key = ?", (key,))
@@ -263,11 +271,11 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
 
 
 def configured_path():
-    return Path(os.environ.get("FINLIFE_DB", "local/finlife.sqlite"))
+    return configured_database()
 
 
 def local_app():
-    preview_origin = os.environ.get("FINLIFE_PREVIEW_ORIGIN")
+    preview_origin = os.environ.get("FINLIFE_PUBLIC_ORIGIN") or os.environ.get("FINLIFE_PREVIEW_ORIGIN")
     return create_app(
         configured_path(),
         static_dir=Path(__file__).resolve().parents[2] / "frontend" / "dist",

@@ -38,3 +38,27 @@ jobs:
       - name: Stop test containers
         if: always()
         run: docker compose down --volumes
+
+  postgres-compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      POSTGRES_PASSWORD: synthetic-compose-test-only
+      FINLIFE_PUBLIC_ORIGIN: https://finlife.example
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start PostgreSQL deployment
+        run: docker compose -f compose.postgres.yaml up --build --wait
+      - name: Verify migrations, proxied sessions and persistence
+        run: |
+          docker compose -f compose.postgres.yaml exec -T backend /app/.venv/bin/python -c 'from app.main import configured_path; from app.storage import provision; provision(configured_path(), "container-smoke", "synthetic container passphrase")'
+          python3 backend/tests/container_smoke.py http://127.0.0.1:8700 "$FINLIFE_PUBLIC_ORIGIN"
+          docker compose -f compose.postgres.yaml restart db
+          docker compose -f compose.postgres.yaml up --wait
+          python3 backend/tests/container_smoke.py http://127.0.0.1:8700 "$FINLIFE_PUBLIC_ORIGIN"
+      - name: Report container logs after a failure
+        if: failure()
+        run: docker compose -f compose.postgres.yaml logs --no-color
+      - name: Stop PostgreSQL test containers
+        if: always()
+        run: docker compose -f compose.postgres.yaml down --volumes

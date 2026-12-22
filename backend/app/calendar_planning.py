@@ -9,6 +9,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
 
+from .storage import begin_snapshot
 from .families import locked_write, mutation_identity
 from .inventory import (
     EVENTS, INFLOWS, PAYOUTS, CashEventInput, PositiveMoney, Revision,
@@ -302,7 +303,7 @@ def calendar_router(engine, identity, clock, preview_origin):
     def reminders(user=Depends(identity)):
         day = today()
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             events = event_views(
                 connection, EVENTS + " AND e.due_on <= ? AND e.cancelled_at IS NULL AND NOT EXISTS ("
                 "SELECT 1 FROM reminder_dismissal r WHERE r.event_id = e.id AND r.due_on = e.due_on)"
@@ -330,7 +331,7 @@ def calendar_router(engine, identity, clock, preview_origin):
     @router.get("/income-allocations")
     def all_allocations(user=Depends(identity)):
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             return list(allocate(connection, user["id"], today().isoformat()).values())
 
     @router.put("/occurrences/{bill_id}/allocations")

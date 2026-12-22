@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from .families import family_scope, locked_write, mutation_identity
 from .family_dashboard import family_report
 from .local_retention import AdministratorTransferRequired, erase_local_account
-from .storage import PASSWORDS
+from .storage import PASSWORDS, begin_snapshot
 
 EXPORT_SECONDS = 15 * 60
 
@@ -61,7 +61,7 @@ def account_controls_router(engine, identity, clock, preview_origin, path, clear
             connection.exec_driver_sql("DELETE FROM login_attempt WHERE expires <= ?", (now,))
             attempts = connection.exec_driver_sql(
                 "INSERT INTO login_attempt VALUES (?, 1, ?) ON CONFLICT(key) "
-                "DO UPDATE SET count = count + 1 RETURNING count", (key, now + 60),
+                "DO UPDATE SET count = login_attempt.count + 1 RETURNING count", (key, now + 60),
             ).scalar_one()
             value = connection.exec_driver_sql("SELECT password_hash FROM account WHERE id = ?", (user["id"],)).scalar()
         if attempts > 5:
@@ -87,7 +87,7 @@ def account_controls_router(engine, identity, clock, preview_origin, path, clear
     def download(export_id: str, response: Response, user=Depends(identity)):
         now = int(clock())
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             grant = connection.exec_driver_sql(
                 "SELECT family_id FROM export_request WHERE id = ? AND account_id = ? AND expires_at > ?",
                 (export_id, user["id"], now),

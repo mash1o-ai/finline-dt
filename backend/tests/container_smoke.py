@@ -6,14 +6,26 @@ from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 
-def verify(origin):
+def verify(origin, public_origin=None):
     client = build_opener(HTTPCookieProcessor(CookieJar()))
+    session_cookie = None
 
     def call(path, method="GET", expected=200, payload=None, headers=None):
-        request = Request(origin + path, data=payload, method=method, headers=headers or {})
+        nonlocal session_cookie
+        headers = dict(headers or {})
+        if public_origin:
+            headers["Origin"] = public_origin
+            if session_cookie:
+                headers["Cookie"] = session_cookie
+        request = Request(origin + path, data=payload, method=method, headers=headers)
         try:
             with client.open(request, timeout=5) as response:
                 assert response.status == expected, path
+                if public_origin and path == "/api/v1/auth/session":
+                    cookie = response.headers["Set-Cookie"]
+                    attributes = {part.strip().lower() for part in cookie.split(";")[1:]}
+                    assert {"secure", "httponly", "samesite=strict", "path=/"} <= attributes
+                    session_cookie = cookie.split(";", 1)[0] if method == "POST" else None
                 return response.read()
         except HTTPError as error:
             assert error.code == expected, (path, error.code)
@@ -39,4 +51,4 @@ def verify(origin):
 
 
 if __name__ == "__main__":
-    verify(sys.argv[1])
+    verify(*sys.argv[1:])

@@ -1,6 +1,7 @@
 import argparse
 import time
 from getpass import getpass
+from pathlib import Path
 
 import uvicorn
 
@@ -24,6 +25,8 @@ elif args.action == "provision":
         parser.error("Enter a passphrase between 12 and 256 characters")
     provision(path, args.value, password)
 elif args.action in {"backup", "restore", "prune"}:
+    if not isinstance(path, Path):
+        parser.error("Use PostgreSQL backup tooling for this deployment")
     now = int(time.time())
     try:
         if args.action == "backup":

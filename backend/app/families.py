@@ -8,6 +8,8 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field, StringConstraints
 
+from .storage import begin_snapshot, begin_write
+
 INVITATION_SECONDS = 7 * 24 * 60 * 60
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Role = Literal["admin", "member"]
@@ -77,7 +79,7 @@ def family_scope(connection, family_id, account_id, *, admin=False):
 def locked_write(engine):
     # Acquire the writer slot before reading membership or invitation state.
     with engine.begin() as connection:
-        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        begin_write(connection)
         yield connection
 
 
@@ -125,7 +127,7 @@ def family_router(engine, identity, clock, preview_origin):
     @router.get("/families/{family_id}/members", response_model=list[FamilyMember])
     def members(family_id: str, user=Depends(identity)):
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             family_scope(connection, family_id, user["id"], admin=True)
             return connection.exec_driver_sql(
                 "SELECT a.id AS account_id, a.username, m.role FROM family_membership AS m "
@@ -145,7 +147,7 @@ def family_router(engine, identity, clock, preview_origin):
     @router.get("/families/{family_id}/invitations", response_model=list[AdminInvitation])
     def list_invitations(family_id: str, user=Depends(identity)):
         with engine.connect() as connection:
-            connection.exec_driver_sql("BEGIN")
+            begin_snapshot(connection)
             family_scope(connection, family_id, user["id"], admin=True)
             return connection.exec_driver_sql(
                 INVITE_SELECT + " AND i.family_id = ? ORDER BY i.expires_at, i.id",

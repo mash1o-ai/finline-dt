@@ -25,7 +25,7 @@ def upgrade():
     )
     op.create_index(
         "uq_family_pending_invitation", "family_invitation", ["family_id", "recipient_id"],
-        unique=True, sqlite_where=sa.text("accepted_at IS NULL AND revoked_at IS NULL"),
+        unique=True, sqlite_where=sa.text("accepted_at IS NULL AND revoked_at IS NULL"), postgresql_where=sa.text("accepted_at IS NULL AND revoked_at IS NULL"),
     )
     op.create_index("ix_family_invitation_recipient", "family_invitation", ["recipient_id"])
     op.create_table(
@@ -40,7 +40,7 @@ def upgrade():
     )
     op.create_index(
         "uq_family_active_admin", "family_membership", ["family_id"],
-        unique=True, sqlite_where=sa.text("role = 'admin' AND departed_at IS NULL"),
+        unique=True, sqlite_where=sa.text("role = 'admin' AND departed_at IS NULL"), postgresql_where=sa.text("role = 'admin' AND departed_at IS NULL"),
     )
     op.create_index("ix_family_membership_account", "family_membership", ["account_id"])
 

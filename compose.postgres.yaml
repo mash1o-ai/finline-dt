@@ -1,0 +1,60 @@
+name: finlife-postgres
+
+x-backend: &backend
+  image: finlife-backend:postgres
+  build: ./backend
+  environment:
+    FINLIFE_PG_HOST: db
+    POSTGRES_DB: finlife
+    POSTGRES_USER: finlife
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in a private environment file}
+    FINLIFE_PUBLIC_ORIGIN: ${FINLIFE_PUBLIC_ORIGIN:?Set the public HTTPS origin}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: finlife
+      POSTGRES_USER: finlife
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in a private environment file}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finlife -d finlife"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["/app/.venv/bin/python", "-m", "app", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    command: ["/app/.venv/bin/python", "-m", "uvicorn", "app.main:local_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  frontend:
+    image: finlife-frontend:postgres
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FINLIFE_PORT:-8700}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
