@@ -39,6 +39,14 @@ export function Loans({session,page,navigate,onSessionExpired}:{
       : reason instanceof Error ? reason.message : 'Could not load loans.')
   }
   useEffect(() => {
+    function reload() {
+      setPreview(undefined)
+      refresh(n => n + 1)
+    }
+    window.addEventListener('records-changed', reload)
+    return () => window.removeEventListener('records-changed', reload)
+  }, [])
+  useEffect(() => {
     const controller = new AbortController()
     const options = {signal:controller.signal}
     setReady(false)
@@ -82,6 +90,7 @@ export function Loans({session,page,navigate,onSessionExpired}:{
     {ready && (!id || selected) && <>
       {selected && <section className="loan-history">
         <h3>{selected.label} · Rate history</h3>
+        <button onClick={()=>navigate('documents:'+selected.id)}>Loan documents</button>
         {!history.length ? <p>No rate entered yet.</p> : <div className="forecast-table"><table>
           <thead><tr>{['Effective from','Annual rate','Term','Monthly EMI','Source','Status'].map(h=><th key={h}>{h}</th>)}</tr></thead>
           <tbody>{history.map(row=>{
@@ -113,7 +122,7 @@ export function Loans({session,page,navigate,onSessionExpired}:{
             <label>Record name<input required name="label" maxLength={80} defaultValue={decodeURIComponent(name)} placeholder="e.g. Apartment loan"/></label>
           </>}
           {!selected?.rate_type && <label>Rate type<select name="type"><option value="fixed">Fixed</option><option value="floating">Floating</option><option value="hybrid">Hybrid</option></select></label>}
-          <label>Outstanding principal in INR<input name="principal" defaultValue={amount ? (Number(amount)/100).toFixed(2) : undefined} required inputMode="decimal" placeholder="Amount at rate change"/></label>
+          <label>Outstanding principal in INR<input name="principal" defaultValue={amount ? (Number(amount)/100).toFixed(2) : selected?.amount_paise != null ? (selected.amount_paise/100).toFixed(2) : ''} required inputMode="decimal" placeholder="Amount at rate change"/></label>
           <label>Annual interest rate (%)<input name="percent" type="number" step="0.00001" required min="0" max="100"/></label>
           <label>Rate effective from<input type="date" value={effective} onChange={e=>setEffective(e.target.value)} required/></label>
           <label>Remaining tenure (months)<input key={'months'+effective} name="months" type="number" min="1" max="600" defaultValue={upcoming.length || ''} required/></label>

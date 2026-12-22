@@ -1,4 +1,5 @@
-"""Eight tracked M1 inventory and privacy acceptance cases."""
+"""Inventory, privacy and verified statement acceptance cases."""
+from io import BytesIO
 
 from contextlib import ExitStack
 from datetime import UTC, datetime
@@ -221,3 +222,98 @@ class InventoryAcceptanceTest(TestCase):
             self.assertEqual(len(event["settlements"]), 1)
         self.call("POST", path, {**body, "gross_paise": 999}, 409, key="actual")
         self.assertEqual(len(self.events()), 1)
+
+    def upload_statement(self, item, data=b"EMI: 2000\nBalance: unreadable", expected=201, name="private.txt"):
+        response = self.clients["owner"].post("/api/v1/documents",
+            headers={"X-CSRF-Token": self.users["owner"]["csrf_token"]},
+            data={"instrument_id": item["id"], "kind": "Statement"},
+            files={"file": (name, data, "application/octet-stream")})
+        self.assertEqual(response.status_code, expected, response.text)
+        return response.json()
+
+    def test_statement_review(self):
+        loan = self.item("Home", "liability", "Home loan")
+        doc = self.upload_statement(loan)
+        self.assertEqual(doc["fields"], [{"label": "EMI", "page": 1, "source": "EMI: 2000", "value": "2000"}])
+        self.assertIsNone(self.call("GET", "/instruments/" + loan["id"])["amount_paise"])
+        self.call("POST", "/documents/" + doc["id"] + "/decision",
+                  {"action": "reject", "target_revision": doc["target_revision"]})
+        self.assertEqual(self.events(), {})
+
+    def test_statement_retry(self):
+        loan = self.item("Home", "liability", "Home loan")
+        self.event(loan, "debt_payment", 200000)
+        before = self.events()
+        doc = self.upload_statement(loan, b"Balance: 12000")
+        url = "/documents/" + doc["id"] + "/decision"
+        decision = dict(action="confirm", target_revision=doc["target_revision"],
+                        amount_paise=1200000, observed_on="2026-12-10")
+        for _ in range(2):
+            self.assertEqual(self.call("POST", url, decision)["state"], "confirmed")
+        self.assertEqual(self.upload_statement(loan, b"Balance: 12000")["id"], doc["id"])
+        self.assertEqual(len(self.call("GET", "/instruments/"+loan["id"]+"/valuations")), 1)
+        newer = self.upload_statement(loan, b"Balance: 10000")
+        self.assertEqual(newer["current_paise"], 1200000)
+        self.value(loan, 1100000, "2026-12-12")
+        self.call("POST", "/documents/"+newer["id"]+"/decision",
+                  dict(decision, target_revision=newer["target_revision"]), 409)
+        self.assertEqual(before, self.events())
+
+    def test_document_link(self):
+        self.upload_statement({"id": ""}, expected=422)
+        item = self.item("Home", "liability", "Home loan")
+        self.upload_statement(item, b"%PDF-invalid", 422)
+        doc = self.upload_statement(item)
+        self.assertEqual(self.call("GET", "/documents")[0]["instrument_id"], item["id"])
+        path = "/documents/" + doc["id"]
+        self.assertIn(b"EMI: 2000", self.clients["owner"].get("/api/v1"+path+"/content").content)
+        other = self.item("Car", "liability", "Car loan")
+        body = dict(instrument_id=other["id"], target_revision=doc["target_revision"])
+        self.call("PUT", path+"/link", body, 404, user="outsider")
+        moved = self.call("PUT", path+"/link", body)
+        self.assertIn("Home", moved["history"][0])
+        self.assertEqual(moved["instrument_id"], other["id"])
+        self.call("POST", path+"/decision", dict(action="reject", target_revision=doc["target_revision"]), 409)
+        self.call("DELETE", path, expected=204)
+        self.assertEqual(self.call("GET", "/documents"), [])
+
+    def test_document_privacy(self):
+        family = "/families/" + self.call("POST", "/families", {"name": "Family"}, 201, user="admin")["id"]
+        self.join(family)
+        item = self.item("Home", "liability", "Home loan")
+        grant = family + "/grants/" + item["id"]
+        self.call("PUT", grant, self.call("GET", grant))
+        doc = self.upload_statement(item)
+        self.assertEqual(self.call("GET", "/documents", user="admin"), [])
+        path = "/documents/" + doc["id"]
+        self.call("GET", path+"/content", expected=404, user="admin")
+        self.call("DELETE", path, expected=404, user="admin")
+        self.assertNotIn("private.txt", str(self.call("GET", family+"/shared-items", user="admin")))
+
+    def test_statement_evidence(self):
+        item = self.item("Home", "liability", "Home loan")
+        doc = self.upload_statement(item, b"Statement\fEMI: INR 5,000\nBalance: unknown")
+        self.assertEqual(doc["state"], "review")
+        self.assertEqual(doc["fields"][0]["page"], 2)
+        self.assertEqual(len(doc["fields"]), 1)
+        # A debit sign must never be treated as a separator and silently lost.
+        negative = self.upload_statement(item, b"Balance -500")
+        self.assertEqual(negative["fields"], [])
+        from pypdf import PdfWriter
+        from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+        writer = PdfWriter()
+        writer.add_blank_page(300, 300)
+        page = writer.add_blank_page(300, 300)
+        font = DictionaryObject({NameObject("/Type"): NameObject("/Font"),
+                                 NameObject("/Subtype"): NameObject("/Type1"),
+                                 NameObject("/BaseFont"): NameObject("/Helvetica")})
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})})
+        stream = DecodedStreamObject()
+        stream.set_data(b"BT /F1 11 Tf 20 240 Td (Balance: 234.56) Tj ET")
+        page[NameObject("/Contents")] = stream
+        output = BytesIO()
+        writer.write(output)
+        pdf = self.upload_statement(item, output.getvalue(), name="sample.pdf")
+        self.assertEqual(pdf["fields"][0]["value"], "234.56")
+        self.assertEqual(pdf["fields"][0]["page"], 2)

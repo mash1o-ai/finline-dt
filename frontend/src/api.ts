@@ -4,6 +4,9 @@ export type Session = { id: string; username: string; csrf_token: string }
 export const sessionChanges = typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined'
   ? new BroadcastChannel('finlife-session') : null
 
+export const recordChanges = typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined'
+  ? new BroadcastChannel('finlife-records') : null
+
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message)
@@ -23,11 +26,11 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   }
   if (path === '/auth/session' || path === '/me/deletion-request/execute') {
     sessionChanges?.postMessage('changed')
+  } else if (response.status !== 204 && path === '/loan-plans' && !(await response.clone().json()).instrument_id) {
+    // A schedule preview changes no records.
   } else if (options?.method && options.method !== 'GET' && !path.includes('preview') &&
       !path.includes('materialize') && typeof BroadcastChannel !== 'undefined') {
-    const channel = new BroadcastChannel('finlife-records')
-    channel.postMessage('refresh')
-    channel.close()
+    recordChanges?.postMessage('refresh')
   }
   return response.status === 204 ? undefined as T : response.json()
 }

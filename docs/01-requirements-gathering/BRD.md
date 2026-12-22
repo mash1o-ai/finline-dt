@@ -160,7 +160,7 @@ Implementation requires explicit approval of the first-release scope.
 
 ## M2 requirements coverage
 
-The [implementation plan](../04-develop/m2-implementation-plan.md) sequences all seven M2 requirements. The [test matrix](../05-test/TDD.md#m2-story-acceptance-matrix) and [OpenAPI draft](../03-design/m2-openapi.yaml) reference the same story IDs. The [completion tracker](../02-plan/completion-tracker.csv) owns acceptance status. All 24 stories are planned and mapped to the existing Linear backlog.
+The [implementation plan](../04-develop/m2-implementation-plan.md) sequences all seven M2 requirements. The [test matrix](../05-test/TDD.md#m2-story-acceptance-matrix) and [OpenAPI draft](../03-design/m2-openapi.yaml) reference the same story IDs. The [completion tracker](../02-plan/completion-tracker.csv) owns acceptance status. All 24 stories map to the existing Linear backlog. See the tracker for implementation progress.
 
 | Requirement | Linear issues in story order |
 | --- | --- |

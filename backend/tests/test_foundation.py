@@ -152,6 +152,9 @@ def test_documented_response_shapes(client):
             for code, response in operation["responses"].items():
                 if not code.startswith("2") or code == "204":
                     continue
+                if "application/octet-stream" in response["content"]:
+                    assert response["content"]["application/octet-stream"]["schema"]["format"] == "binary"
+                    continue
                 shape = response["content"]["application/json"]["schema"]
                 assert shape, (method, path)
                 if method == "get" and "{" not in path:

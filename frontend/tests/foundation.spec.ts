@@ -32,6 +32,7 @@ test('Swagger renders M1 and executes health without external browser requests',
   await page.goto('/api/docs')
   await expect(page.getByText('/api/v1/dashboard', {exact:true})).toBeVisible()
   await expect(page.getByText('/api/v1/loan-plans', {exact:true})).toBeVisible()
+  await expect(page.getByText('/api/v1/documents', {exact:true}).first()).toBeVisible()
   await page.getByText('/api/v1/health', { exact: true }).click()
   await page.getByRole('button',{name:'Try it out'}).click()
   const response = page.waitForResponse(r=>r.url().endsWith('/api/v1/health'))
@@ -60,7 +61,7 @@ test('keyboard access and large text work across narrow personal and family scre
   await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible()
   await page.getByRole('button',{name:'Show amounts'}).press('Enter')
   for (const [link,marker] of [['Home','Today’s balances'],['Calendar','Reminders'],['My money','Add an item'],
-    ['Loans','Loan details'],['Reports','Create a report'],['Forecast','Forecast window'],['Family','My families'],
+    ['Documents','Attach a document'],['Loans','Loan details'],['Reports','Create a report'],['Forecast','Forecast window'],['Family','My families'],
     ['＋ Entry','What are you recording?'],['Account and data','Download records']]) {
     const target = page.getByRole('button',{name:link,exact:true})
     expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44)

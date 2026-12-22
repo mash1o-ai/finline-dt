@@ -289,7 +289,11 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
 
   useEffect(() => {
     window.addEventListener('focus', reload)
-    return () => window.removeEventListener('focus', reload)
+    window.addEventListener('records-changed', reload)
+    return () => {
+      window.removeEventListener('focus', reload)
+      window.removeEventListener('records-changed', reload)
+    }
   }, [])
 
   useEffect(() => {
@@ -463,6 +467,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       </li>)}</ul>
       {item && <section aria-label="Selected inventory item">
         <h3>{item.label}</h3>
+        <button onClick={()=>navigate('documents:'+item.id)}>View or attach documents</button>
         {item.category === 'liability' && !item.archived && <button onClick={()=>navigate('loans:'+item.id)}>Rate history &amp; EMI schedule</button>}
         {item.category === 'account' && <p>Spendable balance {money(item.amount_paise)}
           {item.observed_on && ' · ' + item.observed_on}

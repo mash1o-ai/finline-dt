@@ -52,6 +52,10 @@ def main():
             if response.content:
                 failures.add((*key, status, "unexpected body"))
             return response
+        elif "application/octet-stream" in contract.get("content", {}):
+            if not response.content or response.headers.get("content-type") != "application/octet-stream":
+                failures.add((*key, status, "invalid download"))
+            return response
         else:
             shape = contract["content"]["application/json"]["schema"]
         for error in validator.evolve(schema=shape).iter_errors(response.json()):
@@ -59,7 +63,7 @@ def main():
         return response
 
     with (ROOT / "docs/02-plan/completion-tracker.csv").open() as tracker:
-        names = [r["automation_test"] for r in csv.DictReader(tracker) if r["milestone"] == "M1"]
+        names = [r["automation_test"] for r in csv.DictReader(tracker) if r["automation_test"]]
     names.append("tests.test_m1_api_contract")
     with patch.object(TestClient, "send", check):
         result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromNames(names))

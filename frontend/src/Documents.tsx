@@ -1,0 +1,162 @@
+import React, {useEffect, useState} from 'react'
+import {ApiError, request, SessionError, type Session} from './api'
+import {money} from './Dashboard'
+import {paise} from './amount'
+import {products} from './Loans'
+
+type Item = {id:string; label:string; kind:string; category:string; archived:boolean}
+type Attachment = {
+  id:string; name:string; uploaded_at:string; instrument_id:string; kind:string
+  fields:{label:string; value:string; source:string; page:number}[]
+  state:'review'|'confirmed'|'rejected'; current_paise:number|null; current_date:string|null
+  history:string[]; target_revision:string
+}
+type Props = {page:string; session:Session; navigate:(page:string)=>void; onSessionExpired:()=>void}
+const kinds = ['Statement','Receipt','Policy','Other']
+
+export function Documents({page,session,navigate,onSessionExpired}:Props) {
+  const [items,setItems] = useState<Item[]>([])
+  const [files,setFiles] = useState<Attachment[]>([])
+  const [target,setTarget] = useState(page.split(':')[1] || '')
+  const [filter,setFilter] = useState('')
+  const [selected,select] = useState('')
+  const [version,refresh] = useState(0)
+  const [loaded,setLoaded] = useState(false)
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  const [message,setMessage] = useState('')
+  const headers = {'X-CSRF-Token':session.csrf_token}
+  const visible = files.filter(file=>(!target || file.instrument_id===target) && (!filter || file.kind===filter))
+  const doc = visible.find(file=>file.id===selected)
+  const item = items.find(i=>i.id===doc?.instrument_id)
+  const path = '/documents/'+selected
+  function fail(reason:unknown) {
+    if (reason instanceof SessionError) return onSessionExpired()
+    setError(reason instanceof ApiError && reason.status===409 ? 'This record changed. Check the latest balance before confirming again.' :
+      reason instanceof ApiError && reason.status===422 ? 'Check the date and file. Use readable text or an unlocked PDF up to 2 MB and 30 pages.' :
+      reason instanceof Error ? reason.message : 'Please try again.')
+  }
+  useEffect(()=>{
+    const reload = ()=>refresh(n=>n+1)
+    window.addEventListener('records-changed',reload)
+    return ()=>window.removeEventListener('records-changed',reload)
+  },[])
+  useEffect(()=>{
+    const controller = new AbortController()
+    const options = {signal:controller.signal}
+    Promise.all([request<Item[]>('/instruments',options),request<Attachment[]>('/documents',options)])
+      .then(([list,docs])=>{
+        if (controller.signal.aborted) return
+        setItems(list); setFiles(docs); setLoaded(true)
+      }).catch(reason=>{if (!controller.signal.aborted) fail(reason)})
+    return ()=>controller.abort()
+  },[version])
+  async function save(action:()=>Promise<void>) {
+    setBusy(true); setError(''); setMessage('')
+    try { await action() }
+    catch(reason) { fail(reason) }
+    finally { setBusy(false); refresh(n=>n+1) }
+  }
+  function decide(confirm:boolean, form?:FormData) {
+    if (!doc) return
+    void save(async()=>{
+      const body = {target_revision:doc.target_revision,action:confirm?'confirm':'reject',
+        amount_paise:form && paise(String(form.get('amount'))),observed_on:form?.get('date')}
+      await request(path+'/decision',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)})
+      setMessage(confirm?'Balance saved. Check your updated totals on Home.':'Statement kept. Suggested balance dismissed.')
+    })
+  }
+  useEffect(()=>{
+    if (doc) document.getElementById('review-title')?.focus()
+  },[doc?.id])
+  function unique(label:string) {
+    const matches = doc?.fields.filter(f=>f.label===label)
+    return matches?.length===1 ? matches[0].value : ''
+  }
+  const balance = unique('Balance').replace(/^(INR|Rs\.?)\s*/i,'')
+  const isLoan = item?.category==='liability' && products.includes(item.kind)
+  return <section className="inventory documents">
+    <div className="heading"><div><h2>Documents</h2><p>Only you can see these files, even when you share a record.</p></div>
+      <button onClick={()=>navigate('inventory')}>My money</button></div>
+    {error && <p role="alert">{error}</p>}
+    <p role="status">{busy?'Saving…':message}</p>
+    <div className="grid">
+      <article className="panel">
+        <h3>Attach a document</h3>
+        <label>Linked record<select disabled={busy} value={target} onChange={e=>{setTarget(e.target.value);select('');setMessage('')}}>
+          <option value="">All records · choose one to upload</option>
+          {items.map(i=><option key={i.id} value={i.id}>{i.label} · {i.kind}{i.archived?' (archived)':''}</option>)}
+        </select></label>
+        {loaded && !items.length && <button onClick={()=>navigate('inventory')}>Create a record in My money</button>}
+        <form key={target} onSubmit={e=>{
+          e.preventDefault()
+          const form = e.currentTarget
+          const data = new FormData(form)
+          data.set('instrument_id',target)
+          void save(async()=>{
+            const saved = await request<Attachment>('/documents',{method:'POST',headers,body:data})
+            form.reset();setFilter('');select(saved.id)
+            setMessage(files.some(f=>f.id===saved.id)?'Already attached. Showing your saved file.':'File saved. Review the details below.')
+          })
+        }}>
+          <fieldset disabled={busy || !items.some(i=>i.id===target && !i.archived)}>
+            <label>Document type<select name="kind">{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
+            <label>Choose file<input type="file" name="file" accept=".txt,.pdf" required/></label>
+            <p>Text or searchable PDF · up to 2 MB and 30 pages. Use one record per file.</p>
+            <button>Upload and review</button>
+          </fieldset>
+        </form>
+      </article>
+      <article className="panel"><h3>Saved files</h3>
+        <label>Filter by type<select value={filter} onChange={e=>{setFilter(e.target.value);select('')}}>
+          <option value="">All types</option>{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
+        {loaded && !visible.length && <p>No files for this selection.</p>}
+        {visible.map(file=><div key={file.id}><button className="link" aria-pressed={selected===file.id}
+          onClick={()=>{select(file.id);setMessage('')}}>{file.name}</button>
+          <p>{items.find(i=>i.id===file.instrument_id)?.label} · {file.kind} · {file.uploaded_at.slice(0,10)} · {file.state}</p></div>)}
+      </article>
+    </div>
+    {doc && item && <article className="panel" key={doc.id+doc.target_revision+doc.state}>
+      <div className="heading"><h3 id="review-title" tabIndex={-1}>{doc.name} · {item.label}</h3>
+        <a href={'/api/v1'+path+'/content'} download={doc.name}>Download original</a></div>
+      <p>Current balance {money(doc.current_paise)} {doc.current_date && 'on '+doc.current_date}</p>
+      {doc.fields.map((field,i)=><div className="event" key={i}><strong>{field.label} · page {field.page}</strong>{field.source}</div>)}
+      {!balance && <p>Balance unclear or missing. Check the original before entering an amount.</p>}
+      {doc.state==='review' && !item.archived && <form onSubmit={e=>{e.preventDefault();decide(true,new FormData(e.currentTarget))}}>
+        <label>Balance in INR<input required name="amount" inputMode="decimal" defaultValue={balance}/></label>
+        <label>Balance date<input required type="date" name="date" defaultValue={unique('Statement date')} max={new Date().toISOString().slice(0,10)}/></label>
+        <p>Save a dated balance for {item.label}. Shared totals may change. Scheduled payments stay the same.</p>
+        <button disabled={busy}>Confirm balance</button>
+        <button disabled={busy} type="button" className="link" onClick={()=>decide(false)}>Dismiss suggestion</button>
+      </form>}
+      <details>
+        <summary>Change linked record or view history</summary>
+        {doc.history.map((entry,i)=><p key={i}>Previously linked · {entry}</p>)}
+        <p>Existing balances stay on the original record. Review this file again after moving it.</p>
+        <form onSubmit={e=>{
+          e.preventDefault()
+          const next = String(new FormData(e.currentTarget).get('next'))
+          if (window.confirm('Move the file only and start a new review?')) void save(async()=>{
+            await request(path+'/link',{method:'PUT',headers:{...headers,'Content-Type':'application/json'},
+              body:JSON.stringify({instrument_id:next,target_revision:doc.target_revision})})
+            setTarget(next);setMessage('File moved. Check the new record before saving a balance.')
+          })
+        }}>
+          <label>New record<select required name="next"><option value="">Choose another record</option>
+            {items.filter(i=>!i.archived && i.id!==item.id).map(i=><option key={i.id} value={i.id}>{i.label} · {i.kind}</option>)}
+          </select></label>
+          <button disabled={busy}>Move file</button>
+        </form>
+      </details>
+      <div className="actions">
+        <button onClick={()=>navigate('dashboard')}>View Home</button>
+        {isLoan && !item.archived && <button onClick={()=>navigate('loans:'+item.id)}>Review EMI schedule</button>}
+        <button className="link" disabled={busy} onClick={()=>{
+          if (window.confirm('Delete this private file? Saved balances will stay in My money.')) void save(async()=>{
+            await request(path,{method:'DELETE',headers});select('');setMessage('File removed.')
+          })
+        }}>Delete file</button>
+      </div>
+    </article>}
+  </section>
+}

@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
-  testMatch: ['screens.spec.ts', 'foundation.spec.ts', 'families.spec.ts', 'family-planning.spec.ts', 'inventory.spec.ts', 'calendar.spec.ts', 'forecast.spec.ts', 'guided-cash.spec.ts', 'retention.spec.ts'],
+  testMatch: ['documents.spec.ts', 'screens.spec.ts', 'foundation.spec.ts', 'families.spec.ts', 'family-planning.spec.ts', 'inventory.spec.ts', 'calendar.spec.ts', 'forecast.spec.ts', 'guided-cash.spec.ts', 'retention.spec.ts'],
   use: {
     baseURL: 'http://127.0.0.1:8765',
     launchOptions: process.env.FINLIFE_CHROMIUM

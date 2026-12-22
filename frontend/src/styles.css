@@ -358,3 +358,12 @@ summary { line-height:1.5 }
   @keyframes arrive { from { opacity:.65; transform:translateY(3px) } }
 }
 @media print { .chart-slider,.chart-value { display:none } }
+.documents fieldset { border:0; padding:0; margin:0 }
+.documents .event { flex-wrap:wrap }
+.documents [aria-pressed=true] { background:var(--mint); border-radius:.5rem }
+.documents [role=alert] { background:#fff0e8; padding:.8rem }
+.documents [role=status]:not(:empty) { background:var(--mint); padding:1rem }
+.documents .panel button { overflow-wrap:anywhere }
+@media screen and (max-width:760px) {
+  .top nav { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}

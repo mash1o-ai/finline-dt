@@ -531,7 +531,7 @@ Upload an illustrative loan statement with a readable EMI and an unreadable bala
 **Expected result**
 Show the source and candidate EMI, leave the balance unconfirmed and change no record before confirmation.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-05"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-05"
 "US-05-02 · Avoid duplicate or overdue updates","BR-05 · Verified document imports
 
 As a FinLife user, I want to avoid duplicate or overdue updates.
@@ -542,7 +542,7 @@ Confirm one statement and re-upload it, then review a newer statement for the sa
 **Expected result**
 Keep one loan and one set of occurrences and preview the newer statement as an update.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-05"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-05"
 "US-05-03 · Save a document against a specific instrument","BR-05 · Verified document imports
 
 As a FinLife user, I want to save a document against a specific instrument.
@@ -553,7 +553,7 @@ Upload a home loan statement from Documents, first without an instrument and the
 **Expected result**
 Block save without a link, then display the document in Documents and only on that home loan.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-05"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-05"
 "US-05-04 · Keep documents private on shared instruments","BR-05 · Verified document imports
 
 As a FinLife user, I want to keep documents private on shared instruments.
@@ -564,7 +564,7 @@ Share a loan with family and attach a private statement. Open the loan as anothe
 **Expected result**
 Show the shared loan and deny access to the statement, including its title and download.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-05"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-05"
 "US-05-05 · Review extracted fields after upload","BR-05 · Verified document imports
 
 As a FinLife user, I want to review extracted fields after upload.
@@ -575,7 +575,7 @@ Upload a linked statement with a readable EMI and unreadable balance.
 **Expected result**
 Show extraction status and cite the EMI. Flag the missing balance and require confirmation before updating records.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-05"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-05"
 "US-14-01 · Choose a model","BR-14 · User-configurable AI models
 
 As a FinLife user, I want to choose a model.

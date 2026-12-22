@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react'
 
-import { request, sessionChanges, SessionError, type Session } from './api'
+import { request, recordChanges, sessionChanges, SessionError, type Session } from './api'
 import { AccountControls } from './AccountControls'
 import { DashboardScope } from './DashboardScope'
 import { Forecast } from './Forecast'
 import { Families } from './Families'
 import { Loans } from './Loans'
 import { NavIcon } from './NavIcon'
+import { Documents } from './Documents'
 import { Inventory } from './Inventory'
 
 type Activity = { request_id: string; operation: string; status: number }
@@ -63,14 +64,18 @@ export function App() {
   }
 
   useEffect(() => {
-    if (!session || !['dashboard','reports','forecast'].includes(page)) return
+    if (!session) return
+    let dirty = false
     const reload = () => {
-      if (!document.hidden) window.dispatchEvent(new Event('records-changed'))
+      if (!document.hidden && (dirty || ['dashboard','reports','forecast'].includes(page))) {
+        dirty = false
+        window.dispatchEvent(new Event('records-changed'))
+      }
     }
-    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('finlife-records') : null
-    if (channel) channel.onmessage = reload
+    const changed = () => { dirty = true; reload() }
+    recordChanges?.addEventListener('message', changed)
     document.addEventListener('visibilitychange', reload)
-    return () => { channel?.close(); document.removeEventListener('visibilitychange', reload) }
+    return () => { recordChanges?.removeEventListener('message', changed); document.removeEventListener('visibilitychange', reload) }
   }, [page, session])
 
   useEffect(() => {
@@ -110,7 +115,7 @@ export function App() {
           <a className="skip" href="#page-start">Skip to content</a>
           {brand}
           <nav aria-label="Main" hidden={hidden}>
-            {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', loans: 'Loans', reports: 'Reports', forecast: 'Forecast', family: 'Family', add: '＋ Entry' }).map(([key,label]) =>
+            {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', loans: 'Loans', reports: 'Reports', forecast: 'Forecast', family: 'Family', documents: 'Documents', add: '＋ Entry' }).map(([key,label]) =>
               <button key={key} aria-label={label} aria-pressed={page.split(':')[0] === key || key === 'add' && ['balance','plan','shopping'].includes(page)}
                 onClick={() => navigate(key)}><NavIcon name={key}/>{key === 'add' ? 'Entry' : label}</button>)}
           </nav>
@@ -123,7 +128,7 @@ export function App() {
         {hidden && <p className="panel">Your financial details are hidden. Select Show amounts to resume.</p>}
         <div id="page-start" tabIndex={-1} className="content" hidden={hidden}>
         <h1 className="sr">Signed in as {session.username}</h1>
-        {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page.startsWith('loans') ? Loans : page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
+        {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page.startsWith('documents') ? Documents : page.startsWith('loans') ? Loans : page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
           setSession(null)
           navigate('dashboard')
         } })}
