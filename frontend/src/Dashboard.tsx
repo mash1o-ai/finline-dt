@@ -7,7 +7,7 @@ type Movement = { id: string; label: string; date?: string; due_on: string; inst
 type Position = { assets_paise: Amount; liabilities_paise: Amount; net_worth_paise: Amount; missing_count: number }
 type Item = {
   id: string; label: string; kind: string; category: string; amount_paise: Amount; observed_on: string | null; value_status: string
-  estimated_emi_paise: Amount; minimum_due_paise: Amount; available_credit_paise: Amount; credit_limit_paise: Amount; cost_basis_paise: Amount; unrealized_gain_paise: Amount
+  annual_percent: string | null; estimated_emi_paise: Amount; minimum_due_paise: Amount; available_credit_paise: Amount; credit_limit_paise: Amount; cost_basis_paise: Amount; unrealized_gain_paise: Amount
   next_reset_on: string | null; rate_type: string | null; matures_on: string | null
   upcoming: Movement[]; recorded_activity: Activity[]; valuations: { id: string; observed_on: string; amount_paise: Amount }[]
 }
@@ -17,6 +17,7 @@ type CashFlow = {
 }
 type Report = {
   as_of: string; current: Position; history: (Position & { month: string; observed_on: string | null })[]
+  recent: {id:string; label:string; date:string; cash_paise:number}[]
   monthly_cash_flow: CashFlow[]; items: Item[]
   forecast: {
     starting_cash_paise: Amount; first_gap: { date: string; amount_paise: number } | null
@@ -76,6 +77,12 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
   const [commitmentsOpen, setCommitmentsOpen] = useState(false)
   const [view, setView] = useState('overview')
   const [kind, setKind] = useState('')
+  const [revision,refresh] = useState(0)
+  useEffect(() => {
+    const reload = () => refresh(value=>value+1)
+    window.addEventListener('records-changed',reload)
+    return () => window.removeEventListener('records-changed',reload)
+  },[])
   const [report, setReport] = useState<Report>()
   const [error, setError] = useState('')
   useEffect(() => {
@@ -90,7 +97,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
       else setError(failure instanceof Error ? failure.message : 'Dashboard unavailable')
     })
     return () => { active = false }
-  }, [horizon])
+  }, [horizon,revision])
   const items = report?.items.filter(item => item.category === view) ?? []
   const month = report?.monthly_cash_flow.at(-1)
   const forecast = report?.forecast
@@ -173,6 +180,11 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
           <li key={event.id} id={'dashboard-event-' + event.id}>{event.due_on} · {event.label} · {money(-event.cash_paise)} · {event.certainty}</li>)}</ul>
       </details>}
       </article></div>
+      {report.recent.length > 0 && <article className="panel"><div className="heading">
+        <h3>Recent transactions</h3><button className="link" onClick={()=>navigate('reports')}>View report</button></div>
+        {report.recent.map(row=><div className="event" key={row.id}><span>{row.date}</span>
+          <div>{row.label}</div><strong className={row.cash_paise < 0 ? 'negative' : 'positive'}>{money(row.cash_paise)}</strong></div>)}
+      </article>}
       <div className="grid"><article className="panel">
       <h3>Current position</h3>
       <dl><dt>Net worth as of {report.as_of}</dt><dd>{money(report.current.net_worth_paise)}</dd>
@@ -212,6 +224,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
         <dl><dt>Balance observation</dt><dd>{item.observed_on ?? 'Unknown'}</dd>
           {item.matures_on && <><dt>Maturity or closure</dt><dd>{item.matures_on}</dd></>}
           {view === 'liability' && <>
+            {item.annual_percent != null && <><dt>Current annual interest</dt><dd>{item.annual_percent}%</dd></>}
             <dt>Rate type</dt><dd>{item.rate_type ?? 'Unknown'}</dd><dt>Next reset</dt><dd>{item.next_reset_on ?? 'Unknown'}</dd>
             <dt>Minimum due</dt><dd>{money(item.minimum_due_paise)}</dd><dt>Credit limit</dt><dd>{money(item.credit_limit_paise)}</dd>
             <dt>Unused credit</dt><dd>{money(item.available_credit_paise)}</dd>
@@ -220,6 +233,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
           {view === 'investment' && <><dt>Cost basis</dt><dd>{money(item.cost_basis_paise)}</dd>
             <dt>Unrealized gain or loss</dt><dd>{money(item.unrealized_gain_paise)}</dd></>}
         </dl>
+        {view === 'liability' && <button onClick={()=>navigate('loans:'+item.id)}>Rate history &amp; EMI schedule</button>}
         {item.upcoming.length > 0 && <><h4>Upcoming cash activity</h4><ul>{item.upcoming.map(row =>
           <li key={row.id}>{row.due_on} · {row.label} · {money(row.cash_paise)} · {row.certainty}</li>)}</ul></>}
         {item.valuations.length > 0 && <><h4>Recorded balances</h4><ul>{item.valuations.map(row =>

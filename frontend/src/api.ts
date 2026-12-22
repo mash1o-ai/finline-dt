@@ -17,5 +17,11 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
       : ApiError
     throw new Failure(response.status, error.message + ' · Reference ' + error.request_id)
   }
+  if (options?.method && options.method !== 'GET' && !path.includes('preview') &&
+      !path.includes('materialize') && typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel('finlife-records')
+    channel.postMessage('refresh')
+    channel.close()
+  }
   return response.status === 204 ? undefined as T : response.json()
 }

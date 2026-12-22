@@ -5,6 +5,7 @@ import { AccountControls } from './AccountControls'
 import { DashboardScope } from './DashboardScope'
 import { Forecast } from './Forecast'
 import { Families } from './Families'
+import { Loans } from './Loans'
 import { Inventory } from './Inventory'
 
 type Activity = { request_id: string; operation: string; status: number }
@@ -45,6 +46,17 @@ export function App() {
     finally { setBusy(false) }
   }
 
+  useEffect(() => {
+    if (!session || !['dashboard','reports','forecast'].includes(page)) return
+    const reload = () => {
+      if (!document.hidden) window.dispatchEvent(new Event('records-changed'))
+    }
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('finlife-records') : null
+    if (channel) channel.onmessage = reload
+    document.addEventListener('visibilitychange', reload)
+    return () => { channel?.close(); document.removeEventListener('visibilitychange', reload) }
+  }, [page, session])
+
   const brand = <strong className="brand"><svg viewBox="0 0 40 40" width="36" aria-hidden="true">
     <circle cx="20" cy="20" r="20" fill="#006e63"/><circle cx="15" cy="12" r="4" fill="#ffd37c"/>
     <path d="M9 29Q8 18 31 11Q29 30 9 29" fill="white"/><path d="M8 30L23 20" stroke="#006e63" strokeWidth="3"/>
@@ -72,8 +84,8 @@ export function App() {
         <header><div className="top">
           {brand}
           <nav aria-label="Main">
-            {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', reports: 'Reports', forecast: 'Forecast', family: 'Family', add: '＋ Entry' }).map(([key,label]) =>
-              <button key={key} aria-pressed={page === key || key === 'add' && ['balance','plan'].includes(page)}
+            {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', loans: 'Loans', reports: 'Reports', forecast: 'Forecast', family: 'Family', add: '＋ Entry' }).map(([key,label]) =>
+              <button key={key} aria-pressed={page.split(':')[0] === key || key === 'add' && ['balance','plan','shopping'].includes(page)}
                 onClick={() => navigate(key)}>{label}</button>)}
           </nav>
           <button aria-label={hidden ? "Show amounts" : "Hide amounts"} className="privacy" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>
@@ -85,7 +97,7 @@ export function App() {
         {hidden && <p className="panel">Your financial details are hidden. Select Show amounts to resume.</p>}
         <div className="content" hidden={hidden}>
         <h1 className="sr">Signed in as {session.username}</h1>
-        {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
+        {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page.startsWith('loans') ? Loans : page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
           setSession(null)
           navigate('dashboard')
         } })}

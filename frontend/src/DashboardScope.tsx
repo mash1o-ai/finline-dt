@@ -50,7 +50,11 @@ function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSess
   }
   useEffect(() => {
     window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
+    window.addEventListener('records-changed', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('records-changed', refresh)
+    }
   }, [])
   useEffect(() => {
     const controller = new AbortController()

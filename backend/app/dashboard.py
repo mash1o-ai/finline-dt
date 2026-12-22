@@ -71,7 +71,7 @@ def assemble_dashboard(connection, owner, day, horizon):
     ).mappings():
         valuations[row["instrument_id"]].append(dict(row))
     cash_rows = [dict(row) for row in connection.exec_driver_sql(
-        "SELECT e.instrument_id, e.kind, i.kind AS instrument_kind, s.id, s.settled_on, "
+        "SELECT e.instrument_id, e.label, e.kind, i.kind AS instrument_kind, s.id, s.settled_on, "
         "s.amount_paise, s.interest_paise, s.principal_paise "
         "FROM cash_settlement s JOIN cash_event e ON e.id = s.event_id "
         "JOIN instrument i ON i.id = e.instrument_id WHERE i.owner_id = ? AND s.settled_on BETWEEN ? AND ? "
@@ -108,12 +108,16 @@ def assemble_dashboard(connection, owner, day, horizon):
         item["valuations"] = valuations[item["id"]]
         item["recorded_activity"] = recorded_by_item[item["id"]]
         item["upcoming"] = movement_by_item[item["id"]]
-        terms = loan_details.get(item["id"], {}).get("rate") or {}
+        terms = loan_details.get(item["id"], {}).get("current_rate") or {}
+        item["annual_percent"] = terms.get("annual_percent")
         preview = terms.get("repayment") or {}
         item["estimated_emi_paise"] = preview.get("emi_paise") if preview.get("status") == "illustrative" else None
     return {"scope": "individual", "currency": "INR", "as_of": as_of, "current": current,
             "history": history, "monthly_cash_flow": monthly_flows(cash_rows, months),
-            "items": items, "forecast": forecast}
+            "items": items, "forecast": forecast,
+            "recent": [{"label": row["label"], "date": row["settled_on"], "id": row["id"],
+                        "cash_paise": row["amount_paise"] * (1 if row["kind"] in INFLOWS else -1)}
+                       for row in reversed(cash_rows[-6:])]}
 
 
 def dashboard_router(engine, identity, clock):

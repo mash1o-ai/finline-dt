@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { products } from './Loans'
 import { AllocationForm, type Allocation } from './AllocationForm'
 import { ApiError, request, SessionError, type Session } from './api'
 
@@ -6,9 +7,9 @@ const categories = {
   account: ['Bank account', 'Salary account', 'Current account', 'Savings account', 'Wallet', 'Cash'],
   investment: ['Stock', 'Mutual fund', 'SIP holding', 'Fixed deposit', 'Recurring deposit', 'PPF', 'EPF', 'NPS', 'Gold', 'Crypto', 'Chit fund'],
   asset: ['Property', 'Vehicle'],
-  liability: ['Credit card', 'Home loan', 'Car loan', 'Personal loan', 'Gold loan', 'Insurance policy loan'],
+  liability: ['Credit card', 'Home loan', 'Car loan', 'Personal loan', 'Gold loan', 'Insurance policy loan','EMI purchase'],
   insurance: ['Life insurance', 'Term insurance', 'Health insurance', 'Vehicle insurance'],
-  bill: ['Subscription', 'Utility', 'Household expense'],
+  bill: ['Subscription', 'Utility', 'Household expense', 'Shopping'],
   income: ['Salary', 'Bonus', 'Commission', 'Overtime', 'Invoice', 'Gig work', 'Business earnings', 'Rent',
     'Pension', 'Annuity', 'Benefits', 'Maintenance', 'Recurring gift or remittance', 'Refund', 'Dividend', 'Interest'],
   goal: ['Personal goal'],
@@ -117,7 +118,7 @@ function Amount({ name, label, value = '', required = false }: {
   return <label>{label}<input name={name} inputMode="decimal" defaultValue={value} required={required} /></label>
 }
 
-function ItemForm({ item, items, busy, submit }: {
+function ItemForm({ item, items, busy, submit, navigate }: { navigate?: (page:string)=>void;
   item?: Instrument; items: Instrument[]; busy: boolean; submit: (data: FormData) => void
 }) {
   const [category, setCategory] = useState<Category>(item?.category ?? 'account')
@@ -125,7 +126,12 @@ function ItemForm({ item, items, busy, submit }: {
   const [kind, setKind] = useState<string>(item ? (options.includes(item.kind) ? item.kind : 'manual') : options[0])
   return <form aria-label={item ? "Edit inventory item" : "New inventory item"} onSubmit={event => {
     event.preventDefault()
-    submit(new FormData(event.currentTarget))
+    const values = new FormData(event.currentTarget)
+    if (navigate && category === 'liability' && products.includes(kind)) {
+      navigate('loans::'+kind+':'+encodeURIComponent(text(values,'label')))
+      return
+    }
+    submit(values)
   }}>
     <label>Item label<input name="label" required maxLength={80} defaultValue={item?.label} /></label>
     <label>Category<select name="category" value={category} onChange={event => {
@@ -161,7 +167,7 @@ function ItemForm({ item, items, busy, submit }: {
       <Amount name="target" label="Goal target in INR" value={amountInput(item?.target_paise ?? null)} />
       <label>Goal target date<input type="date" name="target_date" defaultValue={item?.target_date ?? ''} /></label>
     </>}
-    <button disabled={busy}>{item ? 'Save item changes' : 'Add private item'}</button>
+    <button disabled={busy}>{item ? 'Save item changes' : category === 'liability' && products.includes(kind) ? 'Enter EMI details →' : 'Add private item'}</button>
   </form>
 }
 
@@ -395,19 +401,22 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       document.getElementById(page)?.focus()
     }
   }, [loaded, page])
-  if (page === 'add' || page === 'balance' || page === 'plan') return <section className="inventory">
-    <h2>Add a record</h2>
+  if (page === 'shopping' || page === 'add' || page === 'balance' || page === 'plan') return <section className="inventory">
+    <div className="heading"><h2>Add a record</h2><div className="actions">
+      <button onClick={()=>navigate('shopping')}>Shopping</button>
+      <button onClick={()=>navigate('loans')}>Loan / EMI purchase</button>
+    </div></div>
     {error && <p role="alert">{error}</p>}
     {data ? <RecordEntry data={data} busy={busy} action={action} write={write} reload={reload}
       navigate={navigate} initial={page === 'add' ? 'actual' : page}/> : !error && <p role="status">Loading records…</p>}
   </section>
   return <section className="inventory" aria-label="My money">
-    <div className="heading"><h2>My money</h2><button onClick={() => navigate('add')}>＋ Add a record</button></div>
+    <div className="heading"><h2>{page === 'calendar' ? 'Calendar' : 'My money'}</h2><button onClick={() => navigate('add')}>＋ Add a record</button></div>
     <p>Individual · Items start private. Amounts are in INR.</p>
     <button type="button" onClick={reload} disabled={busy}>Refresh inventory</button>
     {error && <p role="alert">{error}</p>}
     {!data && !error && <p role="status">Loading inventory…</p>}
-    {summary && <section aria-label="Inventory summary">
+    {page !== 'calendar' && summary && <section aria-label="Inventory summary">
       <h3>Recorded balances as of {summary.as_of}</h3>
       <dl>
         <dt>Known assets</dt><dd>{money(summary.assets_paise)}</dd>
@@ -428,9 +437,10 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       {summary.goals.map(goal => <p key={goal.id}>{goal.label}: {money(goal.contributed_paise)} contributed toward {money(goal.target_paise)}{goal.target_date ? ' by ' + goal.target_date : ''}</p>)}
     </section>}
     {data && <>
+      {page !== 'calendar' && <>
       <details>
         <summary id="add">Add an item</summary>
-        <ItemForm items={data.items} busy={busy} submit={form => void action(async () => {
+        <ItemForm navigate={navigate} items={data.items} busy={busy} submit={form => void action(async () => {
           const created = await write<Instrument>('/instruments', 'POST', itemPayload(form))
           setSelected(created.id)
           setPreview(null)
@@ -451,6 +461,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       </li>)}</ul>
       {item && <section aria-label="Selected inventory item">
         <h3>{item.label}</h3>
+        {item.category === 'liability' && !item.archived && <button onClick={()=>navigate('loans:'+item.id)}>Rate history &amp; EMI schedule</button>}
         {item.category === 'account' && <p>Spendable balance {money(item.amount_paise)}
           {item.observed_on && ' · ' + item.observed_on}
           {item.observed_on && Date.parse(isoToday()) - Date.parse(item.observed_on) > 90 * 86400000 && ' · Balance needs updating'}
@@ -576,6 +587,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
             {row.label} · {categoryLabels[row.category]} · {money(row.amount_paise)}{row.observed_on && ' · ' + row.observed_on}
           </li>)}</ul>)}
       </section>
+      </>}
       <section aria-label="Dated cash calendar">
         <h3 id="calendar" tabIndex={-1}>Cash calendar</h3>
         <p>Recurring events are generated through the next 90 days. Entered events and payment history remain visible.</p>
@@ -703,14 +715,15 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
   data: InventoryData; busy: boolean; action: (operation: () => Promise<void>) => Promise<boolean>
   write: Write; reload: () => void; navigate: (page: string) => void; initial: string
 }) {
-  const [mode, setMode] = useState(initial)
-  const [direction, setDirection] = useState('in')
-  const [kind, setKind] = useState<EventKind>('earned_income')
+  const shopping = initial === 'shopping'
+  const [mode, setMode] = useState(shopping ? 'actual' : initial)
+  const [direction, setDirection] = useState(shopping ? 'out' : 'in')
+  const [kind, setKind] = useState<EventKind>(shopping ? 'bill' : 'earned_income')
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(isoToday)
   const [label, setLabel] = useState('')
-  const [category, setCategory] = useState<Category>('account')
-  const [itemId, setItemId] = useState(data.items.some(item => !item.archived) ? 'choose' : '')
+  const [category, setCategory] = useState<Category>(shopping ? 'bill' : 'account')
+  const [itemId, setItemId] = useState(!shopping && data.items.some(item => !item.archived) ? 'choose' : '')
   const [created, setCreated] = useState<Instrument>()
   const [matchId, setMatchId] = useState('')
   const [frequency, setFrequency] = useState('once')
@@ -809,10 +822,21 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
         </select></label>
         {!itemId && <>
           <label>Record name<input name="newName" required maxLength={80} placeholder="e.g. Savings account"/></label>
-          <label>Category<select value={category} onChange={e => setCategory(e.target.value as Category)}>
+          <label>Category<select value={category} onChange={e => {
+            const next = e.target.value as Category
+            setCategory(next)
+            if (['bill','liability','insurance'].includes(next)) {
+              setDirection('out'); setKind(next === 'liability' ? 'debt_payment' : 'bill')
+            } else if (next === 'income') { setDirection('in'); setKind('earned_income') }
+          }}>
             {Object.entries(categoryLabels).map(([id,title]) => <option value={id} key={id}>{title}</option>)}
           </select></label>
-          <label>Record type<select key={category} name="type">{categories[category].map(type => <option key={type}>{type}</option>)}</select></label>
+          <label>Record type<select key={category} name="type" defaultValue={shopping && category === 'bill' ? 'Shopping' : undefined} onChange={e=>{
+            if (category === 'liability' && products.includes(e.target.value)) {
+              const form = new FormData(e.currentTarget.form!)
+              navigate('loans::'+e.target.value+':'+encodeURIComponent(text(form,'newName'))+':'+(value ?? ''))
+            }
+          }}>{categories[category].map(type => <option key={type}>{type}</option>)}</select></label>
         </>}
         {mode === 'actual' && (options.length > 0 || matchId) && <label>Apply to<select value={matchId} onChange={e => {
           setMatchId(e.target.value)
@@ -850,7 +874,9 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
         <button disabled={!!invalid}>{busy ? 'Saving…' : balance ? 'Save balance' : planned ? 'Schedule event' : match ? 'Apply payment' : 'Save transaction'}</button>
         <button className="link" type="button" onClick={() => navigate('dashboard')}>Back to Home</button>
       </div>
-      {saved && <p role="status">{saved}</p>}
+      {saved && <div className="preview"><p role="status">{saved}</p>
+        <div className="actions">{[['inventory','View records'],['calendar','Open calendar'],['forecast','See forecast'],['reports','View report']].map(([page,title])=>
+          <button type="button" className="link" key={page} onClick={()=>navigate(page)}>{title}</button>)}</div></div>}
     </fieldset>
   </form>
 }

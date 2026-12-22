@@ -225,3 +225,37 @@ class ForecastAcceptanceTest(TestCase):
             "repayment_treatment": "emi",
         })["repayment"]
         self.assertEqual((preview["emi_paise"], preview["final_emi_paise"], preview["months"]), (33333, 33334, 3))
+
+    def test_monthly_plan_reprices_only_future_emis(self):
+        self.opening(1000000)
+        body = dict(label="Laptop", kind="EMI purchase", rate_type="floating", principal=300000,
+                    percent="0", months=3, effective_on="2027-01-15", first_due="2027-01-31", source="Statement")
+        self.client.headers["Idempotency-Key"] = "create"
+        preview = self.api("POST", "/loan-plans", body)
+        self.assertEqual([row["due_on"] for row in preview["schedule"]],
+                         ["2027-01-31", "2027-02-28", "2027-03-31"])
+        self.assertEqual(self.api("GET", "/occurrences"), [])
+        approved = dict(body, approved=preview["schedule"])
+        result = self.api("POST", "/loan-plans", approved)
+        self.assertEqual(self.api("POST", "/loan-plans", approved), result)
+        self.client.headers["Idempotency-Key"] = "reset"
+        update = dict(body, **result, percent="12", effective_on="2027-02-01",
+                      first_due="2027-02-28", principal=200000, months=2)
+        new = self.api("POST", "/loan-plans", update)
+        self.api("POST", "/loan-plans", dict(update, approved=preview["schedule"]), 409)
+        self.api("POST", "/loan-plans", dict(update, approved=new["schedule"]))
+        events = self.api("GET", "/occurrences")
+        self.assertEqual(len(events), 3)
+        self.assertEqual(events[0]["gross_paise"], 100000)
+        self.assertGreater(events[1]["gross_paise"], 100000)
+        dashboard = self.api("GET", "/dashboard?horizon_days=90")
+        self.assertEqual(dashboard["current"]["liabilities_paise"], 300000)
+        self.assertEqual(events[2]["due_on"], "2027-03-31")
+        self.assertEqual(next(i for i in dashboard["items"] if i["category"] == "liability")["annual_percent"], "0")
+        self.now = datetime(2027, 2, 1, tzinfo=UTC)
+        self.sign_in(self.client, "fixture", self.password)
+        later = self.api("GET", "/dashboard")
+        self.assertEqual(later["current"]["liabilities_paise"], 200000)
+        self.assertEqual(next(i for i in later["items"] if i["category"] == "liability")["annual_percent"], "12")
+        self.assertEqual(dashboard["forecast"]["series"][-1]["available_cash_paise"],
+                         1000000 - sum(row["gross_paise"] for row in events))

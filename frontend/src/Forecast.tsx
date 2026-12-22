@@ -1,3 +1,4 @@
+import { Chart } from './Dashboard'
 import React, { useEffect, useState } from 'react'
 import { request, SessionError, type Session } from './api'
 
@@ -86,13 +87,19 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
     setOccurrences(events)
   }
 
+  const [revision, invalidate] = useState(0)
+  useEffect(()=>{
+    const reload = () => invalidate(n=>n+1)
+    window.addEventListener('records-changed',reload)
+    return ()=>window.removeEventListener('records-changed',reload)
+  },[])
   useEffect(() => {
     let current = true
     setReport(undefined)
     refresh().then(result => { if (current) accept(result) })
       .catch(failure => { if (current) handleError(failure) })
     return () => { current = false }
-  }, [horizon])
+  }, [horizon,revision])
 
   function post<T>(path: string, body: object, key?: string) {
     return request<T>(path, { method: 'POST', body: JSON.stringify(body),
@@ -139,6 +146,9 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
       {report.missing_inputs.length > 0 && <details open><summary>Missing inputs and items to review</summary>
         <ul>{report.missing_inputs.map((row, index) => <li key={index}>{flagLabels[row.code] ?? row.code} · {row.label}</li>)}</ul>
       </details>}
+      <button onClick={()=>navigate('loans')}>Manage rates and EMIs</button>
+      {report.series.length > 0 && <Chart title="Projected daily available cash" labels={report.series.map(row=>row.date)}
+        series={[{label:'Projected cash',values:report.series.map(row=>row.available_cash_paise)}]}/>}
       {report.series.length ? <div className="forecast-table"><table>
         <caption>Dated cash projection</caption>
         <thead><tr><th scope="col">Date and events</th><th scope="col">Change</th><th scope="col">Available cash</th></tr></thead>
