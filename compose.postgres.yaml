@@ -50,7 +50,26 @@ services:
     image: finlife-frontend:postgres
     build: ./frontend
     ports:
-      - "127.0.0.1:${FINLIFE_PORT:-8700}:8080"
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - type: bind
+        source: ./frontend/nginx-localhost.conf
+        target: /etc/nginx/conf.d/default.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./local/tls/localhost.pem
+        target: /etc/nginx/localhost.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./local/tls/localhost-key.pem
+        target: /etc/nginx/localhost-key.pem
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       backend:
         condition: service_healthy
