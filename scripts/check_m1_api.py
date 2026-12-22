@@ -1,0 +1,76 @@
+"""Optional offline response audit. Run from the repository root with the test dependencies."""
+import csv
+import re
+import sys
+import unittest
+from collections import Counter
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from openapi_schema_validator import OAS30Validator
+from openapi_spec_validator import validate
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from backend.app.main import create_app
+
+
+def main():
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as directory:
+        app = create_app(Path(directory) / "audit.sqlite")
+        spec = app.openapi()
+    validate(spec)
+    validator = OAS30Validator(spec)
+    operations = {(method.upper(), path): op for path, methods in spec["paths"].items()
+                  for method, op in methods.items()}
+    patterns = [(method, path, re.compile(re.sub(r"\{[^}]+\}", "[^/]+", path)))
+                for method, path in operations]
+    observed = Counter()
+    failures = set()
+    send = TestClient.send
+
+    def check(client, request, **kwargs):
+        response = send(client, request, **kwargs)
+        if not request.url.path.startswith("/api/v1/"):
+            return response
+        key = next(((verb, path) for verb, path, regex in patterns
+                    if request.method == verb and regex.fullmatch(request.url.path)), None)
+        if not key:
+            failures.add(("unmatched", request.method))
+            return response
+        status = str(response.status_code)
+        observed[key, status] += 1
+        contract = operations[key]["responses"].get(status)
+        if status.startswith("4"):
+            shape = spec["components"]["schemas"]["ApiError"]
+        elif not contract:
+            failures.add((*key, status, "undocumented status"))
+            return response
+        elif status == "204":
+            if response.content:
+                failures.add((*key, status, "unexpected body"))
+            return response
+        else:
+            shape = contract["content"]["application/json"]["schema"]
+        for error in validator.evolve(schema=shape).iter_errors(response.json()):
+            failures.add((*key, status, str(error.path), str(error.validator)))
+        return response
+
+    with (ROOT / "docs/02-plan/completion-tracker.csv").open() as tracker:
+        names = [r["automation_test"] for r in csv.DictReader(tracker) if r["milestone"] == "M1"]
+    names.append("tests.test_m1_api_contract")
+    with patch.object(TestClient, "send", check):
+        result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromNames(names))
+    covered = {key for key, status in observed if status.startswith("2")}
+    print(f"{sum(observed.values())} responses, {len(covered)}/{len(operations)} operations with success")
+    for key in sorted(operations.keys() - covered):
+        print("No observed success", *key)
+    for issue in sorted(failures):
+        print("Mismatch", *issue)
+    return int(not result.wasSuccessful() or bool(failures) or covered != operations.keys())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

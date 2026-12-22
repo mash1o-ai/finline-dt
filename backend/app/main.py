@@ -21,6 +21,7 @@ from swagger_ui_bundle import swagger_ui_path
 from starlette.exceptions import HTTPException as StarletteError
 
 from .account_controls import account_controls_router
+from .api_docs import install_docs
 from .calendar_planning import calendar_router
 from .dashboard import dashboard_router
 from .families import family_router
@@ -106,18 +107,21 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
                     engine.dispose()
 
     app = FastAPI(
-        title="FinLife Foundation", version="0.1.0", lifespan=lifespan,
+        title="FinLife M1 API", version="1.0.0",
+        description="Use a synthetic account on this origin. Sign in with POST /api/v1/auth/session. "
+                    "For protected writes copy csrf_token from GET /api/v1/me into X-CSRF-Token. "
+                    "Amounts suffixed _paise are integer paise. Dates use YYYY-MM-DD.", lifespan=lifespan,
         openapi_url="/api/openapi.json", docs_url=None, redoc_url=None,
     )
 
-    # The M0 schema uses OpenAPI 3.0 constructs supported by the bundled UI.
+    # The offline Swagger UI supports OpenAPI 3.0.
     app.openapi_version = "3.0.3"
 
     @app.get("/api/docs", include_in_schema=False)
     def swagger_docs():
         return get_swagger_ui_html(
             openapi_url=app.openapi_url,
-            title="FinLife Foundation API",
+            title="FinLife M1 API",
             swagger_js_url="/api/docs-assets/swagger-ui-bundle.js",
             swagger_css_url="/api/docs-assets/swagger-ui.css",
             swagger_favicon_url="/api/docs-assets/favicon-32x32.png",
@@ -264,6 +268,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
     app.include_router(calendar_router(engine, identity, clock, preview_origin))
     app.include_router(forecast_router(engine, identity, clock, preview_origin))
     app.include_router(dashboard_router(engine, identity, clock))
+    install_docs(app, cookie_name, ERRORS)
 
     if static_dir and static_dir.is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")

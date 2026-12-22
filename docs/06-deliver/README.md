@@ -1,5 +1,7 @@
 # Deliver
 
+Review the [M1 UI approval record](m1-ui-approval.md) for the refreshed interface, story-by-story results, API evidence and pending product owner decision.
+
 The [M0 sign-off](m0-signoff.md) covers the local development foundation. The [M1 sign-off](m1-signoff.md) covers the offline personal and family planning POC and records the [hosted deletion release gate](m1-signoff.md#hosted-account-deletion-release-gate). Product release and hosted deployment with customer data remain pending.
 
 The [CI/CD and DevOps plan](ci-cd-devops.md) defines milestone checks, local delivery, and the proposed hosted promotion and rollback process.

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 
-import { request, SessionError, type Session } from './api'
+import { request, sessionChanges, SessionError, type Session } from './api'
 import { AccountControls } from './AccountControls'
 import { DashboardScope } from './DashboardScope'
 import { Forecast } from './Forecast'
@@ -29,7 +29,21 @@ export function App() {
   }
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    request<Session>('/me').then(setSession).catch(() => setSession(null))
+    let initial = true
+    function clearOtherSession() {
+      initial = false
+      setSession(null)
+      setHidden(false)
+      setError('')
+      navigate('dashboard')
+    }
+    sessionChanges?.addEventListener('message', clearOtherSession)
+    request<Session>('/me').then(user => { if (initial) setSession(user) })
+      .catch(() => { if (initial) setSession(null) })
+    return () => {
+      initial = false
+      sessionChanges?.removeEventListener('message', clearOtherSession)
+    }
   }, [])
 
   async function act(action: () => Promise<void>) {

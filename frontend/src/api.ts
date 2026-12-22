@@ -1,5 +1,9 @@
 export type Session = { id: string; username: string; csrf_token: string }
 
+// A channel never receives its own messages. Share this instance within the tab.
+export const sessionChanges = typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined'
+  ? new BroadcastChannel('finlife-session') : null
+
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message)
@@ -17,7 +21,9 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
       : ApiError
     throw new Failure(response.status, error.message + ' · Reference ' + error.request_id)
   }
-  if (options?.method && options.method !== 'GET' && !path.includes('preview') &&
+  if (path === '/auth/session' || path === '/me/deletion-request/execute') {
+    sessionChanges?.postMessage('changed')
+  } else if (options?.method && options.method !== 'GET' && !path.includes('preview') &&
       !path.includes('materialize') && typeof BroadcastChannel !== 'undefined') {
     const channel = new BroadcastChannel('finlife-records')
     channel.postMessage('refresh')

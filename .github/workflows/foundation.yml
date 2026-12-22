@@ -31,6 +31,8 @@ jobs:
         working-directory: frontend
       - run: uv run --offline --no-sync python -m pytest -q
         working-directory: backend
+      - name: Check M1 OpenAPI and observed API responses
+        run: uv run --project backend --locked --no-sync --with openapi-spec-validator==0.9.0 python scripts/check_m1_api.py
       - run: npm test && npm run build && npm run test:browser
         working-directory: frontend
       - name: Verify separate container images

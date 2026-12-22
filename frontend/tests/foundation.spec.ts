@@ -22,7 +22,7 @@ test('same-origin foundation runs with external browser requests blocked', async
   expect(external).toEqual([])
 })
 
-test('Swagger loads the foundation schema without external browser requests', async ({ page }) => {
+test('Swagger renders M1 and executes health without external browser requests', async ({ page }) => {
   const external: string[] = []
   await page.route('**/*', route => {
     if (new URL(route.request().url()).origin === 'http://127.0.0.1:8765') return route.continue()
@@ -30,7 +30,14 @@ test('Swagger loads the foundation schema without external browser requests', as
     return route.abort()
   })
   await page.goto('/api/docs')
-  await expect(page.getByText('/api/v1/health', { exact: true })).toBeVisible()
+  await expect(page.getByText('/api/v1/dashboard', {exact:true})).toBeVisible()
+  await expect(page.getByText('/api/v1/loan-plans', {exact:true})).toBeVisible()
+  await page.getByText('/api/v1/health', { exact: true }).click()
+  await page.getByRole('button',{name:'Try it out'}).click()
+  const response = page.waitForResponse(r=>r.url().endsWith('/api/v1/health'))
+  await page.getByRole('button',{name:'Execute',exact:true}).click()
+  expect(await (await response).json()).toEqual({status:'ok'})
+  await expect(page.locator('.live-responses-table')).toContainText('200')
   expect(external).toEqual([])
 })
 
@@ -65,4 +72,19 @@ test('keyboard access and large text work across narrow personal and family scre
   await page.getByLabel('Confirm passphrase',{exact:true}).fill('synthetic browser passphrase')
   await page.getByRole('button',{name:'Request export'}).press('Enter')
   await expect(page.getByRole('link',{name:'Download JSON export'})).toBeVisible()
+})
+
+test('signing out clears private views in other tabs', async ({page,context})=>{
+  await page.goto('/')
+  await page.getByLabel('Username').fill('demo')
+  await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
+  await page.getByRole('button',{name:'Sign in'}).click()
+  await page.getByRole('button',{name:'Account and data'}).click()
+  await expect(page.getByText('Download records')).toBeVisible()
+  const other = await context.newPage()
+  await other.goto('/')
+  await other.getByRole('button',{name:'Sign out'}).click()
+  await expect(other.getByLabel('Username')).toBeVisible()
+  await expect(page.getByLabel('Username')).toBeVisible()
+  await expect(page.getByText('Download records')).toHaveCount(0)
 })

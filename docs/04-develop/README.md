@@ -94,3 +94,5 @@ Open http://127.0.0.1:8700 and sign in with the synthetic passphrase you entered
 Open **Swagger UI** at `/api/docs` on the running service. In the default local setup, use http://127.0.0.1:8765/api/docs. With Docker Compose, use http://127.0.0.1:8700/api/docs. The generated OpenAPI schema is at `/api/openapi.json`. Swagger assets are bundled locally and work without a CDN.
 
 Use **Try it out** to call the health endpoint. For protected endpoints, sign in with a synthetic account in the same browser. Successful sign-in stores an HttpOnly session cookie. The sign-out operation requires the session’s `csrf_token` from `GET /api/v1/me` in the `X-CSRF-Token` header.
+
+See the [M1 API guide](m1-api.md) for authenticated writes, the operation inventory, error handling and contract verification.
