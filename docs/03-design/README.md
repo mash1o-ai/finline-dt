@@ -1,5 +1,7 @@
 # Design
 
+The proposed [M2 architecture](HLD.md#m2-architecture), [module design](foundation-lld.md#m2-module-design) and [OpenAPI draft](m2-openapi.yaml) extend the frozen baseline for review. See the [implementation plan](../04-develop/m2-implementation-plan.md).
+
 Use the [existing FinLife UI design pack](FinLife-UI-concepts.pdf) as the screen reference for demos and design reviews.
 
 **Status:** Design baseline frozen on 2026-12-15 by user approval.

@@ -1,5 +1,7 @@
 # Development handoff
 
+**M2 planning** — [Implementation plan](m2-implementation-plan.md) and [proposed API](m2-api.md). The runtime still exposes M1 only.
+
 Use the [M1 implementation plan](m1-implementation-plan.md) for the build order and acceptance gates.
 See the [Individual Dashboard guide](m1-individual-dashboard.md) for the Overview, Investments and Liabilities views.
 See the [family planning guide](m1-family-planning.md) for canonical joint records, ownership, bill funding and membership departure.
@@ -15,7 +17,7 @@ The [design baseline](../03-design/README.md) is frozen. M0 development uses `ph
 - Set up separate `frontend/` and `backend/` folders. Keep business rules, calculations and authorization in the backend, with versioned migrations in `backend/alembic/`.
 - Use synthetic accounts and data. Verify the installed application runs offline.
 - Follow the [test design](../05-test/TDD.md) and [CI/CD plan](../06-deliver/ci-cd-devops.md). Record work item IDs, pull requests, test results and migration evidence in the [Codex Evidence Pack](../CODEX-EVIDENCE-PACK.md).
-- M1 completed on `phase-1-personal-family-planning` for the local POC. Carry this approved baseline into `phase-2-intelligence`.
+- M1 completed on `phase-1-personal-family-planning` for the local POC. This approved baseline is integrated into `phase-2-intelligence`.
 
 ## Running the M0 foundation
 

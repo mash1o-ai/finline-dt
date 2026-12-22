@@ -1,0 +1,1952 @@
+openapi: 3.0.3
+info:
+  title: FinLife M2 design proposal
+  version: 0.1.0-draft
+  description: Planning only. No deployed M2 routes. Review offline. All paths relative to /api/v1. Recheck current grants
+    and consent before delivery.
+servers:
+- url: https://finlife.invalid/api/v1
+  description: Non-routable documentation placeholder
+security:
+- Session: []
+paths:
+  /documents:
+    get:
+      tags:
+      - Documents
+      operationId: listDocuments
+      summary: List private documents for the current owner
+      x-story-ids:
+      - US-05-03
+      - US-05-04
+      parameters:
+      - name: instrument_id
+        in: query
+        schema:
+          type: string
+        required: false
+      - name: kind
+        in: query
+        schema:
+          type: string
+        required: false
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Document'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      tags:
+      - Documents
+      operationId: uploadDocument
+      summary: Link one document and enqueue extraction and indexing
+      x-story-ids:
+      - US-05-03
+      - US-05-02
+      - US-05-05
+      parameters:
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Upload'
+      responses:
+        '202':
+          description: Accepted for processing
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /documents/{document_id}:
+    get:
+      tags:
+      - Documents
+      operationId: reviewDocument
+      summary: Read status, evidence, missing fields and proposed changes
+      x-story-ids:
+      - US-05-01
+      - US-05-05
+      - US-13-03
+      parameters:
+      - name: document_id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+    delete:
+      tags:
+      - Retrieval
+      operationId: removeDocument
+      summary: Revoke access immediately and queue private derivative cleanup
+      x-story-ids:
+      - US-13-02
+      - US-05-04
+      parameters:
+      - name: document_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      responses:
+        '204':
+          description: Completed
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /documents/{document_id}/content:
+    get:
+      tags:
+      - Documents
+      operationId: downloadDocument
+      summary: Recheck owner access before streaming private bytes
+      x-story-ids:
+      - US-05-04
+      parameters:
+      - name: document_id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /documents/{document_id}/link:
+    put:
+      tags:
+      - Documents
+      operationId: relinkDocument
+      summary: Confirm a corrected link and invalidate prior review
+      x-story-ids:
+      - US-05-03
+      parameters:
+      - name: document_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Relink'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /documents/{document_id}/decision:
+    post:
+      tags:
+      - Documents
+      operationId: decideImport
+      summary: Confirm only approved fields or reject the reviewed revision
+      x-story-ids:
+      - US-05-01
+      - US-05-02
+      - US-05-05
+      parameters:
+      - name: document_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /scenarios/compare:
+    post:
+      tags:
+      - Scenarios
+      operationId: compareScenario
+      summary: Compare dated overrides without posting to the ledger
+      x-story-ids:
+      - US-06-01
+      - US-06-02
+      parameters:
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Scenario'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comparison'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /model-profiles:
+    get:
+      tags:
+      - Models
+      operationId: listProfiles
+      summary: List profiles without credentials
+      x-story-ids:
+      - US-14-01
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      tags:
+      - Models
+      operationId: addProfile
+      summary: Register a compatible profile
+      x-story-ids:
+      - US-14-01
+      parameters:
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /model-profiles/{profile_id}/actions:
+    post:
+      tags:
+      - Models
+      operationId: manageProfile
+      summary: Test with synthetic inputs, activate or disable a profile
+      x-story-ids:
+      - US-14-01
+      parameters:
+      - name: profile_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileAction'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /model-profiles/{profile_id}:
+    delete:
+      tags:
+      - Models
+      operationId: removeProfile
+      summary: Remove a profile and revoke its consents
+      x-story-ids:
+      - US-14-01
+      parameters:
+      - name: profile_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      responses:
+        '204':
+          description: Completed
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /model-profiles/{profile_id}/consents:
+    post:
+      tags:
+      - Models
+      operationId: recordConsent
+      summary: Bind the decision to profile, purpose and authorized resources
+      x-story-ids:
+      - US-14-02
+      - US-14-03
+      parameters:
+      - name: profile_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentInput'
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /documents/{document_id}/questions:
+    post:
+      tags:
+      - Retrieval
+      operationId: askDocument
+      summary: Answer from authorized readable passages in this document
+      x-story-ids:
+      - US-13-01
+      - US-13-02
+      - US-13-03
+      parameters:
+      - name: document_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Question'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /instruments/{instrument_id}/listing:
+    put:
+      tags:
+      - Pricing
+      operationId: confirmListing
+      summary: Confirm a public listing and refresh preference
+      x-story-ids:
+      - US-15-02
+      parameters:
+      - name: instrument_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Listing'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /instruments/{instrument_id}/quotes:
+    post:
+      tags:
+      - Pricing
+      operationId: refreshQuote
+      summary: Refresh an eligible listing or return the last known status
+      x-story-ids:
+      - US-15-01
+      - US-15-02
+      parameters:
+      - name: instrument_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /instruments/{instrument_id}/quotes/latest:
+    get:
+      tags:
+      - Pricing
+      operationId: latestQuote
+      summary: Show source and original observation time
+      x-story-ids:
+      - US-15-01
+      - US-15-02
+      parameters:
+      - name: instrument_id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /news:
+    get:
+      tags:
+      - Assistant and news
+      operationId: personalNews
+      summary: Return personally matched articles without changing any terms
+      x-story-ids:
+      - US-07-03
+      - US-07-04
+      parameters:
+      - name: category
+        in: query
+        schema:
+          type: string
+          enum:
+          - investments
+          - liabilities
+        required: true
+      - name: instrument_id
+        in: query
+        schema:
+          type: string
+        required: false
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feed'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /advisor/answers:
+    post:
+      tags:
+      - Assistant and news
+      operationId: explainPlan
+      summary: Explain scoped figures and cite eligible evidence
+      x-story-ids:
+      - US-07-01
+      - US-07-02
+      - US-07-05
+      - US-07-06
+      - US-14-03
+      parameters:
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Question'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /support/tickets:
+    post:
+      tags:
+      - Support
+      operationId: openTicket
+      summary: Submit one ticket with optional confirmed diagnostic reference
+      x-story-ids:
+      - US-16-01
+      - US-16-03
+      parameters:
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Issue'
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+    get:
+      tags:
+      - Support
+      operationId: myTickets
+      summary: List requester-owned tickets
+      x-story-ids:
+      - US-16-01
+      - US-16-02
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticket'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /support/tickets/{ticket_id}:
+    get:
+      tags:
+      - Support
+      operationId: ticketTimeline
+      summary: Show requester-visible history only
+      x-story-ids:
+      - US-16-02
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timeline'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /support/tickets/{ticket_id}/replies:
+    post:
+      tags:
+      - Support
+      operationId: replyTicket
+      summary: Append a requester reply
+      x-story-ids:
+      - US-16-01
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Message'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timeline'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /support/tickets/{ticket_id}/reopen:
+    post:
+      tags:
+      - Support
+      operationId: requestReopen
+      summary: Request reopening of a resolved ticket
+      x-story-ids:
+      - US-16-01
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Message'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /support/notifications:
+    get:
+      tags:
+      - Support
+      operationId: ticketNotifications
+      summary: Return only the current requester’s notifications
+      x-story-ids:
+      - US-16-01
+      - US-16-02
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /support/queue:
+    get:
+      tags:
+      - Support
+      operationId: operatorQueue
+      summary: Return only authorized operator queue items
+      x-story-ids:
+      - US-16-02
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QueueItem'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /support/queue/{ticket_id}:
+    get:
+      tags:
+      - Support
+      operationId: operatorTimeline
+      summary: Read the scoped operator timeline, internal notes and approved diagnostics
+      x-story-ids:
+      - US-16-02
+      - US-16-03
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperatorView'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /support/queue/{ticket_id}/actions:
+    post:
+      tags:
+      - Support
+      operationId: operateTicket
+      summary: Apply an authorized operator action and audit it
+      x-story-ids:
+      - US-16-01
+      - US-16-02
+      - US-16-03
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+        required: true
+      - $ref: '#/components/parameters/X-CSRF-Token'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperatorAction'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueItem'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+components:
+  securitySchemes:
+    Session:
+      type: apiKey
+      in: cookie
+      name: finlife_session
+      description: Local HTTP cookie. HTTPS uses __Host-finlife_preview.
+  parameters:
+    X-CSRF-Token:
+      name: X-CSRF-Token
+      in: header
+      schema:
+        type: string
+      required: true
+    Idempotency-Key:
+      name: Idempotency-Key
+      in: header
+      schema:
+        type: string
+      required: true
+  responses:
+    Error401:
+      description: Session required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+    Error403:
+      description: Policy, origin or CSRF rejected
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+    Error404:
+      description: Missing or inaccessible
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+    Error409:
+      description: Stale revision or conflicting retry
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+    Error422:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+    Error503:
+      description: Service unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - request_id
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        request_id:
+          type: string
+    Scope:
+      type: object
+      additionalProperties: false
+      required:
+      - view
+      - revision
+      properties:
+        view:
+          type: string
+          enum:
+          - individual
+          - family
+        family_id:
+          type: string
+        revision:
+          type: string
+    Evidence:
+      type: object
+      additionalProperties: false
+      required:
+      - document_id
+      - revision
+      - page
+      properties:
+        document_id:
+          type: string
+        revision:
+          type: string
+        page:
+          type: integer
+        section:
+          type: string
+    Candidate:
+      type: object
+      additionalProperties: false
+      required:
+      - field
+      - state
+      properties:
+        field:
+          type: string
+        proposed_value:
+          type: string
+        state:
+          type: string
+          enum:
+          - readable
+          - uncertain
+          - missing
+        evidence:
+          $ref: '#/components/schemas/Evidence'
+    Document:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - instrument_id
+      - name
+      - kind
+      - uploaded_at
+      - revision
+      - extraction
+      - indexing
+      properties:
+        id:
+          type: string
+        instrument_id:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+        uploaded_at:
+          type: string
+          format: date-time
+        revision:
+          type: string
+        extraction:
+          type: string
+          enum:
+          - pending
+          - partial
+          - failed
+          - ready
+          - confirmed
+          - rejected
+        indexing:
+          type: string
+          enum:
+          - pending
+          - partial
+          - failed
+          - ready
+    Review:
+      type: object
+      additionalProperties: false
+      required:
+      - document
+      - candidates
+      - schedule_effects
+      - target_revision
+      properties:
+        document:
+          $ref: '#/components/schemas/Document'
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+        schedule_effects:
+          type: array
+          items:
+            type: string
+        target_revision:
+          type: string
+    Correction:
+      type: object
+      additionalProperties: false
+      required:
+      - field
+      - value
+      properties:
+        field:
+          type: string
+        value:
+          type: string
+    Decision:
+      type: object
+      additionalProperties: false
+      required:
+      - action
+      - revision
+      - target_revision
+      - approved_fields
+      - corrections
+      properties:
+        action:
+          type: string
+          enum:
+          - confirm
+          - reject
+        revision:
+          type: string
+        target_revision:
+          type: string
+        approved_fields:
+          type: array
+          items:
+            type: string
+        corrections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Correction'
+    Relink:
+      type: object
+      additionalProperties: false
+      required:
+      - instrument_id
+      - revision
+      - acknowledge_prior_imports
+      properties:
+        instrument_id:
+          type: string
+        revision:
+          type: string
+        acknowledge_prior_imports:
+          type: boolean
+    Scenario:
+      type: object
+      additionalProperties: false
+      required:
+      - scope
+      - as_of
+      - horizon_days
+      - kind
+      - starts_on
+      - ends_on
+      properties:
+        scope:
+          $ref: '#/components/schemas/Scope'
+        as_of:
+          type: string
+          format: date
+        horizon_days:
+          type: integer
+        kind:
+          type: string
+          enum:
+          - income_interruption
+          - recurring_expense
+          - prepayment
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        source_id:
+          type: string
+        amount_paise:
+          type: integer
+        fee_paise:
+          type: integer
+        frequency:
+          type: string
+          enum:
+          - monthly
+          - once
+    Point:
+      type: object
+      additionalProperties: false
+      required:
+      - date
+      - baseline_paise
+      - scenario_paise
+      - delta_paise
+      properties:
+        date:
+          type: string
+          format: date
+        baseline_paise:
+          type: integer
+          format: int64
+          nullable: true
+          description: Paise. Null means unknown.
+        scenario_paise:
+          type: integer
+          format: int64
+          nullable: true
+          description: Paise. Null means unknown.
+        delta_paise:
+          type: integer
+          format: int64
+          nullable: true
+          description: Paise. Null means unknown.
+    Comparison:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      - rule_versions
+      - assumptions
+      - points
+      - minimum_paise
+      - missing
+      properties:
+        revision:
+          type: string
+        rule_versions:
+          type: array
+          items:
+            type: string
+        assumptions:
+          type: array
+          items:
+            type: string
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/Point'
+        first_gap_on:
+          type: string
+          format: date
+        minimum_paise:
+          type: integer
+          format: int64
+          nullable: true
+          description: Paise. Null means unknown.
+        missing:
+          type: array
+          items:
+            type: string
+    ProfileInput:
+      type: object
+      additionalProperties: false
+      required:
+      - adapter
+      - model
+      - runtime
+      properties:
+        adapter:
+          type: string
+        model:
+          type: string
+        runtime:
+          type: string
+          enum:
+          - local
+          - hosted
+        credential_ref:
+          type: string
+    Profile:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - model
+      - adapter
+      - runtime
+      - revision
+      - state
+      properties:
+        id:
+          type: string
+        model:
+          type: string
+        adapter:
+          type: string
+        runtime:
+          type: string
+          enum:
+          - local
+          - hosted
+        revision:
+          type: string
+        state:
+          type: string
+          enum:
+          - active
+          - disabled
+          - available
+    ProfileAction:
+      type: object
+      additionalProperties: false
+      required:
+      - action
+      - revision
+      properties:
+        action:
+          type: string
+          enum:
+          - test
+          - activate
+          - disable
+        revision:
+          type: string
+    ConsentInput:
+      type: object
+      additionalProperties: false
+      required:
+      - profile_revision
+      - scope
+      - purpose
+      - resource_ids
+      - decision
+      properties:
+        profile_revision:
+          type: string
+        scope:
+          $ref: '#/components/schemas/Scope'
+        purpose:
+          type: string
+          enum:
+          - document
+          - advisor
+        resource_ids:
+          type: array
+          items:
+            type: string
+        decision:
+          type: string
+          enum:
+          - allow
+          - deny
+          - revoke
+    Consent:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - decision
+      properties:
+        id:
+          type: string
+        decision:
+          type: string
+          enum:
+          - allow
+          - deny
+          - revoke
+    Question:
+      type: object
+      additionalProperties: false
+      required:
+      - scope
+      - question
+      - document_ids
+      properties:
+        scope:
+          $ref: '#/components/schemas/Scope'
+        question:
+          type: string
+        profile_id:
+          type: string
+        consent_id:
+          type: string
+        document_ids:
+          type: array
+          items:
+            type: string
+        scenario:
+          $ref: '#/components/schemas/Scenario'
+    Answer:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - explanation
+      - citations
+      - missing
+      - assumptions
+      properties:
+        status:
+          type: string
+          enum:
+          - answered
+          - partial
+          - unavailable
+        explanation:
+          type: string
+        model:
+          type: string
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        missing:
+          type: array
+          items:
+            type: string
+        assumptions:
+          type: array
+          items:
+            type: string
+        comparison:
+          $ref: '#/components/schemas/Comparison'
+    Listing:
+      type: object
+      additionalProperties: false
+      required:
+      - symbol
+      - exchange
+      - currency
+      - confirmed
+      - automatic
+      properties:
+        symbol:
+          type: string
+        exchange:
+          type: string
+        currency:
+          type: string
+        confirmed:
+          type: boolean
+        automatic:
+          type: boolean
+    Quote:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      - currency
+      - source
+      - value_paise
+      properties:
+        state:
+          type: string
+          enum:
+          - fresh
+          - stale
+          - unavailable
+          - manual
+        currency:
+          type: string
+        source:
+          type: string
+        observed_at:
+          type: string
+          format: date-time
+        unit_price:
+          type: string
+        native_value:
+          type: string
+        value_paise:
+          type: integer
+          format: int64
+          nullable: true
+          description: Paise. Null means unknown.
+    Article:
+      type: object
+      additionalProperties: false
+      required:
+      - headline
+      - publisher
+      - published_at
+      - url
+      - reason
+      properties:
+        headline:
+          type: string
+        publisher:
+          type: string
+        published_at:
+          type: string
+          format: date-time
+        url:
+          type: string
+          format: uri
+        reason:
+          type: string
+    Feed:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      - articles
+      properties:
+        state:
+          type: string
+          enum:
+          - ready
+          - empty
+          - unavailable
+        articles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article'
+    Diagnostic:
+      type: object
+      additionalProperties: false
+      required:
+      - request_id
+      - operation
+      - status
+      - confirmed
+      properties:
+        request_id:
+          type: string
+        operation:
+          type: string
+        status:
+          type: integer
+        confirmed:
+          type: boolean
+    Issue:
+      type: object
+      additionalProperties: false
+      required:
+      - category
+      - subject
+      - description
+      properties:
+        category:
+          type: string
+          enum:
+          - access
+          - family
+          - calculation
+          - documents
+          - other
+        subject:
+          type: string
+        description:
+          type: string
+        diagnostic:
+          $ref: '#/components/schemas/Diagnostic'
+    Message:
+      type: object
+      additionalProperties: false
+      required:
+      - body
+      properties:
+        body:
+          type: string
+    Entry:
+      type: object
+      additionalProperties: false
+      required:
+      - body
+      - sent_at
+      - author_role
+      properties:
+        body:
+          type: string
+        sent_at:
+          type: string
+          format: date-time
+        author_role:
+          type: string
+          enum:
+          - requester
+          - operator
+          - system
+    Ticket:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - subject
+      - revision
+      - status
+      - updated_at
+      - next_action
+      properties:
+        id:
+          type: string
+        subject:
+          type: string
+        revision:
+          type: string
+        status:
+          type: string
+          enum:
+          - open
+          - in_progress
+          - waiting_for_user
+          - resolved
+          - closed
+        updated_at:
+          type: string
+          format: date-time
+        next_action:
+          type: string
+    Timeline:
+      type: object
+      additionalProperties: false
+      required:
+      - ticket
+      - messages
+      properties:
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+    QueueItem:
+      type: object
+      additionalProperties: false
+      required:
+      - ticket
+      - category
+      - priority
+      properties:
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+        category:
+          type: string
+        priority:
+          type: string
+        assignee_id:
+          type: string
+    OperatorView:
+      type: object
+      additionalProperties: false
+      required:
+      - queue_item
+      - messages
+      - internal_notes
+      properties:
+        queue_item:
+          $ref: '#/components/schemas/QueueItem'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+        internal_notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+        diagnostic:
+          $ref: '#/components/schemas/Diagnostic'
+    OperatorAction:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      - action
+      properties:
+        revision:
+          type: string
+        action:
+          type: string
+          enum:
+          - assign
+          - request_info
+          - reply
+          - resolve
+          - close
+          - approve_reopen
+          - note
+        assignee_id:
+          type: string
+        priority:
+          type: string
+        body:
+          type: string
+    Notification:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - ticket_id
+      - message
+      - created_at
+      properties:
+        id:
+          type: string
+        ticket_id:
+          type: string
+        message:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    Upload:
+      type: object
+      additionalProperties: false
+      required:
+      - instrument_id
+      - kind
+      - file
+      properties:
+        instrument_id:
+          type: string
+        kind:
+          type: string
+        file:
+          type: string
+          format: binary
+        selected_pages:
+          type: string

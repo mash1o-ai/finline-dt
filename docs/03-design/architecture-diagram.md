@@ -1,5 +1,7 @@
 # FinLife application architecture
 
+See the [M2 architecture diagram](HLD.md#m2-architecture) for document storage, scenarios, model consent, news, pricing and support boundaries.
+
 **Status:** Proposed for planning. See the [high-level design](HLD.md) for component responsibilities and upgrade criteria.
 
 ## Milestone 1 local application

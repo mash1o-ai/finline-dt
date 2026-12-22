@@ -1,5 +1,7 @@
 # FinLife
 
+**Current stage · M2 planning.** [Build order](docs/04-develop/m2-implementation-plan.md) · [Architecture](docs/03-design/HLD.md#m2-architecture) · [Module design](docs/03-design/foundation-lld.md#m2-module-design) · [Test matrix](docs/05-test/TDD.md#m2-story-acceptance-matrix) · [Swagger draft](docs/04-develop/m2-api.md)
+
 FinLife is an India-first personal finance platform for tracking net worth, upcoming commitments, and how income covers obligations.
 
 The design baseline is frozen. The [M0 foundation](docs/06-deliver/m0-signoff.md) was signed off on 16 December 2026 at `199ebd6` on `phase-0-foundation` for local development with synthetic data. [M1 is complete](docs/06-deliver/m1-ui-approval.md) for local use as of 22 December 2026. Hosted deletion remains a separate release gate. See the [M1 implementation plan](docs/04-develop/m1-implementation-plan.md).

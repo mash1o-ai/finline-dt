@@ -68,3 +68,43 @@ Use the [implementation order](../04-develop/m1-implementation-plan.md#build-ord
 | BR-16 | Retry ticket creation and confirm a single requester ticket. Verify the assigned operator may act, an unrelated operator cannot, and the requester cannot read operator notes. |
 
 Before accepting M1, rerun M0 checks. Before accepting M2, rerun M0 and M1 checks, exercise provider failures and verify the release rollback procedure. Record actual results separately from planned outcomes.
+
+## M2 story acceptance matrix
+
+**Test design only.** These 24 cases remain planned. Use the [tracker](../02-plan/completion-tracker.csv) for status and automation selectors and the [M2 build order](../04-develop/m2-implementation-plan.md) for dependencies. The [Swagger proposal](../03-design/m2-openapi.yaml) carries matching story IDs. Start each case red and record actual results only after implementation.
+
+| Slice | Story and case | Level | Fixture and action | Required result |
+| --- | --- | --- | --- | --- |
+| 1 | US-05-01 · TC-05-01 | integration | Upload an illustrative loan statement with a readable EMI and an unreadable balance. | Show the source and candidate EMI, leave the balance unconfirmed and change no record before confirmation. |
+| 1 | US-05-02 · TC-05-02 | integration | Confirm one statement and re-upload it, then review a newer statement for the same loan. | Keep one loan and one set of occurrences and preview the newer statement as an update. |
+| 1 | US-05-03 · TC-05-03 | e2e | Upload a home loan statement from Documents, first without an instrument and then with the correct loan selected. | Block save without a link, then display the document in Documents and only on that home loan. |
+| 1 | US-05-04 · TC-05-04 | access-control | Share a loan with family and attach a private statement. Open the loan as another family member. | Show the shared loan and deny access to the statement, including its title and download. |
+| 1 | US-05-05 · TC-05-05 | e2e | Upload a linked statement with a readable EMI and unreadable balance. | Show extraction status and cite the EMI. Flag the missing balance and require confirmation before updating records. |
+| 2 | US-06-01 · TC-06-01 | integration | Run a scenario that removes salary for six months and rerun with identical inputs. | Preserve the baseline, show the first affected gap and return identical results on rerun. |
+| 2 | US-06-02 · TC-06-02 | unit | Add an extra ₹6,000 outflow to a baseline with ₹5,000 projected cash before that outflow. | Show a ₹1,000 gap on the expense date and ₹6,000 lower forecast cash. |
+| 3 | US-14-01 · TC-14-01 | integration | Run the same authorized snapshot using two compatible profiles. | Show the active model and preserve deterministic forecast totals. |
+| 3 | US-14-02 · TC-14-02 | access-control | Select a hosted profile and decline financial data sharing. | Send no financial context or excerpts and use no hosted fallback. |
+| 3 | US-14-03 · TC-14-03 | access-control | Analyze a family forecast with a disclosed pledge backed by a private account. | Include the shared pledge and exclude the private account. |
+| 4 | US-13-01 · TC-13-01 | integration | Index a statement with its EMI on page 2 and no early-closure fee. Ask about both. | Cite page 2, flag the missing fee, and leave the loan unchanged. |
+| 4 | US-13-02 · TC-13-02 | access-control | Share a loan but keep its statement private. Query as another family member. | Return no private text, citations, or derived excerpts. |
+| 4 | US-13-03 · TC-13-03 | integration | Upload a supported document with an unreadable page. | Identify partial or failed indexing and avoid citing unreadable content. |
+| 5 | US-15-01 · TC-15-01 | integration | Refresh the quote for 20 listed REIT units from ₹350 to ₹360. | Change the value from ₹7,000 to ₹7,200 and preserve units and cost basis. |
+| 5 | US-15-02 · TC-15-02 | integration | Refresh a confirmed exchange listing, then disable networking. | Exclude same-symbol alternatives and retain the last quote with its age or allow manual valuation. |
+| 6 | US-07-01 · TC-07-01 | integration | Ask why a displayed shortfall occurs and compare with the dashboard snapshot. | Return the same amount and date and identify the authorized inputs and assumptions. |
+| 6 | US-07-02 · TC-07-02 | access-control | Ask from a family context for the salary linked to another member's contribution. | Explain the declared contribution without disclosing salary, source or related private values. |
+| 6 | US-07-03 · TC-07-03 | integration | Load permitted feed items for a held security and an unrelated same-symbol listing on a different exchange. | Match only the correct listing and show the source, date, relevance and original link. |
+| 6 | US-07-04 · TC-07-04 | access-control | Retrieve a benchmark story for a private floating-rate loan and inspect family output, provider request and the loan forecast. | Keep the story personal, omit financial details from the provider request and leave the loan rate and EMI unchanged. |
+| 6 | US-07-05 · TC-07-05 | e2e | Ask the configured advisor to compare a loan prepayment with retaining ₹50,000. Include a statement fee on page 3. | Identify the model, cite page 3 and compare deterministic scenarios without changing records. |
+| 6 | US-07-06 · TC-07-06 | e2e | Repeat the prepayment question with an unreadable fee or missing scenario input. | Explain the gap and avoid ranking options when it could change the outcome. |
+| 7 | US-16-01 · TC-16-01 | e2e | Submit a ticket, retry it, reply and resolve it from the assigned operator account, then request reopening as the requester. | Show one ticket reference, the in-app response notification, resolution history and reopen request. |
+| 7 | US-16-02 · TC-16-02 | access-control | Open a ticket as its requester, as an unrelated family admin and as an unassigned operator without ticket scope. | Show only requester-visible messages to the requester and deny access to users and operators outside ticket scope. |
+| 7 | US-16-03 · TC-16-03 | integration | Preview and attach a sanitized request reference to a ticket, then inspect it from the operator account. | Store only allowlisted diagnostic fields. Resolve the request reference without granting access to private financial records. |
+
+### Additional checks before accepting a slice
+
+- **Fixtures.** Freeze time. Seed an owner, a family member, a separate family admin, an assigned operator and an unrelated operator. Use synthetic files, deterministic adapter responses and a network-denied browser. Capture outbound attempts and assert both destination and payload allowlists.
+- **Backend.** Put calculation and service tests in `backend/tests/` and registered cross-feature cases in `tests/`. Run simultaneous confirmations and competing edits. Interrupt a worker after leasing a job. Assert one committed result after retry, no orphaned file and no baseline change after rejection or scenario execution.
+- **Authorization.** Revoke access between enqueue and completion, retrieval and response, and preview and download. Verify no title, citation, amount or internal note through lists, direct URLs, cached results, search, audit or notifications. Test stale CSRF, foreign scopes, changed payload on key reuse and session replacement.
+- **Browser.** Add Playwright specs under `frontend/tests/` and register them in the existing testMatch list. Exercise keyboard navigation, 320 px with enlarged text, 375 px and 1366 px. Verify current scope, focus recovery, status announcements, chart tables, missing values, retry and refresh after confirmation. Verify exports remain scoped.
+- **API and migration.** Compare served operations with the approved subset of the draft. Validate successes, errors, CSRF, cookie names, request IDs and empty 204 bodies. Test a clean database, populated 0009 upgrade, restart and rollback with paired private files. Verify the 42 existing M1 cases, both Compose profiles and offline Swagger before promotion.
+- **Evidence.** Attach a synthetic report, operation IDs, test selector, commit, CI run and unresolved risks to each slice. Fail acceptance on unexplained changes to M1 balances or unauthorized disclosure. Record durations for parsing, indexing and scenario runs before agreeing performance limits.

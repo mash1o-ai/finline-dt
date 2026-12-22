@@ -1,6 +1,6 @@
 # FinLife high-level design
 
-**Status:** Frozen baseline dated 15 December 2026 with M1 design detail dated 16 December 2026.
+**Status:** Frozen baseline dated 15 December 2026 with M1 design detail dated 16 December 2026 and an [M2 proposal](#m2-architecture) dated 22 December 2026.
 
 **Baseline:** [BRD v0.6](../01-requirements-gathering/BRD.md) and [completion tracker](../02-plan/completion-tracker.csv). This design supports the frozen requirements. The release subset, capacity and dates are planning decisions.
 
@@ -130,3 +130,44 @@ A published forecast is reproducible from its authorized input revision, as-of d
 - **Hosted deployment.** Review PostgreSQL migration, backup recovery, encryption, secret management and operating ownership separately before approval. See the [database design](database-design.md) and [CI/CD plan](../06-deliver/ci-cd-devops.md).
 
 Use the [test design](../05-test/TDD.md) to connect these design decisions to test levels, fixtures and milestone acceptance evidence.
+
+## M2 architecture
+
+**Proposed extension · 22 December 2026.** Preserve the frozen M0/M1 core. The [implementation sequence](../04-develop/m2-implementation-plan.md) extends the modular FastAPI application with private storage and bounded work queues. React renders reviewed data. All decisions on ownership, money and permitted context stay in the backend.
+
+```mermaid
+flowchart LR
+    UI[React behind Nginx] --> API[FastAPI session and policy checks]
+    API --> Imports[Documents and import review]
+    Imports --> Files[(Private files)]
+    Imports --> Jobs[Local extraction and indexing jobs]
+    Jobs --> Index[(Scoped passages and candidates)]
+    Imports -->|Confirmed diff only| Core[M1 records and calculation engine]
+    API --> Sim[What if comparison]
+    Core -->|Dated scoped snapshot| Sim
+    API --> Advisor[Read-only assistant]
+    Sim --> Advisor
+    Core -->|Filtered facts| Advisor
+    Index -->|Authorized passages| Advisor
+    Advisor --> Consent[Profile and scope consent]
+    Consent --> Local[Local adapter]
+    Consent -. explicit opt-in .-> Hosted[Hosted adapter]
+    API --> Markets[Listing and news matching]
+    Markets -. public identifiers only .-> Feeds[Optional market providers]
+    Markets --> Quotes[(Dated prices and articles)]
+    Quotes -->|Eligible quote only| Core
+    API --> Support[Requester and operator policies]
+    Support --> Tickets[(Tickets and audit history)]
+```
+
+### Ownership and failure boundaries
+
+- **BR-05 and BR-13.** The private file store is outside Nginx and the served frontend. Database rows hold opaque references. A local worker leases committed jobs and writes candidates or passages only. Financial mutation is reserved for the explicit confirmation service. Revocation takes effect before asynchronous cleanup.
+- **BR-06 and BR-07.** The scenario service runs the same versioned calculation engine against an immutable, permission-filtered input set. It cannot post ledger movements. The assistant receives dated results and evidence identifiers. Text from users, files and news has no authority to invoke writes.
+- **BR-14.** Run with no model by default. A local adapter can be selected per user. Hosted processing requires an approved provider, scope and current consent before dispatch. Revalidate scope before rendering answers. A timeout cannot trigger a different provider.
+- **BR-15 and BR-07.** Market adapters receive public identifiers. Matching and personalization stay inside FinLife. Price observations enter valuation through an explicit selection rule. Headlines never enter financial calculations.
+- **BR-16.** A separate support policy controls the operator queue. Only a confirmed, sanitized request reference crosses from diagnostics. No support role implies inventory, family or document access.
+
+### Deployment and recovery
+
+Keep a single application and local durable job table for the offline SQLite POC. Use one writer and short transactions. PostgreSQL workers can lease disjoint jobs after concurrency testing. Never hold a transaction across parsing or network I/O. Queue age, failure counts, provider latency and stale quote counts can be recorded without names, prompts or file content. Disable each adapter independently and preserve M1 manual workflows. Restore database and private objects from a matched checkpoint, replay deletions and rebuild indexes from authorized files before reopening reads. See the [M2 module design](foundation-lld.md#m2-module-design).

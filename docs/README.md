@@ -1,5 +1,7 @@
 # FinLife SDLC roadmap
 
+**M2 planning** — The [implementation plan](04-develop/m2-implementation-plan.md) carries the accepted M1 branch into seven proposed slices. No M2 product functionality has shipped.
+
 The design is frozen. All six [M0 tasks passed acceptance](06-deliver/m0-signoff.md) on 16 December 2026. [M1 closed](06-deliver/m1-signoff.md) on 22 December 2026 after the refreshed UI review. The project began on 4 December 2026. The [delivery plan](02-plan/README.md) targets 1 January 2027, subject to capacity review.
 
 | Stage | Target | Status | Evidence to advance |

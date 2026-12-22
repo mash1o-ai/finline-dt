@@ -1,5 +1,7 @@
 # FinLife delivery plan
 
+**M2 handoff** — `phase-2-intelligence` now includes the accepted M1 closure `f8f7959`. Use the [seven-slice plan](../04-develop/m2-implementation-plan.md) and [24 story tests](../05-test/TDD.md#m2-story-acceptance-matrix). Previous target dates remain estimates.
+
 The design is frozen. [M0 was signed off](../06-deliver/m0-signoff.md) on 16 December 2026. The user approved [BRD v0.6](../01-requirements-gathering/BRD.md) as the frozen planning baseline. The BR-16 addendum brings the plan to 16 features and 66 product stories. Six foundation tasks bring the total to **72 planned work items**.
 
 Record the approved scope baseline, prioritized backlog, estimates, available capacity, owners, dependencies, milestones and risks here. Map backlog items to BRD IDs and identify the first-release scope that fits within the one-month timebox.
