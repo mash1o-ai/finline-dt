@@ -4,11 +4,20 @@ Use Docker Engine and Docker Compose v2 on a Linux host. The deployment runs Ngi
 
 ## Localhost configuration
 
-Use the [localhost env template](../../finlife-postgres.env.example). Copy it to `local/finlife-postgres.env` if you do not already have a local file, restrict the copy to permissions `0600`, and replace `REDACTTED` with a generated password. Configure your local HTTPS proxy to forward `https://localhost:8443` to `http://127.0.0.1:8700`.
+Use the [localhost env template](../../finlife-postgres.env.example) if you need a new private env file. Keep your existing PostgreSQL password and set `FINLIFE_PUBLIC_ORIGIN=https://localhost:8443`. Use Docker Compose v2.24.4 or later for the localhost override.
 
-```sh
-docker compose --env-file local/finlife-postgres.env -f compose.postgres.yaml up --build --wait
+Install [mkcert](https://github.com/FiloSottile/mkcert) to create and trust a certificate for this machine. From the repo root in PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force local/tls
+mkcert -install
+mkcert -cert-file local/tls/localhost.pem -key-file local/tls/localhost-key.pem localhost
+docker compose --env-file local/finlife-postgres.env -f compose.postgres.yaml -f compose.postgres.localhost.yaml up --build --wait
 ```
+
+On Linux, create the directory with `mkdir -p -m 700 local/tls` and give the container's unprivileged Nginx process read access with `chmod 644 local/tls/localhost-key.pem`. Keep the parent directory private. The certificate and key stay under the Git-ignored `local/` directory.
+
+Open [https://localhost:8443](https://localhost:8443/). Nginx terminates TLS and forwards `/api/` to FastAPI on the internal network. Stop a previous local HTTPS proxy first if it is using port 8443. The override uses the same Compose project and PostgreSQL volume as the base file.
 
 ## Configure and launch
 

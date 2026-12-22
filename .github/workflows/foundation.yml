@@ -56,6 +56,15 @@ jobs:
           docker compose -f compose.postgres.yaml restart db
           docker compose -f compose.postgres.yaml up --wait
           python3 backend/tests/container_smoke.py http://127.0.0.1:8700 "$FINLIFE_PUBLIC_ORIGIN"
+      - name: Verify localhost Nginx HTTPS login
+        run: |
+          mkdir -p -m 700 local/tls
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -addext subjectAltName=DNS:localhost -keyout local/tls/localhost-key.pem -out local/tls/localhost.pem
+          chmod 644 local/tls/localhost-key.pem local/tls/localhost.pem
+          export FINLIFE_PUBLIC_ORIGIN=https://localhost:8443
+          docker compose -f compose.postgres.yaml -f compose.postgres.localhost.yaml up --wait
+          SSL_CERT_FILE="$PWD/local/tls/localhost.pem" python3 backend/tests/container_smoke.py https://localhost:8443
       - name: Report container logs after a failure
         if: failure()
         run: docker compose -f compose.postgres.yaml logs --no-color

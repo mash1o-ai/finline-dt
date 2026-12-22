@@ -45,7 +45,7 @@ def verify(origin, public_origin=None):
     assert json.loads(call("/api/v1/me"))["id"] == session["id"]
     assert json.loads(call(f"/api/v1/synthetic/{session['id']}"))["label"] == "Protected synthetic record"
     assert json.loads(call("/api/v1/me/activity"))
-    call("/api/v1/auth/session", "DELETE", 204, headers={"X-CSRF-Token": session["csrf_token"]})
+    call("/api/v1/auth/session", "DELETE", 204, headers={"X-CSRF-Token": session["csrf_token"], "Origin": origin})
     call("/api/v1/me", expected=401)
     print("Nginx UI, proxied sessions, protected record, diagnostics and sign-out passed.")
 
