@@ -2,6 +2,8 @@
 
 **BR-14 · Milestone 2 · Frozen planning baseline v0.6**
 
+**Local M2 scope · 23 December 2026.** Brief and Detailed use local templates with one-time scoped authorization. The hosted demo declines processing. Optional public card search uses a separate action, sends no financial context and grants no model access. See the [M2 user stories](../../02-plan/m2-user-stories.md).
+
 ## Requirements
 
 - Provide per-user settings to add, test, switch, disable or remove compatible model profiles. Identify the adapter, model and local or hosted runtime. Use synthetic data for connectivity checks before sending financial records.

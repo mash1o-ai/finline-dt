@@ -1,6 +1,6 @@
 # FinLife high-level design
 
-**Status:** Frozen baseline dated 15 December 2026 with M1 design detail dated 16 December 2026 and an [M2 proposal](#m2-architecture) dated 22 December 2026.
+**Status:** Frozen baseline dated 15 December 2026 with M1 design detail dated 16 December 2026 and [M2 pilot and target architecture](#m2-architecture) updated 23 December 2026.
 
 **Baseline:** [BRD v0.6](../01-requirements-gathering/BRD.md) and [completion tracker](../02-plan/completion-tracker.csv). This design supports the frozen requirements. The release subset, capacity and dates are planning decisions.
 
@@ -8,7 +8,7 @@
 
 See the [architecture diagrams](architecture-diagram.md) for the local runtime boundary and the optional Milestone 2 data flows.
 
-See the [Foundation low-level design](foundation-lld.md) for M0 and M1 contracts and proposed M2 extensions.
+See the [Foundation low-level design](foundation-lld.md) for M0 and M1 contracts and M2 implementation boundaries.
 
 The Foundation frontend uses a responsive React shell with distinct Individual and Family contexts, shared components, and a typed API client. The [logging and diagnostics design](foundation-lld.md#logging-and-diagnostics) defines user-visible activity, operator logs and auditable permission changes.
 
@@ -133,6 +133,38 @@ Use the [test design](../05-test/TDD.md) to connect these design decisions to te
 
 ## M2 architecture
 
+### Implemented M2 boundaries
+
+**Local pilot · 23 December 2026 · through e42bb8f.** [Stories](../02-plan/m2-user-stories.md) for slices 1–4 have local implementations under verification. The [live API guide](../04-develop/m2-api.md) and [LLD](foundation-lld.md#implemented-m2-contracts) describe what ships in this branch. The architecture below the pilot diagram remains the target for later hardening and slices 5–7.
+
+```mermaid
+flowchart LR
+    Web[React via Nginx] --> Auth[FastAPI session and ownership]
+    Auth --> Review[Documents and review]
+    Review --> Parse[Bounded local parser]
+    Parse --> Review
+    Review --> DB[(Private files and passages in application DB)]
+    Review -->|Explicit confirmation| Post[Transactional posting]
+    Post --> Core[(M1 inventory, valuations and cash events)]
+    Post --> Plans[(Private plans and components)]
+    Core --> Views[Dashboard, Calendar, Loans and Forecast]
+    Plans -->|Warranty dates| Personal[Personal Home and Calendar]
+    Auth -->|One owned file| QA[Offline profile and cited answers]
+    DB --> QA
+    Core -->|Read-only snapshot| Sim[Six-month personal comparison]
+    Auth --> Sim
+    Auth --> Offers[Card planner and verified terms]
+    Offers -.->|One-time public name query| Search[Optional Brave Search]
+    Offers -->|Local comparison only| Estimate[Ranked net savings]
+```
+
+- **Data and ownership.** Logical stores share the application database. Originals, passages, payroll components, plan details and offers stay private even when the owner shares financial results. Ordinary uploads save a file before confirmation. Portfolio and new payroll previews retain no original until approval.
+- **Calculations.** M1 remains authoritative for cash activity, loan amortization and dated totals. A confirmation publishes new financial facts. A comparison, citation, search result or reminder cannot mutate the ledger. The UI reloads affected data on navigation and signals changes to open tabs.
+- **Outbound traffic.** No hosted model processes private records. In-app web discovery requires a server key and explicit approval of the public card description. The Google fallback opens a user-selected external link. Provider results are leads only. Manual terms and comparisons work offline. Disable the search key to disable the server integration.
+- **Operations.** The pilot extracts synchronously in a bounded subprocess. Backups contain sensitive originals and confirmed effects. Verify restore, deletion replay, concurrency and provider safeguards before hosted use.
+
+### Target architecture
+
 **Proposed extension · 22 December 2026.** Preserve the frozen M0/M1 core. The [implementation sequence](../04-develop/m2-implementation-plan.md) extends the modular FastAPI application with private storage and bounded work queues. React renders reviewed data. All decisions on ownership, money and permitted context stay in the backend.
 
 ```mermaid
@@ -160,7 +192,7 @@ flowchart LR
     Support --> Tickets[(Tickets and audit history)]
 ```
 
-### Ownership and failure boundaries
+### Target ownership and failure boundaries
 
 - **BR-05 and BR-13.** The private file store is outside Nginx and the served frontend. Database rows hold opaque references. A local worker leases committed jobs and writes candidates or passages only. Financial mutation is reserved for the explicit confirmation service. Revocation takes effect before asynchronous cleanup.
 - **BR-06 and BR-07.** The scenario service runs the same versioned calculation engine against an immutable, permission-filtered input set. It cannot post ledger movements. The assistant receives dated results and evidence identifiers. Text from users, files and news has no authority to invoke writes.
@@ -168,6 +200,6 @@ flowchart LR
 - **BR-15 and BR-07.** Market adapters receive public identifiers. Matching and personalization stay inside FinLife. Price observations enter valuation through an explicit selection rule. Headlines never enter financial calculations.
 - **BR-16.** A separate support policy controls the operator queue. Only a confirmed, sanitized request reference crosses from diagnostics. No support role implies inventory, family or document access.
 
-### Deployment and recovery
+### Target deployment and recovery
 
 Keep a single application and local durable job table for the offline SQLite POC. Use one writer and short transactions. PostgreSQL workers can lease disjoint jobs after concurrency testing. Never hold a transaction across parsing or network I/O. Queue age, failure counts, provider latency and stale quote counts can be recorded without names, prompts or file content. Disable each adapter independently and preserve M1 manual workflows. Restore database and private objects from a matched checkpoint, replay deletions and rebuild indexes from authorized files before reopening reads. See the [M2 module design](foundation-lld.md#m2-module-design).

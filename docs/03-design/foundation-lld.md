@@ -2,7 +2,7 @@
 
 **Status:** Frozen design baseline · 2026-12-15
 
-**Scope:** M0 runtime and controls, M1 product contracts, and proposed M2 extension contracts. See the [delivery plan](../02-plan/README.md).
+**Scope:** M0 runtime and controls, M1 product contracts, and [implemented M2 contracts](#implemented-m2-contracts) alongside future proposals. See the [delivery plan](../02-plan/README.md).
 
 **References:** [Frozen BRD v0.6](../01-requirements-gathering/BRD.md) · [HLD](HLD.md) · [Architecture diagrams](architecture-diagram.md) · [Completion tracker](../02-plan/completion-tracker.csv)
 
@@ -209,9 +209,32 @@ Use the [TDD](../05-test/TDD.md) for fixture values and expected outcomes. Link 
 
 ## M2 module design
 
+### Implemented M2 contracts
+
+Use [live request examples](../04-develop/m2-api.md) and the service-generated Swagger schema at `/api/openapi.json` for development. The [pilot HLD](HLD.md#implemented-m2-boundaries) and [test cases](../05-test/TDD.md#document-workflow-checks) apply to the following paths. The later proposal uses different storage and job abstractions.
+
+| Revision | Current persistence | Owner and lifecycle |
+| --- | --- | --- |
+| 0010 | `instrument_document` | Instrument ownership governs file access. Unique instrument and digest. Status is review, confirmed or rejected. Keep link history and original bytes. |
+| 0011 | `holding_snapshot` | Save dated units and value per holding alongside valuation. Match ISIN first, then an unlinked exact name and compatible type. |
+| 0012 | `model_profile`, `model_consent` | Owner-selected offline profile. Revalidate selected profile and scope for each protected operation. |
+| 0013 | `document_passage` | Page sections, unreadable pages and index revision support citations. Invalidate passages on relink and delete with the file. |
+| 0014 | `payroll_component` | Tie reviewed components to the one salary event and linked instruments, with digest and approval hash for replay protection. |
+| 0015 | `document_plan`, `card_offer` | Plan key is instrument plus digest. Store terms and generated premium event IDs. File deletion clears the document FK. Upsert offers by instrument and name. Both tables cascade on instrument deletion. |
+
+**Request path.** React `Documents.tsx` coordinates `PortfolioImport`, `Payslip`, `DocumentPlan`, `DocumentQuestions` and `CardPlanner`. The [document router](../../backend/app/documents.py) derives identity from the session and checks origin and CSRF on writes. Under `/api/v1/documents` use these operations.
+
+1. **Upload and confirm.** Parse supported files with [statement.py](../../backend/app/statement.py). Ordinary uploads use a digest per instrument. `POST /{document_id}/decision` writes only an approved valuation or dismisses the suggestion. `POST /portfolio` compares the holdings snapshot and reviewed revision. Reject conflicts before writes. `POST /payroll` reconciles the reviewed breakdown and applies one net receipt. Each flow has its own replay checks.
+2. **Plan preview.** `POST /{document_id}/plan` takes the target revision and corrected terms. Repeat with `confirm=true` to apply under the write lock. The revision includes link history length, state, instrument revision, valuation ID and instrument plan count. Identical confirmed requests return the saved decision. Stale or conflicting requests return 409. Preview does not reserve a schedule. Reload and review after conflict.
+3. **Posting.** [document_plans.py](../../backend/app/document_plans.py) writes the decision, private history and effects atomically. Generate month-anchored dates every 1, 3 or 12 months from first unpaid due date, strictly before inception plus payment months. Payment months cannot exceed coverage. Block active commitments and unrelated or revised future bills. Cancel only untouched managed bills in the replacement window. Paid receipts create a bill and settlement. EMI purchases call [loan_operations](../../backend/app/forecast.py) with price minus deposit and post only the deposit immediately. Existing loan revisions block duplicate financing.
+4. **Read models.** `GET /plans` returns owner history. Individual Home and Calendar derive alerts from ISO expiry dates using UTC days. A warranty creates no settlement. Account and family controls continue to govern M1 financial views. BR-06 compares read-only snapshots. BR-13 checks access before retrieval, response and citation delivery. BR-14 supplies local templates.
+5. **Card comparison.** `POST /offers/search` verifies one-time permission and matches the public description to a reviewed owned credit card. [card_offers.py](../../backend/app/card_offers.py) calls a fixed HTTPS search host outside the database transaction. An absent key or provider failure returns 503. `GET /offers` and `POST /offers` list and save reviewed terms. `POST /compare` filters active cards by inclusive dates, minimum spend, exact case-insensitive category or All, and EMI permission. Cashback in paise is floor(spend paise × rate per ₹100 ÷ 10,000). Points use complete ₹100 blocks times points per block times redemption paise. Subtract fees after applying the cap, omit non-positive savings, then sort by descending savings and card label. Do not combine offers or debit caps.
+
+### Proposed extension beyond the pilot
+
 This proposal refines the [M2 architecture](HLD.md#m2-architecture). Module and relation names below are proposed. FastAPI owns contracts, policy and transactions. Keep new routers in `backend/app/`, version changes in `backend/alembic/versions/` after revision 0009, and feature views in `frontend/src/`. Use the [design pack](ui-design-pack.md#navigation-and-privacy) and [OpenAPI draft](m2-openapi.yaml) together.
 
-### Shared request and storage rules
+### Proposed shared request and storage rules
 
 1. Derive the actor from the M1 cookie. Check origin and CSRF for writes and protected POSTs. Resolve requested scope, current membership, grants and record versions before loading content. For unavailable private objects return the same 404 as a missing ID. Discard stale in-flight results when the UI changes user, scope or record.
 2. Require an idempotency key for durable POST commands. Uniquely constrain actor, command and key. Store a request digest and authorized result reference in the same transaction. Reuse with conflicting input returns 409. Recheck access on replay. Reject a stale revision and show an updated comparison.
@@ -230,7 +253,7 @@ This proposal refines the [M2 architecture](HLD.md#m2-architecture). Module and 
 | 6 · Ask from a dashboard or statement, News in Individual | Use scoped snapshot IDs, evidence references and provider-independent results. Dedupe public articles by publisher and canonical URL. Keep personal match reasons out of shared caches. | Label facts, provisional values, estimates and unknowns separately. Use structured comparisons and citations. Filter news by Investments or Liabilities, show source, date and reason. No rate or holding writes. |
 | 7 · Account → Help and Support → My Tickets | `ticket`, `ticket_message`, `operator_note`, `ticket_transition` and `notification` have separate access paths. Use a unique submission key and one notification per visible change and recipient. | Requester sees their timeline and next action. Scoped operators triage by priority, status, category and assignment. Internal notes never enter requester payloads. A family role grants no ticket access. |
 
-### Critical sequences
+### Proposed critical sequences
 
 **Statement reconciliation.** Authorize the file and current target before showing candidate fields, page evidence and proposed schedule changes. Match duplicates within owner and target scope, including page selection. Ask about ambiguous matches. Lock the target, compare both reviewed revisions and check the confirmation key. Apply only confirmed fields through M1 valuation and lender revision logic. Commit schedule, audit and receipt together. A failure rolls back all three. A corrected link invalidates the draft and flags prior imports for review without moving posted money. Resolve attachments explicitly before deleting the instrument.
 

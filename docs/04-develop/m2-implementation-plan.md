@@ -10,6 +10,8 @@ BR-05 and BR-13 now support [payslip review](m2-api.md#payslip-review) alongside
 
 ## Build order
 
+**Document enhancements · 23 December 2026.** [Workflow stories](../02-plan/m2-user-stories.md#document-workflow-stories) extend slice 1 through migration 0015. Verify the repository and eCAS reconciliation, payroll, premium replacements, cash and EMI purchases, warranty reminders and user-reviewed card comparisons. Offer discovery is independent of the planned market and advisor integrations. Keep external searches disabled for automated checks and use a simulated provider. See the [live contracts](m2-api.md#document-plans-and-card-rewards) and [test design](../05-test/TDD.md#document-workflow-checks).
+
 | Slice | Stories in build order | Depends on | Demonstration required to exit |
 | --- | --- | --- | --- |
 | 1 · [Documents and verified imports](../01-requirements-gathering/features/05-verified-imports.md) | US-05-03, US-05-04, US-05-01, US-05-05, US-05-02 | M1 instruments, ownership, schedules | From a loan, upload a private statement, show evidence and correct a missing field. Compare schedule changes before confirming. Retry and prove one financial effect. |

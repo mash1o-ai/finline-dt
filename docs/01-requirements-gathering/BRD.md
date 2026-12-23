@@ -160,6 +160,8 @@ Implementation requires explicit approval of the first-release scope.
 
 ## M2 requirements coverage
 
+**23 December 2026 implementation addendum.** The [M2 user stories](../02-plan/m2-user-stories.md) detail BR-05 extensions for a private repository, consolidated investments, payroll, insurance, purchase financing, warranties and card rewards. These refine existing acceptance criteria while preserving v0.6 and the original IDs. Only confirmed financial changes feed inventory, cash flows and projections. Document answers, offer comparisons and simulations remain read-only. The [pilot architecture](../03-design/HLD.md#implemented-m2-boundaries) distinguishes local behavior from release goals.
+
 The [implementation plan](../04-develop/m2-implementation-plan.md) sequences all seven M2 requirements. The [test matrix](../05-test/TDD.md#m2-story-acceptance-matrix) and [OpenAPI draft](../03-design/m2-openapi.yaml) reference the same story IDs. The [completion tracker](../02-plan/completion-tracker.csv) owns acceptance status. All 24 stories map to the existing Linear backlog. See the tracker for implementation progress.
 
 | Requirement | Linear issues in story order |

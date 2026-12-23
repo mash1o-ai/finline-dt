@@ -59,6 +59,8 @@ Use the [implementation order](../04-develop/m1-implementation-plan.md#build-ord
 
 ## M2 integration regression
 
+These are release targets. The current personal simulator uses a six-month horizon. The 30/90-day scenario comparison below remains a target.
+
 | Requirements | Scenario and expected result |
 | --- | --- |
 | BR-05/13 | Upload the same synthetic statement twice. Review one candidate and confirm one write. A family member who can see the instrument receives neither the document nor its passages. |
@@ -71,15 +73,17 @@ Before accepting M1, rerun M0 checks. Before accepting M2, rerun M0 and M1 check
 
 ## M2 story acceptance matrix
 
-BR-05 has five executable acceptance tests and a mobile browser flow. BR-06 adds two scenario tests and a mobile comparison flow. BR-14 adds profile switching, hosted refusal and family scope tests. BR-13 covers page citations, inaccessible evidence and revocation during retrieval. The other 11 cases remain planned. Use the [tracker](../02-plan/completion-tracker.csv) for status and automation selectors and the [M2 build order](../04-develop/m2-implementation-plan.md) for dependencies. The [Swagger proposal](../03-design/m2-openapi.yaml) carries matching story IDs. Start each case red and record actual results only after implementation.
+See [all M2 user stories](../02-plan/m2-user-stories.md) for scope and [runtime contracts](../03-design/foundation-lld.md#implemented-m2-contracts) for the local pilot.
+
+BR-05 has five parent cases plus [document workflow checks](#document-workflow-checks). BR-06 adds two scenario tests and a mobile comparison flow. BR-14 adds profile switching, hosted refusal and family scope tests. BR-13 covers page citations, inaccessible evidence and revocation during retrieval. The other 11 cases remain planned. Use the [tracker](../02-plan/completion-tracker.csv) for status and automation selectors and the [M2 build order](../04-develop/m2-implementation-plan.md) for dependencies. The [Swagger proposal](../03-design/m2-openapi.yaml) carries matching story IDs. Start each case red and record actual results only after implementation.
 
 | Slice | Story and case | Level | Fixture and action | Required result |
 | --- | --- | --- | --- | --- |
-| 1 | US-05-01 · TC-05-01 | integration | Upload an illustrative loan statement with a readable EMI and an unreadable balance. | Show the source and candidate EMI, leave the balance unconfirmed and change no record before confirmation. |
-| 1 | US-05-02 · TC-05-02 | integration | Confirm one statement and re-upload it, then review a newer statement for the same loan. | Keep one loan and one set of occurrences and preview the newer statement as an update. |
-| 1 | US-05-03 · TC-05-03 | e2e | Upload a home loan statement from Documents, first without an instrument and then with the correct loan selected. | Block save without a link, then display the document in Documents and only on that home loan. |
-| 1 | US-05-04 · TC-05-04 | access-control | Share a loan with family and attach a private statement. Open the loan as another family member. | Show the shared loan and deny access to the statement, including its title and download. |
-| 1 | US-05-05 · TC-05-05 | e2e | Upload a linked statement with a readable EMI and unreadable balance. | Show extraction status and cite the EMI. Flag the missing balance and require confirmation before updating records. |
+| 1 | US-05-01 · TC-05-01 | integration | Upload an illustrative loan statement with a readable EMI and an unreadable balance. Check source lines and correct missing values before confirmation. | Show the source and candidate EMI, leave the balance unconfirmed and change no record before confirmation. Keep unconfirmed fields out of balances and cash flows. |
+| 1 | US-05-02 · TC-05-02 | integration | Confirm one statement and re-upload it, then review a newer statement for the same loan. Import a later structured eCAS with changed equity and bond rows, then retry. | Keep one loan and one set of occurrences and preview the newer statement as an update. Update both ISINs once, retain absent positions and block conflicting same-day values. |
+| 1 | US-05-03 · TC-05-03 | e2e | Upload a home loan statement from Documents, first without an instrument and then with the correct loan selected. Search by filename, filter by type, download and delete the source after approval. | Block save without a link, then display the document in Documents and only on that home loan. Keep one primary link per original and preserve independently confirmed plans after file deletion. |
+| 1 | US-05-04 · TC-05-04 | access-control | Share a loan with family and attach a private statement. Open the loan as another family member. Try accessing plans and offers from another account and decline external card search. | Show the shared loan and deny access to the statement, including its title and download. Return no private results and issue no search on refusal. |
+| 1 | US-05-05 · TC-05-05 | e2e | Upload a linked statement with a readable EMI and unreadable balance. Review payslip, policy, receipt, EMI, warranty and card examples in docs/02-plan/m2-user-stories.md. | Show extraction status and cite the EMI. Flag the missing balance and require confirmation before updating records. Post net salary once, stop premiums at payment term, count purchases once, show expiry reminders and rank reviewed offers without posting a purchase. |
 | 2 | US-06-01 · TC-06-01 | integration | Run a scenario that removes salary for six months and rerun with identical inputs. | Preserve the baseline, show the first affected gap and return identical results on rerun. |
 | 2 | US-06-02 · TC-06-02 | unit | Add an extra ₹6,000 outflow to a baseline with ₹5,000 projected cash before that outflow. | Show a ₹1,000 gap on the expense date and ₹6,000 lower forecast cash. |
 | 3 | US-14-01 · TC-14-01 | integration | Run the same authorized snapshot using two compatible profiles. | Show the active model and preserve deterministic forecast totals. |
@@ -108,3 +112,20 @@ BR-05 has five executable acceptance tests and a mobile browser flow. BR-06 adds
 - **Browser.** Add Playwright specs under `frontend/tests/` and register them in the existing testMatch list. Exercise keyboard navigation, 320 px with enlarged text, 375 px and 1366 px. Verify current scope, focus recovery, status announcements, chart tables, missing values, retry and refresh after confirmation. Verify exports remain scoped.
 - **API and migration.** Compare served operations with the approved subset of the draft. Validate successes, errors, CSRF, cookie names, request IDs and empty 204 bodies. Test a clean database, populated 0009 upgrade, restart and rollback with paired private files. Verify the 42 existing M1 cases, both Compose profiles and offline Swagger before promotion.
 - **Evidence.** Attach a synthetic report, operation IDs, test selector, commit, CI run and unresolved risks to each slice. Fail acceptance on unexplained changes to M1 balances or unauthorized disclosure. Record durations for parsing, indexing and scenario runs before agreeing performance limits.
+
+## Document workflow checks
+
+Use synthetic owners, a separate account and isolated databases. The [acceptance suite](../../tests/test_inventory_acceptance.py) checks server effects. The [mobile flows](../../frontend/tests/documents.spec.ts) exercise the built UI at 375 pixels. The tracker keeps one primary selector per parent story. The [gate](../../scripts/validate_features.py) registers the additional import cases.
+
+| Parent | Fixture and action | Expected observation | Existing coverage |
+| --- | --- | --- | --- |
+| TC-05-02 | Reconcile a later eCAS with 12 equity units worth ₹1,200 and four bond units worth ₹440. Repeat. | Two positions totalling ₹1,640. Older entries cannot overwrite them. A missing row leaves its holding intact. | `test_portfolio_import` |
+| TC-05-03/04 | Relink or delete a file and inspect from a second account. | Original inaccessible to other users. Previously approved financial activity and warranty history survive source deletion. | `test_document_link`, `test_document_privacy`, `test_document_plans` |
+| TC-05-01/05 | Review ₹1,00,000 gross, ₹20,000 employee deductions and ₹6,000 employer EPF. Also submit an existing salary occurrence. | One ₹80,000 net receipt in the first case. Settle the matching occurrence once in the second. | `test_payslip_import`, `test_saved_payslip` |
+| TC-05-05 | Preview ₹400 premiums for 24 payment months and 120 coverage months. Revise from the second quarterly payment. | 24 monthly, 8 quarterly or 2 annual bills. Quarterly total ₹3,200. Replace seven future bills. Reject payment term beyond coverage. | `test_document_plans` |
+| TC-05-05 | Compare a settled ₹75,000 receipt with a separate ₹13,000 purchase, ₹1,000 down, 12 months at 0%. | Paid bill has zero remaining. Financing posts ₹12,000 principal and 12 × ₹1,000 plus deposit, with no second full-price debit. | `test_document_plans` |
+| TC-05-03/05 | Upload a receipt with warranty ending today. | Home shows expiry today. Standalone warranty cannot expire before purchase. | Mobile receipt flow and `test_document_plans` |
+| TC-05-04/05 | Deny search, try a different account and submit an unmatched name. Then consent with a matching public name using mocked HTTPS. | Zero provider calls before valid consent. Search URL includes product and excludes balance and instrument ID. | `test_document_plans` |
+| TC-05-05 | Compare ₹20,000 at 5% capped at ₹500 against two points per ₹100 at ₹0.50 each, both with ₹5 fees. | Rank ₹495 then ₹195. Exclude expired, below-minimum, wrong category and ineligible EMI offers. | `test_document_plans` and mobile ₹3,000 cashback example |
+
+**Outstanding release checks.** Exercise the exact reminder boundaries at −31, −30, +7 and +8 days relative to expiry, edited or partially settled premium replacement, simultaneous confirmations on PostgreSQL, backup restoration with deletion replay, real issuer layouts using sanitized samples and provider outages. Keep automated search tests isolated from live networks. The pilot checks above do not close these release gates.

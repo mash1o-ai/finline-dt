@@ -2,6 +2,8 @@
 
 **BR-06 · Later release · Frozen planning baseline v0.6**
 
+**Local M2 scope · 23 December 2026.** Compare a personal income interruption or recurring expense over six months alongside Forecast. Use the same dated snapshot for both runs. Clearing a comparison leaves persisted events intact. Longer horizons and family scenarios remain planned. See the [M2 user stories](../../02-plan/m2-user-stories.md).
+
 [Feature index](README.md) · [Business requirements](../BRD.md#business-requirements)
 
 ## Business outcome

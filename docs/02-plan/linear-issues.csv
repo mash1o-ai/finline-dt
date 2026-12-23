@@ -526,10 +526,10 @@ Requires M0 acceptance and integration into `phase-1-personal-family-planning`."
 As a FinLife user, I want to review and confirm statement fields.
 
 **TC-05-01 · integration**
-Upload an illustrative loan statement with a readable EMI and an unreadable balance.
+Upload an illustrative loan statement with a readable EMI and an unreadable balance. Check source lines and correct missing values before confirmation.
 
 **Expected result**
-Show the source and candidate EMI, leave the balance unconfirmed and change no record before confirmation.
+Show the source and candidate EMI, leave the balance unconfirmed and change no record before confirmation. Keep unconfirmed fields out of balances and cash flows.
 
 Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-05"
 "US-05-02 · Avoid duplicate or overdue updates","BR-05 · Verified document imports
@@ -537,10 +537,10 @@ Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progres
 As a FinLife user, I want to avoid duplicate or overdue updates.
 
 **TC-05-02 · integration**
-Confirm one statement and re-upload it, then review a newer statement for the same loan.
+Confirm one statement and re-upload it, then review a newer statement for the same loan. Import a later structured eCAS with changed equity and bond rows, then retry.
 
 **Expected result**
-Keep one loan and one set of occurrences and preview the newer statement as an update.
+Keep one loan and one set of occurrences and preview the newer statement as an update. Update both ISINs once, retain absent positions and block conflicting same-day values.
 
 Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-05"
 "US-05-03 · Save a document against a specific instrument","BR-05 · Verified document imports
@@ -548,10 +548,10 @@ Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progres
 As a FinLife user, I want to save a document against a specific instrument.
 
 **TC-05-03 · e2e**
-Upload a home loan statement from Documents, first without an instrument and then with the correct loan selected.
+Upload a home loan statement from Documents, first without an instrument and then with the correct loan selected. Search by filename, filter by type, download and delete the source after approval.
 
 **Expected result**
-Block save without a link, then display the document in Documents and only on that home loan.
+Block save without a link, then display the document in Documents and only on that home loan. Keep one primary link per original and preserve independently confirmed plans after file deletion.
 
 Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-05"
 "US-05-04 · Keep documents private on shared instruments","BR-05 · Verified document imports
@@ -559,10 +559,10 @@ Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progres
 As a FinLife user, I want to keep documents private on shared instruments.
 
 **TC-05-04 · access-control**
-Share a loan with family and attach a private statement. Open the loan as another family member.
+Share a loan with family and attach a private statement. Open the loan as another family member. Try accessing plans and offers from another account and decline external card search.
 
 **Expected result**
-Show the shared loan and deny access to the statement, including its title and download.
+Show the shared loan and deny access to the statement, including its title and download. Return no private results and issue no search on refusal.
 
 Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-05"
 "US-05-05 · Review extracted fields after upload","BR-05 · Verified document imports
@@ -570,10 +570,10 @@ Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progres
 As a FinLife user, I want to review extracted fields after upload.
 
 **TC-05-05 · e2e**
-Upload a linked statement with a readable EMI and unreadable balance.
+Upload a linked statement with a readable EMI and unreadable balance. Review payslip, policy, receipt, EMI, warranty and card examples in docs/02-plan/m2-user-stories.md.
 
 **Expected result**
-Show extraction status and cite the EMI. Flag the missing balance and require confirmation before updating records.
+Show extraction status and cite the EMI. Flag the missing balance and require confirmation before updating records. Post net salary once, stop premiums at payment term, count purchases once, show expiry reminders and rank reviewed offers without posting a purchase.
 
 Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-05"
 "US-14-01 · Choose a model","BR-14 · User-configurable AI models
