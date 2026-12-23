@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from typing import Literal
@@ -11,6 +12,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
+from . import retrieval
 from .families import locked_write, mutation_identity
 from .portfolio import Review, reconcile
 from .inventory import Money, owned_instrument
@@ -30,6 +32,8 @@ class Document(BaseModel):
     kind: str
     uploaded_at: datetime
     state: Literal["review", "confirmed", "rejected"]
+    index_revision: str | None
+    unreadable_pages: list[int]
     history: list[str]
     fields: list[FieldEvidence]
     target_revision: str
@@ -50,7 +54,7 @@ class Decision(BaseModel):
 
 
 QUERY = """
-SELECT d.id,d.instrument_id,d.name,d.kind,d.uploaded_at,d.state,d.fields,d.decision,d.history,d.digest,i.label,
+SELECT d.index_revision,d.unreadable_pages,d.id,d.instrument_id,d.name,d.kind,d.uploaded_at,d.state,d.fields,d.decision,d.history,d.digest,i.label,
        i.revision,i.archived,v.id AS valuation_id,v.amount_paise AS current_paise,
        v.observed_on AS current_date
 FROM instrument_document d JOIN instrument i ON i.id=d.instrument_id
@@ -62,7 +66,7 @@ WHERE i.owner_id=?
 
 def present(row):
     history = json.loads(row["history"])
-    return Document(**{**row, "history": history, "fields": json.loads(row["fields"]),
+    return Document(**{**row, "unreadable_pages": json.loads(row["unreadable_pages"]), "history": history, "fields": json.loads(row["fields"]),
                        "target_revision": f"{len(history)}-{row['state']}-{row['revision']}-{row['valuation_id']}"})
 
 
@@ -86,13 +90,16 @@ def documents_router(engine, identity, clock, origin):
         extension = ".pdf" if data.startswith(b"%PDF-") else ".txt"
         if len(data) > 2_000_000 or len(name) > 150 or not name.lower().endswith((".txt", ".csv") if portfolio and extension == ".txt" else extension):
             raise HTTPException(422)
+        return data, name, extract(data, portfolio)
+
+    def extract(data, portfolio=False):
         try:
             fields = subprocess.run([sys.executable, str(Path(__file__).with_name("statement.py")), *(["--portfolio"] if portfolio else [])],
                                     input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                     timeout=6, check=True).stdout.decode()
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             raise HTTPException(422) from None
-        return data, name, fields
+        return fields
 
     @router.post("/portfolio", response_model=Review)
     def portfolio(file: UploadFile, observed_on: date = Form(), approval: str = Form(""),
@@ -117,6 +124,7 @@ def documents_router(engine, identity, clock, origin):
         with engine.connect() as connection:
             owned_instrument(connection, user["id"], instrument_id)
         data, name, fields = parse(file)
+        extraction = json.loads(fields)
         digest = hashlib.sha256(data).hexdigest()
         with locked_write(engine) as connection:
             if owned_instrument(connection, user["id"], instrument_id)["archived"]:
@@ -125,9 +133,64 @@ def documents_router(engine, identity, clock, origin):
                 "INSERT INTO instrument_document (id,instrument_id,name,kind,digest,uploaded_at,content,fields,state) "
                 "VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(instrument_id,digest) DO NOTHING",
                 (uuid4().hex, instrument_id, name, kind, digest, datetime.fromtimestamp(clock(), UTC).isoformat(),
-                 data, fields, "review"))
+                 data, json.dumps(extraction["fields"]), "review"))
+            key = connection.exec_driver_sql(
+                "SELECT id FROM instrument_document WHERE instrument_id=? AND digest=? AND index_revision IS NULL",
+                (instrument_id, digest)).scalar()
+            if key:
+                retrieval.index(connection, key, extraction)
             return present(connection.exec_driver_sql(QUERY + " AND d.instrument_id=? AND d.digest=?",
                                                        (today(), user["id"], instrument_id, digest)).mappings().one())
+
+    @router.post("/{document_id}/index", response_model=Document)
+    def build_index(document_id: str, user=Depends(writer)):
+        actor = user["id"]
+        with engine.connect() as db:
+            row = find(db, actor, document_id)
+            data = db.exec_driver_sql("SELECT content FROM instrument_document WHERE id=?", (document_id,)).scalar_one()
+        extraction = json.loads(extract(bytes(data)))
+        with locked_write(engine) as db:
+            current = find(db, actor, document_id)
+            if current["history"] != row["history"]:
+                raise HTTPException(409)
+            retrieval.index(db, document_id, extraction)
+            return present(find(db, actor, document_id))
+
+    @router.post("/{document_id}/questions", response_model=retrieval.Answer)
+    def ask(document_id: str, body: retrieval.Question, user=Depends(writer)):
+        """One question, one permitted file, local processing only."""
+        if not body.allow_once:
+            raise HTTPException(403)
+        with engine.connect() as db:
+            scope = retrieval.access(db, user["id"], document_id)
+            if scope["index_revision"] != body.revision or scope["id"] != body.profile_id:
+                raise HTTPException(409)
+            pages = db.exec_driver_sql(
+                "SELECT s.page,s.sections FROM document_passage s JOIN instrument_document d ON d.id=s.document_id "
+                "WHERE d.id=? AND d.index_revision=? ORDER BY s.page", (document_id, body.revision)).all()
+        result = retrieval.answer(scope, body.question, pages)
+        with engine.connect() as db:
+            if retrieval.access(db, user["id"], document_id) != scope:
+                raise HTTPException(409)
+        return result
+
+    @router.get("/{document_id}/citations/{citation_id}", response_model=retrieval.Citation)
+    def citation(document_id: str, citation_id: str, user=Depends(identity)):
+        with engine.connect() as db:
+            scope = retrieval.access(db, user["id"], document_id)
+            match = re.fullmatch(r".+[.](\d{1,2})[.](\d{1,6})", citation_id)
+            if not match or not scope["index_revision"]:
+                raise HTTPException(404)
+            page, section = map(int, match.groups())
+            if retrieval.reference(scope, page, section) != citation_id:
+                raise HTTPException(404)
+            raw = db.exec_driver_sql(
+                "SELECT s.sections FROM document_passage s JOIN instrument_document d ON d.id=s.document_id "
+                "WHERE d.id=? AND s.page=? AND d.index_revision=?", (document_id, page, scope["index_revision"])).scalar()
+            lines = json.loads(raw) if raw else []
+            if section >= len(lines) or retrieval.access(db, user["id"], document_id) != scope:
+                raise HTTPException(404)
+            return retrieval.Citation(id=citation_id, page=page, text=lines[section])
 
     @router.get("/{document_id}/content", response_class=Response,
                 responses={200: {"content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
@@ -173,10 +236,11 @@ def documents_router(engine, identity, clock, origin):
                 (body.instrument_id, row["digest"]),
             ).first():
                 raise HTTPException(409)
+            connection.exec_driver_sql("DELETE FROM document_passage WHERE document_id=?", (document_id,))
             history = json.loads(row["history"])
             history.append(f"{datetime.fromtimestamp(clock(), UTC).isoformat()} · {row['label']} · {row['state']}")
             connection.exec_driver_sql(
-                "UPDATE instrument_document SET instrument_id=?, history=?, state='review', decision=NULL WHERE id=?",
+                "UPDATE instrument_document SET index_revision=NULL, unreadable_pages='[]', instrument_id=?, history=?, state='review', decision=NULL WHERE id=?",
                 (body.instrument_id, json.dumps(history), document_id))
             return present(find(connection, user["id"], document_id))
 

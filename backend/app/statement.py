@@ -21,7 +21,14 @@ def extract(data, portfolio=False):
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted or len(reader.pages) > 30:
             raise ValueError()
-        pages = [page.extract_text() for page in reader.pages]
+        pages = []
+        for page in reader.pages:
+            try:
+                pages.append(page.extract_text().replace("\x00", ""))
+            except Exception:
+                if portfolio:
+                    raise
+                pages.append("")
     else:
         pages = data.decode("utf-8-sig").split("\f")
         if any(ord(c) < 32 and c not in "\r\n\t\f" for c in data.decode("utf-8-sig")):
@@ -49,7 +56,20 @@ def extract(data, portfolio=False):
                 if valid and len(fields) < 100:
                     fields.append(dict(label=label, value=value, page=number, source=line.strip()[:120]))
                 break
-    return fields
+    # Keep page numbers stable, including image-only pages. Bound persisted text.
+    sections = []
+    incomplete = []
+    for number, page in enumerate(pages, 1):
+        lines = []
+        for line in page[:100000].splitlines():
+            text = " ".join(line.split())
+            if text and any(c.isalnum() for c in text):
+                lines.extend(text[i:i+400] for i in range(0, len(text), 400))
+        if not lines or len(lines) > 500 or len(page) > 100000:
+            incomplete.append(number)
+        sections.append(lines[:500])
+    return {"fields": fields, "pages": sections,
+            "incomplete": incomplete}
 
 
 KINDS = {"stock": "Stock", "equity": "Stock", "bond": "Bond", "debenture": "Bond",

@@ -1,10 +1,12 @@
 # Development handoff
 
-**M2 implementation** — [Implementation plan](m2-implementation-plan.md) and [document review workflow and API](m2-api.md). Install the locked backend dependencies and migrate to revision 0012 before testing.
+**M2 implementation** — [Implementation plan](m2-implementation-plan.md) and [document review workflow and API](m2-api.md). Install the locked backend dependencies and migrate to revision 0013 before testing.
 
 Open **Forecast → What if? Compare six months** to pause a scheduled income or add a monthly expense. [Scenario inputs and expected results](m2-api.md#personal-what-if-comparison).
 
 Use **Account and data → AI models and privacy** to try the [offline summary profiles](m2-api.md#offline-model-profiles).
+
+Open **Documents → select a file → Ask about this file** for [offline answers with page references](m2-api.md#offline-document-questions).
 
 Use the [M1 implementation plan](m1-implementation-plan.md) for the build order and acceptance gates.
 See the [Individual Dashboard guide](m1-individual-dashboard.md) for the Overview, Investments and Liabilities views.

@@ -619,7 +619,7 @@ Index a statement with its EMI on page 2 and no early-closure fee. Ask about bot
 **Expected result**
 Cite page 2, flag the missing fee, and leave the loan unchanged.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-13"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-13"
 "US-13-02 · Keep documents private during family analysis","BR-13 · Document analysis with retrieval and citations
 
 As a FinLife user, I want to keep documents private during family analysis.
@@ -630,7 +630,7 @@ Share a loan but keep its statement private. Query as another family member.
 **Expected result**
 Return no private text, citations, or derived excerpts.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-13"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-13"
 "US-13-03 · See incomplete indexing","BR-13 · Document analysis with retrieval and citations
 
 As a FinLife user, I want to see incomplete indexing.
@@ -641,7 +641,7 @@ Upload a supported document with an unreadable page.
 **Expected result**
 Identify partial or failed indexing and avoid citing unreadable content.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-13"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-13"
 "US-06-01 · Compare an income interruption","BR-06 · Scenario simulator
 
 As a FinLife user, I want to compare an income interruption.

@@ -1,3 +1,4 @@
+import {DocumentQuestions} from './DocumentQuestions'
 import {PortfolioImport} from './PortfolioImport'
 import React, {useEffect, useState} from 'react'
 import {ApiError, request, SessionError, type Session} from './api'
@@ -10,6 +11,7 @@ type Attachment = {
   id:string; name:string; uploaded_at:string; instrument_id:string; kind:string
   fields:{label:string; value:string; source:string; page:number}[]
   state:'review'|'confirmed'|'rejected'; current_paise:number|null; current_date:string|null
+  index_revision:string|null; unreadable_pages:number[]
   history:string[]; target_revision:string
 }
 type Props = {page:string; session:Session; navigate:(page:string)=>void; onSessionExpired:()=>void}
@@ -129,6 +131,9 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
     {doc && item && <article className="panel" key={doc.id+doc.target_revision+doc.state}>
       <div className="heading"><h3 id="review-title" tabIndex={-1}>{doc.name} · {item.label}</h3>
         <a href={'/api/v1'+path+'/content'} download={doc.name}>Download original</a></div>
+      <DocumentQuestions key={version+String(doc.index_revision)} path={path} revision={doc.index_revision}
+        pages={doc.unreadable_pages} csrf={session.csrf_token} refresh={()=>refresh(n=>n+1)}
+        settings={()=>navigate('account')} expired={onSessionExpired}/>
       <p>Current balance {money(doc.current_paise)} {doc.current_date && 'on '+doc.current_date}</p>
       {doc.fields.map((field,i)=><div className="event" key={i}><strong>{field.label} · page {field.page}</strong>{field.source}</div>)}
       {!balance && <p>Balance unclear or missing. Check the original before entering an amount.</p>}

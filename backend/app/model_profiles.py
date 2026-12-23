@@ -151,7 +151,7 @@ def profiles_router(engine, identity, clock, origin):
             else:
                 db.exec_driver_sql("DELETE FROM model_consent WHERE profile_id=?", (profile_id,))
                 status = "disabled"
-            db.exec_driver_sql("UPDATE model_profile SET status=? WHERE id=?", (status, profile_id))
+            db.exec_driver_sql("UPDATE model_profile SET status=?,access_version=access_version+1 WHERE id=?", (status, profile_id))
             return owned(db, actor, profile_id)
 
     @router.delete("/{profile_id}", status_code=204)
@@ -178,6 +178,7 @@ def profiles_router(engine, identity, clock, origin):
             elif body.resource_id is not None:
                 raise HTTPException(422)
             db.exec_driver_sql("DELETE FROM model_consent WHERE profile_id=?", (profile_id,))
+            db.exec_driver_sql("UPDATE model_profile SET access_version=access_version+1 WHERE id=?", (profile_id,))
             db.exec_driver_sql("INSERT INTO model_consent (profile_id,decision,scope,resource_id,decided_at) "
                                "VALUES (?,?,?,?,?)", (profile_id, body.decision, body.scope, body.resource_id, int(clock())))
             return Summary(model=profile.model, summary=message, facts=facts)

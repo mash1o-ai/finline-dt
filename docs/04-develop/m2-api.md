@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus seven document, two scenario and five profile operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus ten document, two scenario and five profile operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -25,7 +25,7 @@ Check the quoted lines and page numbers. Correct the balance to ₹49,500 and co
 | PUT /documents/{document_id}/link | Send target_revision and instrument_id. A move records the previous link and reopens review. Existing valuations stay on their prior instrument. |
 | DELETE /documents/{document_id} | Remove the private file, extracted fields and link history. Confirmed valuations remain. |
 
-All writes require the M1 session, matching origin and CSRF header. The live contract combines review and status in the list response and uses a composite revision plus content and decision matching for retries. The design YAML remains a proposal. Scans, OCR, encrypted PDFs, automatic schedule changes, indexing and Q&A are outside this pilot. Separate consolidated files by instrument before upload. Original bytes and extracted data share the local database and its backups. Review backup restore, attachment retention, load and hosted storage safeguards before using real documents.
+All writes require the M1 session, matching origin and CSRF header. The live contract combines review and status in the list response and uses a composite revision plus content and decision matching for retries. The design YAML remains a proposal. Scans, OCR, encrypted PDFs and automatic schedule changes are outside this pilot. See offline document questions below for indexing. Separate consolidated files by instrument before upload. Original bytes and extracted data share the local database and its backups. Review backup restore, attachment retention, load and hosted storage safeguards before using real documents.
 
 ## Contract review
 
@@ -98,3 +98,19 @@ The live contract is a restricted subset of the design proposal. Paths below are
 The personal forecast scope (`forecast`) uses opening and closing cash and warning count for 90 days. For `family`, select a current family ID to compare eligible pledges and projected shared bill gaps. Exclude names, member IDs, notes, accounts and private funding links. For `record`, select an owned active instrument to obtain its latest dated value. For `document`, select an owned file to count extracted fields. No document excerpts are used.
 
 A single database transaction checks active profile and resource access before producing a local summary. Only the most recent decision metadata is kept, including scope, resource ID and time. No reusable permission, generated text or prompt is stored. Repeat analysis requires another explicit request. Changing profiles, disabling or deleting removes the corresponding decision. Revoke clears the displayed summary and replaces the decision with a revocation. Real model runtimes, credentials, hosted consent lifetimes and document retrieval require separate work.
+
+## Offline document questions
+
+Use synthetic files. Activate Brief or Detailed in **Account and data → AI models and privacy**. Open a linked document, choose **Index this file** if prompted, and enter a question such as “What is my EMI and early closure fee?” Select **Allow once and ask**. Click a numbered source to recheck access and read the cited passage. **Clear answer** removes the question and result from the view. To correct a balance use the separate review form.
+
+New uploads build a private page index in the same transaction as the file. Migration 0013 preserves older originals without parsing them during migration. Rebuilding replaces the index and invalidates old references. Relinking removes the index until reprocessed. Deleting the file cascades to its passages. The local database and backups contain readable text. The application does not persist questions or answers.
+
+| Operation under /api/v1/documents/{document_id} | Behavior |
+| --- | --- |
+| POST /index | Reprocess the saved original. Return updated index_revision and unreadable_pages. |
+| POST /questions | Send question, active profile_id, revision equal to index_revision, and allow_once set to true. Returns a summary, model, document name, page citations, missing topics, differences and incomplete page numbers. |
+| GET /citations/{citation_id} | Resolve a reference under the current owner, index and active profile. |
+
+The two POSTs require session CSRF protection. Family grants never grant file access. The service checks authorization before retrieval and before returning results. Changing or disabling a profile, revoking permission or moving the file invalidates old references. A new question requires fresh permission. Hosted profiles are blocked.
+
+This pilot uses local keyword retrieval and template summaries. It quotes matching lines for recognized topics, such as EMI, rates, balances and early closure fees. Other questions use a same-line keyword match. Up to four distinct excerpts per topic are shown. Different lines may represent different periods, so review them before acting. Missing evidence does not mean a fee is zero. Each page is limited to 100,000 characters and 500 sections of up to 400 characters. Empty, unreadable and truncated pages are flagged. Entirely unreadable or encrypted files remain unsupported. There is no OCR, external model, semantic search or multi-file analysis.
