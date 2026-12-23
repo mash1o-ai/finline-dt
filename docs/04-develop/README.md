@@ -1,6 +1,8 @@
 # Development handoff
 
-**M2 implementation** — [Implementation plan](m2-implementation-plan.md) and [document review workflow and API](m2-api.md). Install the locked backend dependencies and migrate to revision 0013 before testing.
+**M2 implementation** — [Implementation plan](m2-implementation-plan.md) and [document review workflow and API](m2-api.md). Install the locked backend dependencies and migrate to revision 0014 before testing.
+
+Open **Documents → Import a salary slip** to [review payroll entries](m2-api.md#payslip-review).
 
 Open **Forecast → What if? Compare six months** to pause a scheduled income or add a monthly expense. [Scenario inputs and expected results](m2-api.md#personal-what-if-comparison).
 

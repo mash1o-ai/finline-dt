@@ -1,3 +1,4 @@
+import {Payslip} from './Payslip'
 import {DocumentQuestions} from './DocumentQuestions'
 import {PortfolioImport} from './PortfolioImport'
 import React, {useEffect, useState} from 'react'
@@ -15,7 +16,7 @@ type Attachment = {
   history:string[]; target_revision:string
 }
 type Props = {page:string; session:Session; navigate:(page:string)=>void; onSessionExpired:()=>void}
-const kinds = ['Statement','Receipt','Policy','Other']
+const kinds = ['Statement','Receipt','Policy','Other','Payslip']
 
 export function Documents({page,session,navigate,onSessionExpired}:Props) {
   const [items,setItems] = useState<Item[]>([])
@@ -72,6 +73,11 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
   useEffect(()=>{
     if (doc) document.getElementById('review-title')?.focus()
   },[doc?.id])
+  function salarySaved(){
+    setTarget('');setFilter('');select('');setError('');refresh(n=>n+1)
+    setMessage('Salary recorded. See the payslip breakdown in My money.')
+    window.scrollTo(0,0)
+  }
   function unique(label:string) {
     const matches = doc?.fields.filter(f=>f.label===label)
     return matches?.length===1 ? matches[0].value : ''
@@ -83,6 +89,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
       <button onClick={()=>navigate('inventory')}>My money</button></div>
     {error && <p role="alert">{error}</p>}
     <p role="status">{busy?'Saving…':message}</p>
+    <Payslip items={items} csrf={session.csrf_token} saved={salarySaved} expired={onSessionExpired}/>
     <PortfolioImport csrf={session.csrf_token} saved={()=>refresh(n=>n+1)} expired={onSessionExpired}/>
     <div className="grid">
       <article className="panel">
@@ -104,7 +111,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
           })
         }}>
           <fieldset disabled={busy || !items.some(i=>i.id===target && !i.archived)}>
-            <label>Document type<select name="kind">{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
+            <label>Document type<select name="kind">{kinds.filter(k=>k!=='Payslip').map(k=><option key={k}>{k}</option>)}</select></label>
             <div id="file-requirements">
               <p><strong>Supported files</strong></p>
               <ul>
@@ -134,6 +141,8 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
       <DocumentQuestions key={version+String(doc.index_revision)} path={path} revision={doc.index_revision}
         pages={doc.unreadable_pages} csrf={session.csrf_token} refresh={()=>refresh(n=>n+1)}
         settings={()=>navigate('account')} expired={onSessionExpired}/>
+      {doc.kind!=='Payslip' && <Payslip items={items} csrf={session.csrf_token} saved={salarySaved} documentId={doc.id} expired={onSessionExpired}/>}
+      {doc.kind!=='Payslip' && <>
       <p>Current balance {money(doc.current_paise)} {doc.current_date && 'on '+doc.current_date}</p>
       {doc.fields.map((field,i)=><div className="event" key={i}><strong>{field.label} · page {field.page}</strong>{field.source}</div>)}
       {!balance && <p>Balance unclear or missing. Check the original before entering an amount.</p>}
@@ -144,6 +153,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
         <button disabled={busy}>Confirm balance</button>
         <button disabled={busy} type="button" className="link" onClick={()=>decide(false)}>Dismiss suggestion</button>
       </form>}
+      </>}
       <details>
         <summary>Change linked record or view history</summary>
         {doc.history.map((entry,i)=><p key={i}>Previously linked · {entry}</p>)}

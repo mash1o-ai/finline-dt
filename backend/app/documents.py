@@ -12,7 +12,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
-from . import retrieval
+from . import payroll, retrieval
 from .families import locked_write, mutation_identity
 from .portfolio import Review, reconcile
 from .inventory import Money, owned_instrument
@@ -100,6 +100,57 @@ def documents_router(engine, identity, clock, origin):
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             raise HTTPException(422) from None
         return fields
+
+    @router.get("/payroll", response_model=list[payroll.Entry])
+    def payroll_history(user=Depends(identity)):
+        with engine.connect() as db:
+            return db.exec_driver_sql(
+                "SELECT p.label,p.amount_paise,p.instrument_id,e.instrument_id AS salary_id,e.due_on AS paid_on "
+                "FROM payroll_component p JOIN cash_event e ON p.event_id=e.id "
+                "JOIN instrument i ON i.id=e.instrument_id WHERE i.owner_id=? ORDER BY e.due_on DESC,p.label",
+                (user["id"],)).mappings().all()
+
+    @router.post("/payroll", response_model=payroll.Preview)
+    def import_payroll(file: UploadFile | None = None, document_id: str | None = Form(None),
+                       approval: str | None = Form(None), user=Depends(writer)):
+        """Preview a payslip. Supply the reviewed Approval JSON to post one net receipt."""
+        actor = user["id"]
+        if bool(file) == bool(document_id):
+            raise HTTPException(422)
+        if file:
+            data, name, raw = parse(file)
+        else:
+            with engine.connect() as db:
+                original = find(db, actor, document_id)
+                data = bytes(db.exec_driver_sql("SELECT content FROM instrument_document WHERE id=?",
+                                                (document_id,)).scalar_one())
+            raw = extract(data)
+        extraction = json.loads(raw)
+        result = payroll.analyze(data, extraction)
+        if approval is None:
+            return result
+        try:
+            body = payroll.Approval.model_validate_json(approval)
+        except ValueError:
+            raise HTTPException(422) from None
+        with locked_write(engine) as db:
+            if document_id and find(db, actor, document_id)["history"] != original["history"]:
+                raise HTTPException(409)
+            salary = payroll.apply(db, actor, result, body, today())
+            if salary and file:
+                existing = db.exec_driver_sql(
+                    "SELECT id FROM instrument_document WHERE digest=? AND instrument_id=?",
+                    (result.digest, salary)).first()
+                if not existing:
+                    key = uuid4().hex
+                    db.exec_driver_sql(
+                        "INSERT INTO instrument_document (id,instrument_id,name,kind,digest,uploaded_at,content,fields,state) "
+                        "VALUES (?,?,?,'Payslip',?,?,?,?,'confirmed')",
+                        (key,salary,name,result.digest,datetime.fromtimestamp(clock(), UTC).isoformat(),
+                         data,json.dumps(extraction["fields"])))
+                    retrieval.index(db,key,extraction)
+            result.applied = True
+            return result
 
     @router.post("/portfolio", response_model=Review)
     def portfolio(file: UploadFile, observed_on: date = Form(), approval: str = Form(""),

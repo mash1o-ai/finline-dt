@@ -9,7 +9,7 @@ const categories = {
   investment: ['Stock', 'Bond', 'ETF', 'REIT', 'InvIT', 'Mutual fund', 'SIP holding', 'Fixed deposit', 'Recurring deposit', 'PPF', 'EPF', 'NPS', 'Gold', 'Crypto', 'Chit fund'],
   asset: ['Property', 'Vehicle'],
   liability: ['Credit card', 'Home loan', 'Car loan', 'Personal loan', 'Gold loan', 'Insurance policy loan','EMI purchase'],
-  insurance: ['Life insurance', 'Term insurance', 'Health insurance', 'Vehicle insurance'],
+  insurance: ['Insurance', 'Life insurance', 'Term insurance', 'Health insurance', 'Vehicle insurance'],
   bill: ['Subscription', 'Utility', 'Household expense', 'Shopping'],
   income: ['Salary', 'Bonus', 'Commission', 'Overtime', 'Invoice', 'Gig work', 'Business earnings', 'Rent',
     'Pension', 'Annuity', 'Benefits', 'Maintenance', 'Recurring gift or remittance', 'Refund', 'Dividend', 'Interest'],
@@ -61,7 +61,9 @@ type Summary = {
 type Funding = { remaining_paise: number; covered_paise: number; gap_paise: number }
 type Commitment = { id: string; instrument_id: string; kind: EventKind; label: string; starts_on: string; frequency: string; closed_on: string | null }
 type Reminder = { id: string; label: string; due_on: string; remaining_paise: number | null; overdue: boolean }
+type PayrollEntry = {instrument_id:string;salary_id:string;paid_on:string;label:string;amount_paise:number}
 type InventoryData = {
+  payroll:PayrollEntry[]
   items: Instrument[]; events: CashEvent[]; summary: Summary; families: Family[]
   commitments: Commitment[]; reminders: Reminder[]; allocations: Allocation[]
 }
@@ -309,8 +311,9 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       request<Commitment[]>('/commitments', options),
       request<Reminder[]>('/reminders', options),
       request<Allocation[]>('/income-allocations', options),
-    ])).then(([items, events, summary, families, commitments, reminders, allocations]) => {
-      if (!controller.signal.aborted) setData({ items, events, summary, families, commitments, reminders, allocations })
+      page==='inventory'?request<PayrollEntry[]>('/documents/payroll', options):Promise.resolve([]),
+    ])).then(([items, events, summary, families, commitments, reminders, allocations, payroll]) => {
+      if (!controller.signal.aborted) setData({ items, events, summary, families, commitments, reminders, allocations, payroll })
     }).catch((failure: Error) => {
       if (!controller.signal.aborted) {
         if (failure instanceof SessionError) onSessionExpired()
@@ -467,6 +470,11 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       </li>)}</ul>
       {item && <section aria-label="Selected inventory item">
         <h3>{item.label}</h3>
+        {data?.payroll.some(r=>r.salary_id===item.id||r.instrument_id===item.id) && <article className="panel">
+          <h4>Payslip history</h4>
+          {data.payroll.filter(r=>r.salary_id===item.id||r.instrument_id===item.id).map((r,i)=>
+            <p key={i}>{r.paid_on} · {r.label} · {money(r.amount_paise)}</p>)}
+        </article>}
         <button onClick={()=>navigate('documents:'+item.id)}>View or attach documents</button>
         {item.category === 'liability' && !item.archived && <button onClick={()=>navigate('loans:'+item.id)}>Rate history &amp; EMI schedule</button>}
         {item.category === 'account' && <p>Spendable balance {money(item.amount_paise)}

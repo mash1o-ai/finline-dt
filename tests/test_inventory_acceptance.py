@@ -310,7 +310,8 @@ class InventoryAcceptanceTest(TestCase):
         page[NameObject("/Resources")] = DictionaryObject({
             NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})})
         stream = DecodedStreamObject()
-        stream.set_data(b"BT /F1 11 Tf 20 240 Td (Balance: 234.56) Tj ET")
+        stream.set_data(b"BT /F1 11 Tf 20 240 Td (Balance: 234.56) Tj "
+                        b"0 -20 Td (Net salary: 12000) Tj 0 -20 Td (Employee PF: 1800) Tj ET")
         page[NameObject("/Contents")] = stream
         output = BytesIO()
         writer.write(output)
@@ -318,6 +319,10 @@ class InventoryAcceptanceTest(TestCase):
         self.assertEqual(pdf["fields"][0]["value"], "234.56")
         self.assertEqual(pdf["fields"][0]["page"], 2)
         self.assertEqual(pdf["unreadable_pages"], [1])
+        preview = self.clients["owner"].post("/api/v1/documents/payroll", data={"document_id":pdf["id"]},
+            headers={"X-CSRF-Token":self.users["owner"]["csrf_token"]}).json()
+        self.assertEqual([(r["label"],r["amount_paise"],r["page"]) for r in preview["rows"]],
+                         [("Net pay",1200000,2),("EPF",180000,2)])
         query = dict(self.question_setup(pdf), question="What is the balance?")
         result = self.call("POST", "/documents/"+pdf["id"]+"/questions", query)
         self.assertEqual(result["citations"][0]["page"], 2)
@@ -422,3 +427,66 @@ class InventoryAcceptanceTest(TestCase):
         rebuilt = self.call("POST", path+"/index")
         self.assertNotEqual(doc["index_revision"], rebuilt["index_revision"])
         self.assertEqual(rebuilt["unreadable_pages"], [2])
+
+    def test_payslip_import(self):
+        import json
+        sample = (b"Gross Earnings: INR 1,00,000\nEmployee PF: 6000\nNPS: 2000\n"
+                  b"Health Insurance: 1000\nTDS: 11000\nNet Pay: 80,000\n"
+                  b"Employer EPF: 6000\nPay Date: 15/12/2026")
+        def submit(approval=None, status=200, data=sample):
+            response = self.clients["owner"].post("/api/v1/documents/payroll",
+                headers={"X-CSRF-Token":self.users["owner"]["csrf_token"]},
+                data={"approval":json.dumps(approval)} if approval else {},
+                files={"file":("salary.txt",data,"text/plain")})
+            self.assertEqual(response.status_code,status,response.text)
+            return response.json()
+        pf = self.item("Retirement","investment","EPF")
+        foreign = self.call("POST", "/instruments", dict(category="investment",kind="EPF",label="Other"),
+                            201,user="outsider")
+        preview = submit()
+        self.assertEqual(self.call("GET","/documents"), [])
+        self.assertEqual(preview["paid_on"], "2026-12-15")
+        amounts = {row["label"]:row["amount_paise"] for row in preview["rows"]}
+        self.assertEqual(amounts["Net pay"],8000000)
+        approval = dict(paid_on=preview["paid_on"], digest=preview["digest"], amounts=amounts,
+                        targets={"EPF":pf["id"]})
+        submit(dict(approval, targets={"EPF":foreign["id"]}),404)
+        submit(dict(approval, amounts={**amounts,"NPS":500}),422)
+        self.assertEqual(len(self.call("GET","/instruments")),1)
+        for _ in range(2):
+            submit(approval)
+        history = self.call("GET","/documents/payroll")
+        self.assertEqual(len(history),7)
+        self.assertEqual({r["instrument_id"] for r in history if "EPF" in r["label"]},{pf["id"]})
+        self.assertEqual(self.call("GET","/documents/payroll",user="outsider"),[])
+        self.assertEqual(len(self.call("GET","/instruments")),4)
+        self.assertEqual(len(self.call("GET","/occurrences")),1)
+        flows = self.call("GET","/dashboard")["monthly_cash_flow"][-1]
+        self.assertEqual((flows["income_paise"],flows["outflows_paise"]),(8000000,0))
+        self.assertEqual(len(self.call("GET","/documents")),1)
+        self.assertEqual(self.call("GET","/instruments/"+pf["id"]+"/valuations"),[])
+        self.assertEqual(self.call("GET","/documents",user="outsider"),[])
+        submit(dict(approval,paid_on="2026-12-14"),409)
+
+    def test_saved_payslip(self):
+        import json
+        job = self.item("Work", "income", "Salary")
+        self.call("POST","/instruments/"+job["id"]+"/events",
+                  dict(kind="earned_income",label="Work",due_on="2026-12-10",gross_paise=800000),201)
+        doc = self.upload_statement(job,b"Basic Pay 10000 EPF 2000\nNet Salary 8000")
+        def submit(user,body=None):
+            data = {"document_id":doc["id"]}
+            if body:
+                data["approval"] = json.dumps(body)
+            return self.clients[user].post("/api/v1/documents/payroll", data=data,
+                headers={"X-CSRF-Token": self.users[user]["csrf_token"]})
+        self.assertEqual(submit("outsider").status_code,404)
+        result = submit("owner").json()
+        amounts = {r["label"]:r["amount_paise"] for r in result["rows"]}
+        self.assertEqual(amounts["EPF"],200000)
+        body = dict(digest=result["digest"],amounts=amounts,targets={"Salary":job["id"]},paid_on="2026-12-10")
+        self.assertEqual(submit("owner",body).status_code,200)
+        event, = self.call("GET","/occurrences")
+        self.assertEqual(event["settled_paise"],800000)
+        self.call("DELETE","/documents/"+doc["id"],expected=204)
+        self.assertEqual(len(self.call("GET","/documents/payroll")),3)

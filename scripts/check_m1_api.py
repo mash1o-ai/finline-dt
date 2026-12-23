@@ -66,6 +66,8 @@ def main():
         names = [r["automation_test"] for r in csv.DictReader(tracker) if r["automation_test"]]
     names.append("tests.test_m1_api_contract")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_portfolio_import")
+    names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_payslip_import")
+    names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_saved_payslip")
     with patch.object(TestClient, "send", check):
         result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromNames(names))
     covered = {key for key, status in observed if status.startswith("2")}

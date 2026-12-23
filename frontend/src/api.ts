@@ -29,7 +29,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   } else if (response.status !== 204 && path === '/loan-plans' && !(await response.clone().json()).instrument_id) {
     // A schedule preview changes no records.
   } else if (options?.method && options.method !== 'GET' && !path.endsWith('/questions') && path !== '/scenarios/compare' && !path.includes('preview') &&
-      !(path === '/documents/portfolio' && options.body instanceof FormData && !options.body.has('approval')) &&
+      !((path === '/documents/portfolio' || path === '/documents/payroll') && options.body instanceof FormData && !options.body.has('approval')) &&
       !path.includes('materialize') && typeof BroadcastChannel !== 'undefined') {
     recordChanges?.postMessage('refresh')
   }

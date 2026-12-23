@@ -4,6 +4,10 @@
 
 Use the [feature dependencies](../01-requirements-gathering/features/README.md), [HLD](../03-design/HLD.md#m2-architecture), [LLD](../03-design/foundation-lld.md#m2-module-design), [test design](../05-test/TDD.md#m2-story-acceptance-matrix) and [Swagger proposal](../03-design/m2-openapi.yaml) together. The [API guide](m2-api.md) explains how to review the proposal offline.
 
+### Payroll extension · 23 December 2026
+
+BR-05 and BR-13 now support [payslip review](m2-api.md#payslip-review) alongside the existing balance import and read-only questions. Verify each payroll component with its source, reconcile gross and net, and post the receipt and linked records atomically. Keep withheld contributions outside the cash ledger. Validate retry, record ownership, duplicate salary dates and existing salary settlement before sign-off.
+
 ## Build order
 
 | Slice | Stories in build order | Depends on | Demonstration required to exit |

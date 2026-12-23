@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus ten document, two scenario and five profile operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus twelve document, two scenario and five profile operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -114,3 +114,19 @@ New uploads build a private page index in the same transaction as the file. Migr
 The two POSTs require session CSRF protection. Family grants never grant file access. The service checks authorization before retrieval and before returning results. Changing or disabling a profile, revoking permission or moving the file invalidates old references. A new question requires fresh permission. Hosted profiles are blocked.
 
 This pilot uses local keyword retrieval and template summaries. It quotes matching lines for recognized topics, such as EMI, rates, balances and early closure fees. Other questions use a same-line keyword match. Up to four distinct excerpts per topic are shown. Different lines may represent different periods, so review them before acting. Missing evidence does not mean a fee is zero. Each page is limited to 100,000 characters and 500 sections of up to 400 characters. Empty, unreadable and truncated pages are flagged. Entirely unreadable or encrypted files remain unsupported. There is no OCR, external model, semantic search or multi-file analysis.
+
+## Payslip review
+
+Open **Documents → Import a salary slip** and upload the [synthetic payslip](payslip-example.txt). For a saved statement, open the file and select **Use this file as a payslip**. Review the pay date, source lines, amounts and target records. Correct values, clear unwanted rows and add missing components. Select a specific instrument when several match. Confirm only after receipt. The first flow saves the original against Salary for private Q&A. The second preserves the original document link. Deleting a file leaves approved financial history in place.
+
+The example creates ₹80,000 of received income after ₹6,000 EPF, ₹2,000 NPS, ₹1,000 health insurance and ₹11,000 tax on ₹1,00,000 gross. Employer EPF of ₹6,000 is separate. Inspect **My money → Salary → Payslip history** or open an individual investment or insurance record. Deductions do not create another withdrawal. Employer contributions do not increase cash. Provide independent dated balances for EPF and NPS and actual policy terms for insurance. Neither full asset balances nor coverage can be inferred from contributions.
+
+The local parser recognizes labelled INR amounts in text and searchable PDFs. It accepts one or more complete label–amount pairs per line. Check statements containing multiple periods, repeated labels, unrecognized benefits, separate YTD columns or unusual layouts manually. Upload one pay period at a time. If gross is present it must equal net plus employee deductions. A recurring income plan is never created automatically. Review pending salary events dated differently from actual payment before import.
+
+POST multipart to `/api/v1/documents/payroll` with one file or document_id. The first request returns a digest and suggestions without saving. Resubmit with the same input and approval JSON, for example:
+
+```json
+{"paid_on":"2026-12-15","digest":"<preview digest>","amounts":{"Net pay":8000000,"Gross pay":10000000,"EPF":600000,"NPS":200000,"Health insurance":100000,"Income tax":1100000,"Employer EPF":600000},"targets":{"EPF":"<owned EPF instrument ID>"}}
+```
+
+Amounts are integer paise. Omitted targets create private instruments. One transaction links the receipt and components. Exact retries are safe. Changed approvals for the same file, partial receipts and conflicting same-date salary entries return 409. An exact existing salary event on the selected instrument is reused. GET the same route to read owner-only history. Payroll components reference the salary event and the receiving instrument. Account deletion cascades to these details.
