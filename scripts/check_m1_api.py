@@ -67,6 +67,7 @@ def main():
     names.append("tests.test_m1_api_contract")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_portfolio_import")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_payslip_import")
+    names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_document_plans")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_saved_payslip")
     with patch.object(TestClient, "send", check):
         result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromNames(names))

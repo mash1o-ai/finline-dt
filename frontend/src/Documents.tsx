@@ -1,3 +1,5 @@
+import {CardPlanner} from './CardPlanner'
+import {DocumentPlan,Summary,type Plan} from './DocumentPlan'
 import {Payslip} from './Payslip'
 import {DocumentQuestions} from './DocumentQuestions'
 import {PortfolioImport} from './PortfolioImport'
@@ -16,12 +18,15 @@ type Attachment = {
   history:string[]; target_revision:string
 }
 type Props = {page:string; session:Session; navigate:(page:string)=>void; onSessionExpired:()=>void}
-const kinds = ['Statement','Receipt','Policy','Other','Payslip']
+const planning = ['Receipt','Policy','Warranty','Card statement']
+const kinds = ['Statement',...planning,'Other','Payslip','eCAS']
 
 export function Documents({page,session,navigate,onSessionExpired}:Props) {
   const [items,setItems] = useState<Item[]>([])
   const [files,setFiles] = useState<Attachment[]>([])
   const [target,setTarget] = useState(page.split(':')[1] || '')
+  const [plans,setPlans]=useState<Plan[]>([])
+  const [search,setSearch]=useState('')
   const [filter,setFilter] = useState('')
   const [selected,select] = useState('')
   const [version,refresh] = useState(0)
@@ -30,7 +35,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
   const [error,setError] = useState('')
   const [message,setMessage] = useState('')
   const headers = {'X-CSRF-Token':session.csrf_token}
-  const visible = files.filter(file=>(!target || file.instrument_id===target) && (!filter || file.kind===filter))
+  const visible = files.filter(file=>file.name.toLowerCase().includes(search.toLowerCase()) && (!target || file.instrument_id===target) && (!filter || file.kind===filter))
   const doc = visible.find(file=>file.id===selected)
   const item = items.find(i=>i.id===doc?.instrument_id)
   const path = '/documents/'+selected
@@ -48,10 +53,10 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
   useEffect(()=>{
     const controller = new AbortController()
     const options = {signal:controller.signal}
-    Promise.all([request<Item[]>('/instruments',options),request<Attachment[]>('/documents',options)])
-      .then(([list,docs])=>{
+    Promise.all([request<Item[]>('/instruments',options),request<Attachment[]>('/documents',options),request<Plan[]>('/documents/plans',options)])
+      .then(([list,docs,history])=>{
         if (controller.signal.aborted) return
-        setItems(list); setFiles(docs); setLoaded(true)
+        setItems(list); setFiles(docs); setPlans(history); setLoaded(true)
       }).catch(reason=>{if (!controller.signal.aborted) fail(reason)})
     return ()=>controller.abort()
   },[version])
@@ -89,11 +94,30 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
       <button onClick={()=>navigate('inventory')}>My money</button></div>
     {error && <p role="alert">{error}</p>}
     <p role="status">{busy?'Saving…':message}</p>
+    <CardPlanner plans={plans} csrf={session.csrf_token} expired={onSessionExpired}/>
     <Payslip items={items} csrf={session.csrf_token} saved={salarySaved} expired={onSessionExpired}/>
     <PortfolioImport csrf={session.csrf_token} saved={()=>refresh(n=>n+1)} expired={onSessionExpired}/>
     <div className="grid">
       <article className="panel">
         <h3>Attach a document</h3>
+        <p>Use an insurance record for a policy, a credit card for a card statement, or a Shopping bill or EMI purchase for a receipt. Attach the warranty to the same purchase.</p>
+        <details><summary>Create a linked record</summary>
+          <form onSubmit={e=>{
+            e.preventDefault()
+            const data=new FormData(e.currentTarget)
+            const [category,kind]=String(data.get('product')).split('/')
+            void save(async()=>{
+              const created=await request<Item>('/instruments',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({category,kind,label:data.get('label')})})
+              setTarget(created.id);select('');setMessage('Record created. Choose your document type below.')
+            })
+          }}>
+            <label>Record name<input name="label" maxLength={80} required/></label>
+            <label>Record type<select name="product"><option value="bill/Shopping">Paid purchase</option>
+              <option value="liability/EMI purchase">EMI purchase</option><option value="insurance/Insurance">Insurance</option>
+              <option value="liability/Credit card">Credit card</option></select></label>
+            <button disabled={busy}>Create record</button>
+          </form>
+        </details>
         <label>Linked record<select disabled={busy} value={target} onChange={e=>{setTarget(e.target.value);select('');setMessage('')}}>
           <option value="">All records · choose one to upload</option>
           {items.map(i=><option key={i.id} value={i.id}>{i.label} · {i.kind}{i.archived?' (archived)':''}</option>)}
@@ -106,12 +130,12 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
           data.set('instrument_id',target)
           void save(async()=>{
             const saved = await request<Attachment>('/documents',{method:'POST',headers,body:data})
-            form.reset();setFilter('');select(saved.id)
+            form.reset();setSearch('');setFilter('');select(saved.id)
             setMessage(files.some(f=>f.id===saved.id)?'Already attached. Showing your saved file.':'File saved. Review the details below.')
           })
         }}>
           <fieldset disabled={busy || !items.some(i=>i.id===target && !i.archived)}>
-            <label>Document type<select name="kind">{kinds.filter(k=>k!=='Payslip').map(k=><option key={k}>{k}</option>)}</select></label>
+            <label>Document type<select name="kind">{kinds.filter(k=>k!=='Payslip' && k!=='eCAS').map(k=><option key={k}>{k}</option>)}</select></label>
             <div id="file-requirements">
               <p><strong>Supported files</strong></p>
               <ul>
@@ -127,6 +151,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
         </form>
       </article>
       <article className="panel"><h3>Saved files</h3>
+        <label>Search by filename<input type="search" value={search} onChange={e=>setSearch(e.target.value)}/></label>
         <label>Filter by type<select value={filter} onChange={e=>{setFilter(e.target.value);select('')}}>
           <option value="">All types</option>{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
         {loaded && !visible.length && <p>No files for this selection.</p>}
@@ -135,14 +160,22 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
           <p>{items.find(i=>i.id===file.instrument_id)?.label} · {file.kind} · {file.uploaded_at.slice(0,10)} · {file.state}</p></div>)}
       </article>
     </div>
+    {!!plans.length && <details className="panel"><summary>Plan history</summary>
+      {plans.filter(p=>!target || p.instrument_id===target).map((p,i)=><Summary key={i} plan={p}/>)}
+    </details>}
     {doc && item && <article className="panel" key={doc.id+doc.target_revision+doc.state}>
       <div className="heading"><h3 id="review-title" tabIndex={-1}>{doc.name} · {item.label}</h3>
         <a href={'/api/v1'+path+'/content'} download={doc.name}>Download original</a></div>
       <DocumentQuestions key={version+String(doc.index_revision)} path={path} revision={doc.index_revision}
         pages={doc.unreadable_pages} csrf={session.csrf_token} refresh={()=>refresh(n=>n+1)}
         settings={()=>navigate('account')} expired={onSessionExpired}/>
-      {doc.kind!=='Payslip' && <Payslip items={items} csrf={session.csrf_token} saved={salarySaved} documentId={doc.id} expired={onSessionExpired}/>}
-      {doc.kind!=='Payslip' && <>
+      {['Statement','Other'].includes(doc.kind) && <Payslip items={items} csrf={session.csrf_token} saved={salarySaved} documentId={doc.id} expired={onSessionExpired}/>}
+      {planning.includes(doc.kind) && <>
+        {doc.fields.map((f,i)=><p key={i}>{f.source} · page {f.page}</p>)}
+        {doc.state==='review' && !item.archived && <DocumentPlan kind={doc.kind} item={item} unique={unique} revision={doc.target_revision} path={path}
+          csrf={session.csrf_token} expired={onSessionExpired} saved={()=>{refresh(n=>n+1);setMessage('Plan saved. View the details in Plan history.')}}/>}
+      </>}
+      {['Statement','Other'].includes(doc.kind) && <>
       <p>Current balance {money(doc.current_paise)} {doc.current_date && 'on '+doc.current_date}</p>
       {doc.fields.map((field,i)=><div className="event" key={i}><strong>{field.label} · page {field.page}</strong>{field.source}</div>)}
       {!balance && <p>Balance unclear or missing. Check the original before entering an amount.</p>}
@@ -177,7 +210,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
         <button onClick={()=>navigate('dashboard')}>View Home</button>
         {isLoan && !item.archived && <button onClick={()=>navigate('loans:'+item.id)}>Review EMI schedule</button>}
         <button className="link" disabled={busy} onClick={()=>{
-          if (window.confirm('Delete this private file? Saved balances will stay in My money.')) void save(async()=>{
+          if (window.confirm('Delete this private file? Saved balances, plans and reminders will remain.')) void save(async()=>{
             await request(path,{method:'DELETE',headers});select('');setMessage('File removed.')
           })
         }}>Delete file</button>

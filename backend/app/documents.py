@@ -12,7 +12,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
-from . import payroll, retrieval
+from . import payroll, retrieval, document_plans, card_offers
 from .families import locked_write, mutation_identity
 from .portfolio import Review, reconcile
 from .inventory import Money, owned_instrument
@@ -54,7 +54,7 @@ class Decision(BaseModel):
 
 
 QUERY = """
-SELECT d.index_revision,d.unreadable_pages,d.id,d.instrument_id,d.name,d.kind,d.uploaded_at,d.state,d.fields,d.decision,d.history,d.digest,i.label,
+SELECT (SELECT COUNT(*) FROM document_plan p WHERE p.instrument_id=i.id) AS plan_count,d.index_revision,d.unreadable_pages,d.id,d.instrument_id,d.name,d.kind,d.uploaded_at,d.state,d.fields,d.decision,d.history,d.digest,i.label,
        i.revision,i.archived,v.id AS valuation_id,v.amount_paise AS current_paise,
        v.observed_on AS current_date
 FROM instrument_document d JOIN instrument i ON i.id=d.instrument_id
@@ -67,7 +67,7 @@ WHERE i.owner_id=?
 def present(row):
     history = json.loads(row["history"])
     return Document(**{**row, "unreadable_pages": json.loads(row["unreadable_pages"]), "history": history, "fields": json.loads(row["fields"]),
-                       "target_revision": f"{len(history)}-{row['state']}-{row['revision']}-{row['valuation_id']}"})
+                       "target_revision": f"{len(history)}-{row['state']}-{row['revision']}-{row['valuation_id']}-{row['plan_count']}"})
 
 
 def documents_router(engine, identity, clock, origin):
@@ -158,9 +158,71 @@ def documents_router(engine, identity, clock, origin):
         """Preview consolidated positions. Resubmit with the preview revision to apply."""
         if observed_on.isoformat() > today():
             raise HTTPException(422)
-        _, _, fields = parse(file, True)
+        data, name, fields = parse(file, True)
+        extraction = json.loads(extract(data)) if approval else None
         with locked_write(engine) as connection:
-            return reconcile(connection, user["id"], observed_on.isoformat(), json.loads(fields), approval)
+            result = reconcile(connection, user["id"], observed_on.isoformat(), json.loads(fields), approval)
+            anchor = next((r for r in result.rows if r.action != "Older"), None)
+            if approval and anchor:
+                iid = connection.exec_driver_sql(
+                    "SELECT i.id FROM instrument i JOIN holding_snapshot h ON h.instrument_id=i.id "
+                    "WHERE i.owner_id=? AND h.isin=? LIMIT 1", (user["id"], anchor.isin)).scalar_one()
+                key = uuid4().hex
+                inserted = connection.exec_driver_sql(
+                    "INSERT INTO instrument_document (id,instrument_id,name,kind,digest,uploaded_at,content,fields,state) "
+                    "VALUES (?,?,?,'eCAS',?,?,?,?,'confirmed') ON CONFLICT(instrument_id,digest) DO NOTHING RETURNING id",
+                    (key,iid,name,hashlib.sha256(data).hexdigest(),datetime.fromtimestamp(clock(), UTC).isoformat(),
+                     data,json.dumps(extraction["fields"]))).scalar()
+                if inserted:
+                    retrieval.index(connection,key,extraction)
+            return result
+
+    @router.get("/plans", response_model=list[document_plans.Plan])
+    def plans(user=Depends(identity)):
+        with engine.connect() as db:
+            return document_plans.history(db, user["id"])
+
+    @router.post("/offers/search", response_model=list[card_offers.Link])
+    def find_offers(body: card_offers.Search, user=Depends(writer)):
+        if not body.allow_once:
+            raise HTTPException(403)
+        with engine.connect() as db:
+            item = owned_instrument(db, user["id"], body.instrument_id)
+            if item["archived"] or item["kind"] != "Credit card" or item["category"] != "liability":
+                raise HTTPException(409)
+            matches = [p.terms for p in document_plans.history(db, user["id"])
+                       if p.kind == "Card statement" and p.instrument_id == body.instrument_id]
+            if not any(" ".join(filter(None, (t.bank,t.product,t.network))) == body.public_name for t in matches):
+                raise HTTPException(422)
+        return card_offers.search(body.public_name)
+
+    @router.get("/offers", response_model=list[card_offers.Offer])
+    def list_offers(user=Depends(identity)):
+        with engine.connect() as db:
+            return [offer for offer, _ in card_offers.active_cards(db, user["id"])]
+
+    @router.post("/offers", response_model=card_offers.Offer)
+    def save_offer(body: card_offers.Offer, user=Depends(writer)):
+        with locked_write(engine) as db:
+            return card_offers.save(db, user["id"], body)
+
+    @router.post("/compare", response_model=list[card_offers.Result])
+    def compare_offers(body: card_offers.Purchase, user=Depends(writer)):
+        with engine.connect() as db:
+            return card_offers.compare(db, user["id"], body)
+
+    @router.post("/{document_id}/plan", response_model=document_plans.Plan)
+    def review_plan(document_id: str, body: document_plans.Terms, confirm: bool = False, user=Depends(writer)):
+        """Preview reviewed terms. Confirm to record the plan and its cash flows together."""
+        with locked_write(engine) as db:
+            row = find(db, user["id"], document_id)
+            if row["decision"] and row["state"] == "confirmed":
+                saved = json.loads(row["decision"])
+                if "terms" in saved and document_plans.Terms(**saved["terms"]) == body:
+                    return saved
+            if row["state"] != "review" or present(row).target_revision != body.target_revision:
+                raise HTTPException(409)
+            return document_plans.apply(db, user, row, body, date.fromisoformat(today()), clock, confirm)
 
     @router.get("", response_model=list[Document])
     def list_documents(user=Depends(identity)):
@@ -170,7 +232,7 @@ def documents_router(engine, identity, clock, origin):
 
     @router.post("", response_model=Document, status_code=201)
     def upload_document(file: UploadFile, instrument_id: str = Form(min_length=1),
-                        kind: Literal["Statement", "Policy", "Receipt", "Other"] = Form(),
+                        kind: Literal["Statement", "Policy", "Receipt", "Warranty", "Card statement", "Other"] = Form(),
                         user=Depends(writer)):
         with engine.connect() as connection:
             owned_instrument(connection, user["id"], instrument_id)

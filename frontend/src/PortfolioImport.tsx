@@ -33,7 +33,7 @@ export function PortfolioImport({csrf, saved, expired}:{csrf:string; saved:()=>v
   }
   return <details className="panel">
     <summary>Import multiple investments</summary>
-    <p>Use a holdings table from one consolidated statement. This updates investment values only. The file is not saved.</p>
+    <p>Use a holdings table from one consolidated statement. Confirmation saves the original under the first holding. For structured eCAS tables, Equity Shares and Bonds section headings can supply the type.</p>
     <p id="portfolio-format">CSV, UTF-8 text or searchable PDF without a password. Up to 2 MB, 30 pages and 500 holdings. Use these five columns in order, with one holding per line.</p>
     <p>ISIN | Name | Type | Units | Total value in INR</p>
     <p>INE000000001 | Example | Stock | 10 | 1500.00</p>

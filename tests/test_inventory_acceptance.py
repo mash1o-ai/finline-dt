@@ -223,10 +223,10 @@ class InventoryAcceptanceTest(TestCase):
         self.call("POST", path, {**body, "gross_paise": 999}, 409, key="actual")
         self.assertEqual(len(self.events()), 1)
 
-    def upload_statement(self, item, data=b"EMI: 2000\nBalance: unreadable", expected=201, name="private.txt"):
+    def upload_statement(self, item, data=b"EMI: 2000\nBalance: unreadable", expected=201, name="private.txt", kind="Statement"):
         response = self.clients["owner"].post("/api/v1/documents",
             headers={"X-CSRF-Token": self.users["owner"]["csrf_token"]},
-            data={"instrument_id": item["id"], "kind": "Statement"},
+            data={"instrument_id": item["id"], "kind": kind},
             files={"file": (name, data, "application/octet-stream")})
         self.assertEqual(response.status_code, expected, response.text)
         return response.json()
@@ -362,6 +362,87 @@ class InventoryAcceptanceTest(TestCase):
         submit(newer, update["revision"], day="2026-12-11")
         self.assertEqual(self.call("GET", "/inventory/summary")["assets_paise"], 130000)
         self.assertEqual(submit()["rows"][0]["action"], "Older")
+        ecas = (b"NSDL eCAS\nEquity Shares\nISIN,Security Name,Qty,Market Value\nINE000000001,New name,12,1200\n"
+                b"Bonds and Debentures\nISIN,Security Name,Qty,Market Value\nINE000000002,Govt,4,440")
+        preview = submit(ecas, day="2026-12-12")
+        self.assertEqual([r["action"] for r in preview["rows"]], ["Update", "Update"])
+        for _ in range(2):
+            submit(ecas, preview["revision"], day="2026-12-12")
+        self.assertEqual(sorted(i["amount_paise"] for i in self.call("GET", "/instruments")), [44000,120000])
+        self.assertEqual(self.summary()["assets_paise"], 164000)
+        docs = self.call("GET", "/documents")
+        self.assertEqual(len(docs), 3)
+        self.assertEqual(self.clients["owner"].get("/api/v1/documents/"+docs[-1]["id"]+"/content").status_code, 200)
+        self.assertEqual(self.call("GET", "/documents", user="outsider"), [])
+
+    def test_document_plans(self):
+        def upload(item, kind, data):
+            doc = self.upload_statement(item, data, kind=kind)
+            return "/documents/"+doc["id"]+"/plan", dict(target_revision=doc["target_revision"],start="2026-12-01")
+        policy = self.item("Life", "insurance")
+        url, body = upload(policy, "Policy", b"Premium: 400\nPolicy term: 10 years\nPayment term: 2 years")
+        body.update(amount=40000, months=120, payment_months=24, first_due="2026-12-31")
+        for freq, count in [("monthly",24), ("annually",2), ("quarterly",8)]:
+            body["frequency"] = freq
+            self.assertEqual(self.call("POST", url, body)["count"], count)
+        self.assertEqual(len(self.events()), 0)
+        self.call("POST", url, dict(body, payment_months=121), 422)
+        for _ in range(2):
+            self.assertEqual(self.call("POST",url+"?confirm=true",body)["total"],320000)
+        self.assertEqual(len(self.events()), 8)
+        url, change = upload(policy, "Policy", b"Premium: 500")
+        updated = dict(body, target_revision=change["target_revision"], first_due="2027-03-31", amount=50000)
+        self.assertEqual(self.call("POST",url+"?confirm=true",updated)["replaces"],7)
+        purchase = self.item("Laptop", "bill", "Shopping")
+        url, receipt = upload(purchase, "Receipt", b"Invoice total: 75000")
+        self.call("POST",url+"?confirm=true",dict(receipt,amount=7500000))
+        self.assertEqual([e["remaining_paise"] for e in self.events().values() if e["instrument_id"]==purchase["id"]],[0])
+        url, card = upload(purchase, "Warranty", b"Warranty expiry: 2027-01-01")
+        self.call("POST",url+"?confirm=true",dict(card,expiry="2026-01-01"),422)
+        self.call("POST",url+"?confirm=true",dict(card,expiry="2027-01-01"))
+        self.call("DELETE",url[:-5],expected=204)
+        self.assertIn("2027-01-01",[r["terms"]["expiry"] for r in self.call("GET","/documents/plans")])
+        self.assertEqual(self.call("GET","/documents/plans",user="outsider"),[])
+        loan = self.item("Bike","liability","EMI purchase")
+        url, emi = upload(loan, "Receipt", b"Total: 13000")
+        emi.update(amount=1300000,down=100000,months=12,percent=0,first_due="2027-01-31")
+        self.assertEqual(self.call("POST",url+"?confirm=true",emi)["instalment"],100000)
+        flows = [e for e in self.events().values() if e["instrument_id"]==loan["id"]]
+        self.assertEqual(len(flows),13)
+        self.assertEqual(sum(e["gross_paise"] for e in flows),1300000)
+        self.assertEqual(self.call("GET","/instruments/"+loan["id"])["amount_paise"],1200000)
+        credit = self.item("Travel","liability","Credit card")
+        url, terms = upload(credit,"Card statement",b"Bank: Example\nCard type: Gold")
+        self.call("POST",url+"?confirm=true",dict(terms,bank="Example",product="Gold",amount=70000))
+        from unittest.mock import patch
+        import os
+        search = dict(instrument_id=credit["id"], public_name="Example Gold", allow_once=True)
+        with patch.dict(os.environ, FINLIFE_BRAVE_SEARCH_KEY="synthetic"), patch("http.client.HTTPSConnection") as client:
+            result = client.return_value.getresponse.return_value
+            result.status = 200
+            result.read.return_value = b'{"web":{"results":[{"title":"Example","url":"https://example.org/offers"}]}}'
+            self.call("POST","/documents/offers/search",dict(search,allow_once=False),403)
+            self.call("POST","/documents/offers/search",dict(search,public_name="Private 1234"),422)
+            self.call("POST","/documents/offers/search",search,404,user="outsider")
+            client.assert_not_called()
+            self.assertEqual(self.call("POST","/documents/offers/search",search)[0]["title"],"Example")
+            url = client.return_value.request.call_args.args[1]
+            self.assertIn("Example+Gold",url)
+            self.assertNotIn(credit["id"],url)
+            self.assertNotIn("70000",url)
+        offer = dict(instrument_id=credit["id"],name="Store",category="Electronics",source="https://example.org/terms",
+                     starts="2026-12-15",ends="2027-01-15",minimum=100000,cap=50000,fee=500,emi=False,
+                     kind="cashback",per_100=500,point_paise=1)
+        self.call("POST","/documents/offers",offer,404,user="outsider")
+        self.call("POST","/documents/offers",offer)
+        self.call("POST","/documents/offers",dict(offer,name="Miles",kind="points",per_100=2,point_paise=50))
+        self.assertEqual(self.call("GET","/documents/offers",user="outsider"),[])
+        self.assertEqual(len(self.call("GET","/documents/offers")),2)
+        query = dict(category="electronics",day="2027-01-15",amount=2000000,emi=False)
+        self.assertEqual([r["saving"] for r in self.call("POST","/documents/compare",query)],[49500,19500])
+        for change in [dict(day="2027-01-16"),dict(emi=True),dict(amount=99999),dict(category="Other")]:
+            self.assertEqual(self.call("POST","/documents/compare",dict(query,**change)),[])
+        self.assertEqual(self.call("POST","/documents/compare",query,user="outsider"),[])
 
     def question_setup(self, doc, model="brief", user="owner"):
         profile = self.call("POST", "/model-profiles", {"model":model}, 201, user=user)

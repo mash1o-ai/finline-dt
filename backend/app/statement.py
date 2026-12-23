@@ -6,7 +6,22 @@ import re
 import sys
 
 LABELS = {
-    "Balance": r"(?:outstanding(?: balance| principal)?|balance|principal outstanding)",
+    "Bank": r"(?:issuing )?bank(?: name)?",
+    "Card product": r"card (?:product|name|variant|type)",
+    "Network": r"(?:card )?network",
+    "Frequency": r"(?:premium )?(?:payment )?(?:frequency|mode)",
+    "Payment term": r"(?:premium )?(?:paying|payment) term",
+    "Premium": r"(?:instalment |modal |insurance )?premium(?: amount)?",
+    "Policy term": r"(?:policy|coverage) (?:term|tenure)",
+    "Sum assured": r"sum (?:assured|insured)",
+    "Reference": r"(?:policy|invoice|serial|warranty) (?:number|no\.?)",
+    "First due": r"(?:next |first )?(?:premium |emi )?due date",
+    "Start date": r"(?:purchase|invoice|policy start|commencement) date",
+    "Balance": r"(?:total amount due|outstanding(?: balance| principal)?|balance|principal outstanding)",
+    "Total": r"(?:invoice total|grand total|total amount|purchase price|total(?! amount due))",
+    "Down payment": r"down payment",
+    "Warranty expiry": r"warranty (?:expiry(?: date)?|expires|valid until|end date)",
+    "Warranty term": r"warranty(?: period| term)?",
     "EMI": r"(?:emi|monthly instalment)",
     "Principal": r"(?:original principal|principal|loan amount)",
     "Interest rate": r"(?:annual )?(?:interest rate|rate of interest)",
@@ -45,11 +60,17 @@ def extract(data, portfolio=False):
                 if not match:
                     continue
                 value = match[1].strip()
-                if label in ("Balance", "EMI", "Principal"):
+                if label in ("Balance", "EMI", "Principal", "Total", "Premium", "Down payment", "Sum assured"):
                     valid = re.fullmatch(r"(?:INR|₹|Rs\.?)?\s*(?:\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})*,\d{3})(\.\d{1,2})?", value, re.I)
-                elif label == "Statement date":
+                elif label in ("Statement date", "Start date", "First due", "Warranty expiry"):
                     valid = re.fullmatch(r"\d{4}-\d{2}-\d{2}", value)
-                elif label == "Tenure":
+                elif label == "Frequency":
+                    valid = re.fullmatch(r"monthly|quarterly|annual(?:ly)?|yearly", value, re.I)
+                elif label in ("Bank", "Card product", "Network"):
+                    valid = re.fullmatch(r"[a-zA-Z][a-zA-Z .&+()-]{1,59}", value)
+                elif label == "Reference":
+                    valid = value
+                elif label in ("Tenure", "Payment term", "Policy term", "Warranty term"):
                     valid = re.fullmatch(r"\d+\s*(?:months?|years?)", value, re.I)
                 else:
                     valid = re.fullmatch(r"\d+(?:\.\d+)?\s*%", value)
@@ -81,6 +102,7 @@ def holdings(pages):
     from decimal import Decimal
     rows = {}
     columns = None
+    section = None
     aliases = [
         {"isin", "isin code"},
         {"name", "security", "security name", "name of security", "scheme name", "company name"},
@@ -95,20 +117,30 @@ def holdings(pages):
                 continue
             if len(line) > 1000:
                 raise ValueError()
+            if re.fullmatch(r"(?:(?:NSDL|CDSL)\s+)?(?:eCAS|Consolidated Account Statement)", line, re.I):
+                continue
+            if line.lower() in {"equity", "equities", "equity shares", "bonds", "debentures", "bonds and debentures"}:
+                section = "Stock" if line.lower().startswith("equ") else "Bond"
+                columns = None
+                continue
             sep = "|" if "|" in line else "\t" if "\t" in line else ","
-            if sep != "," or line.count(",") >= 4:
+            if sep != "," or line.count(",") >= (3 if section else 4):
                 cells = [v.strip() for v in next(csv.reader([line], delimiter=sep, strict=True))]
                 headings = [re.sub(r"[^a-z]+", " ", v.lower()).strip() for v in cells]
                 if "isin" in headings or "isin code" in headings:
                     columns = []
                     for choices in aliases:
-                        index, = [n for n, heading in enumerate(headings) if heading in choices]
+                        indices = [n for n, heading in enumerate(headings) if heading in choices]
+                        if not indices and choices == aliases[2] and section:
+                            columns.append(None)
+                            continue
+                        index, = indices
                         columns.append(index)
                     width = len(cells)
                     continue
                 if columns and len(cells) != width:
                     raise ValueError()
-                isin, name, kind, units, amount = [cells[i] for i in columns] if columns else cells
+                isin, name, kind, units, amount = [cells[i] if i is not None else section for i in columns] if columns else cells
             elif line.lower() == "isin name type units value":
                 continue
             else:
@@ -116,6 +148,8 @@ def holdings(pages):
                 if not match:
                     raise ValueError()
                 isin, name, kind, units, amount = match.groups()
+            if section and KINDS[kind.lower()] != section:
+                raise ValueError()
             isin = isin.upper()
             if not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", isin) or isin in rows or len(rows) >= 500:
                 raise ValueError()

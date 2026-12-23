@@ -87,6 +87,7 @@ def validate():
     suite = unittest.TestSuite()
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_portfolio_import"] = "US-05-02"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_payslip_import"] = "US-05-05"
+    automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_document_plans"] = "US-05-05"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_saved_payslip"] = "US-05-05"
     for selector, story in automated.items():
         tests = unittest.defaultTestLoader.loadTestsFromName(selector)

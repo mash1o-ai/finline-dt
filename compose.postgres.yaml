@@ -9,6 +9,7 @@ x-backend: &backend
     POSTGRES_USER: finlife
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in a private environment file}
     FINLIFE_PUBLIC_ORIGIN: ${FINLIFE_PUBLIC_ORIGIN:?Set the public HTTPS origin}
+    FINLIFE_BRAVE_SEARCH_KEY: ${FINLIFE_BRAVE_SEARCH_KEY:-}
 
 services:
   db:

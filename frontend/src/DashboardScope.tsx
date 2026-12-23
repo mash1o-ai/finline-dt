@@ -1,3 +1,4 @@
+import {Warranties} from './DocumentPlan'
 import { createPortal } from 'react-dom'
 import React, { useEffect, useState } from 'react'
 import { request, SessionError } from './api'
@@ -34,6 +35,7 @@ export function DashboardScope({ onSessionExpired, navigate, page }: { navigate:
       {families.map(family => <option value={family.id} key={family.id}>Family · {family.name}</option>)}
     </select>, document.getElementById('scope')!)}
     {scope && <div className="heading"><div><h2>Our family plan</h2><p>Shared items and contributions only</p></div><button onClick={() => navigate('family')}>{families.find(row=>row.id===scope)?.role === 'admin' ? 'Manage members' : 'View family'}</button></div>}
+    {!scope && <Warranties navigate={navigate}/>}
     {scope ? <FamilyReport key={scope} familyId={scope} onSessionExpired={onSessionExpired} /> :
       <Dashboard navigate={navigate} onSessionExpired={onSessionExpired} />}
   </>

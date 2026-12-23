@@ -1,3 +1,4 @@
+import {Warranties} from './DocumentPlan'
 import React, { useEffect, useState } from 'react'
 
 import { request, recordChanges, sessionChanges, SessionError, type Session } from './api'
@@ -128,6 +129,7 @@ export function App() {
         {hidden && <p className="panel">Your financial details are hidden. Select Show amounts to resume.</p>}
         <div id="page-start" tabIndex={-1} className="content" hidden={hidden}>
         <h1 className="sr">Signed in as {session.username}</h1>
+        {page === "calendar" && <Warranties navigate={navigate} all/>}
         {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page.startsWith('documents') ? Documents : page.startsWith('loans') ? Loans : page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
           setSession(null)
           navigate('dashboard')

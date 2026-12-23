@@ -345,6 +345,21 @@ def forecast_router(engine, identity, clock, preview_origin):
         with locked_write(engine) as connection:
             return save_revision(connection, instrument_id, body, user, key)
 
+    @router.post("/loan-plans")
+    def plan(body: LoanPlan, user=Depends(write_identity),
+             key: str = Header(alias="Idempotency-Key", min_length=1, max_length=80)):
+        with locked_write(engine) as connection:
+            return apply_plan(connection, body, user, key)
+
+    save_revision, apply_plan = loan_operations(clock)
+    return router
+
+
+def loan_operations(clock):
+    """Use the same repayment rules inside standalone and document transactions."""
+    def today():
+        return datetime.fromtimestamp(clock(), UTC).date()
+
     def save_revision(connection, instrument_id, body, user, key, plan=None):
         instrument = owned_instrument(connection, user["id"], instrument_id)
         if instrument["category"] != "liability" or instrument["archived"]:
@@ -435,98 +450,94 @@ def forecast_router(engine, identity, clock, preview_origin):
         )
         return {"id": result.scalar_one(), "status": status, "terms": terms, "previous_schedule": previous}
 
-    @router.post("/loan-plans")
-    def plan(body: LoanPlan, user=Depends(write_identity),
-             key: str = Header(alias="Idempotency-Key", min_length=1, max_length=80)):
+    def apply_plan(connection, body, user, key):
         owner = user["id"]
         instrument_id = body.instrument_id or cash_creation_id("loan", owner, "", key)
-        with locked_write(engine) as connection:
-            inputs = body.model_dump(mode="json", exclude={"approved"})
-            saved = connection.exec_driver_sql(
-                "SELECT terms FROM loan_schedule_revision WHERE instrument_id = ? AND request_key = ?",
-                (instrument_id, key),
-            ).first()
-            if saved:
-                owned_instrument(connection, owner, instrument_id)
-                if json.loads(saved[0]).get("plan") != inputs:
-                    raise HTTPException(409)
-                return {"instrument_id": instrument_id}
-            minimum = max(today(), body.effective_on)
-            if body.first_due < minimum or body.first_due.year > 9949:
-                raise HTTPException(422)
-            rate = LoanRate(product=body.kind, jurisdiction="IN", mode="fixed", as_of=body.effective_on,
-                            contracted_percent=body.percent, reset_on=body.effective_on,
-                            outstanding_paise=body.principal, remaining_months=body.months, repayment_treatment="emi")
-            result = repayment_preview(rate, loan_rate(rate, []))
-            if not result or result["status"] != "illustrative":
-                raise HTTPException(422)
-            existing = []
-            anchor = body.first_due
-            if body.instrument_id:
-                item = owned_instrument(connection, owner, instrument_id)
-                if item["category"] != "liability" or item["archived"] or item["kind"] != body.kind:
-                    raise HTTPException(409)
-                if any(c["instrument_id"] == instrument_id and c["kind"] == "debt_payment" and not c["closed_on"]
-                       for c in owner_commitments(connection, owner)):
-                    raise HTTPException(409)
-                history = loan_history(connection, owner, instrument_id)
-                if any((row["terms"].get("effective_on") or "") > body.effective_on.isoformat() for row in history):
-                    raise HTTPException(409)
-                # A February reset must not permanently shift a month-end due day.
-                for prior in history:
-                    plan = prior["terms"].get("plan")
-                    if plan:
-                        anchor = max(anchor, date.fromisoformat(plan["first_due"]), key=lambda d: d.day)
-                existing = connection.exec_driver_sql(
-                    "SELECT id, revision, due_on FROM cash_event WHERE instrument_id = ? AND cancelled_at IS NULL "
-                    "AND kind = 'debt_payment' AND due_on >= ? ORDER BY due_on, id",
-                    (instrument_id, minimum.isoformat()),
-                ).mappings().all()
-                if existing and existing[0]["due_on"] != body.first_due.isoformat():
-                    raise HTTPException(409)
-                if connection.exec_driver_sql(
-                    "SELECT 1 FROM cash_settlement s JOIN cash_event e ON e.id = s.event_id WHERE e.instrument_id = ? "
-                    "AND e.kind = 'debt_payment' AND e.due_on >= ? LIMIT 1", (instrument_id, minimum.isoformat())
-                ).first():
-                    raise HTTPException(409)
-            changes = []
-            dates = scheduled_dates(anchor, body.first_due - timedelta(days=1), date.max, "monthly")
-            for index in range(max(len(existing), result["months"])):
-                row = existing[index] if index < len(existing) else None
-                ref = {"event_id": row["id"], "revision": row["revision"]} if row else {}
-                if index >= result["months"]:
-                    changes.append(LoanInstalment(action="cancel", **ref))
-                    continue
-                due = next(dates)
-                if row:
-                    due = date.fromisoformat(row["due_on"])
-                amount = result["final_emi_paise"] if index == result["months"] - 1 else result["emi_paise"]
-                if amount > 1_000_000_000_000_000:
-                    raise HTTPException(422)
-                changes.append(LoanInstalment(action="replace" if row else "add", due_on=due,
-                                              amount_paise=amount, **ref))
-            if len(changes) > 600:
+        inputs = body.model_dump(mode="json", exclude={"approved"})
+        saved = connection.exec_driver_sql(
+            "SELECT terms FROM loan_schedule_revision WHERE instrument_id = ? AND request_key = ?",
+            (instrument_id, key),
+        ).first()
+        if saved:
+            owned_instrument(connection, owner, instrument_id)
+            if json.loads(saved[0]).get("plan") != inputs:
                 raise HTTPException(409)
-            due_dates = [change.due_on for change in changes if change.due_on]
-            if due_dates != sorted(set(due_dates)):
-                raise HTTPException(409)
-            if body.approved is None:
-                return {"schedule": changes, "repayment": result}
-            if changes != body.approved:
-                raise HTTPException(409)
-            if not body.instrument_id:
-                connection.exec_driver_sql(
-                    "INSERT INTO instrument (id, owner_id, label, category, kind, notes, rate_type) "
-                    "VALUES (?, ?, ?, 'liability', ?, '', ?)",
-                    (instrument_id, owner, body.label, body.kind, body.rate_type),
-                )
-            connection.exec_driver_sql(
-                "INSERT INTO valuation (instrument_id, observed_on, amount_paise) VALUES (?, ?, ?)",
-                (instrument_id, body.effective_on.isoformat(), body.principal),
-            )
-            revision = LenderRevision(source=body.source, effective_on=body.effective_on, reset_on=body.effective_on,
-                                      treatment="emi", verified=True, rate=rate, instalments=changes)
-            save_revision(connection, instrument_id, revision, user, key, inputs)
             return {"instrument_id": instrument_id}
-
-    return router
+        minimum = max(today(), body.effective_on)
+        if body.first_due < minimum or body.first_due.year > 9949:
+            raise HTTPException(422)
+        rate = LoanRate(product=body.kind, jurisdiction="IN", mode="fixed", as_of=body.effective_on,
+                        contracted_percent=body.percent, reset_on=body.effective_on,
+                        outstanding_paise=body.principal, remaining_months=body.months, repayment_treatment="emi")
+        result = repayment_preview(rate, loan_rate(rate, []))
+        if not result or result["status"] != "illustrative":
+            raise HTTPException(422)
+        existing = []
+        anchor = body.first_due
+        if body.instrument_id:
+            item = owned_instrument(connection, owner, instrument_id)
+            if item["category"] != "liability" or item["archived"] or item["kind"] != body.kind:
+                raise HTTPException(409)
+            if any(c["instrument_id"] == instrument_id and c["kind"] == "debt_payment" and not c["closed_on"]
+                   for c in owner_commitments(connection, owner)):
+                raise HTTPException(409)
+            history = loan_history(connection, owner, instrument_id)
+            if any((row["terms"].get("effective_on") or "") > body.effective_on.isoformat() for row in history):
+                raise HTTPException(409)
+            # A February reset must not permanently shift a month-end due day.
+            for prior in history:
+                plan = prior["terms"].get("plan")
+                if plan:
+                    anchor = max(anchor, date.fromisoformat(plan["first_due"]), key=lambda d: d.day)
+            existing = connection.exec_driver_sql(
+                "SELECT id, revision, due_on FROM cash_event WHERE instrument_id = ? AND cancelled_at IS NULL "
+                "AND kind = 'debt_payment' AND due_on >= ? ORDER BY due_on, id",
+                (instrument_id, minimum.isoformat()),
+            ).mappings().all()
+            if existing and existing[0]["due_on"] != body.first_due.isoformat():
+                raise HTTPException(409)
+            if connection.exec_driver_sql(
+                "SELECT 1 FROM cash_settlement s JOIN cash_event e ON e.id = s.event_id WHERE e.instrument_id = ? "
+                "AND e.kind = 'debt_payment' AND e.due_on >= ? LIMIT 1", (instrument_id, minimum.isoformat())
+            ).first():
+                raise HTTPException(409)
+        changes = []
+        dates = scheduled_dates(anchor, body.first_due - timedelta(days=1), date.max, "monthly")
+        for index in range(max(len(existing), result["months"])):
+            row = existing[index] if index < len(existing) else None
+            ref = {"event_id": row["id"], "revision": row["revision"]} if row else {}
+            if index >= result["months"]:
+                changes.append(LoanInstalment(action="cancel", **ref))
+                continue
+            due = next(dates)
+            if row:
+                due = date.fromisoformat(row["due_on"])
+            amount = result["final_emi_paise"] if index == result["months"] - 1 else result["emi_paise"]
+            if amount > 1_000_000_000_000_000:
+                raise HTTPException(422)
+            changes.append(LoanInstalment(action="replace" if row else "add", due_on=due,
+                                          amount_paise=amount, **ref))
+        if len(changes) > 600:
+            raise HTTPException(409)
+        due_dates = [change.due_on for change in changes if change.due_on]
+        if due_dates != sorted(set(due_dates)):
+            raise HTTPException(409)
+        if body.approved is None:
+            return {"schedule": changes, "repayment": result}
+        if changes != body.approved:
+            raise HTTPException(409)
+        if not body.instrument_id:
+            connection.exec_driver_sql(
+                "INSERT INTO instrument (id, owner_id, label, category, kind, notes, rate_type) "
+                "VALUES (?, ?, ?, 'liability', ?, '', ?)",
+                (instrument_id, owner, body.label, body.kind, body.rate_type),
+            )
+        connection.exec_driver_sql(
+            "INSERT INTO valuation (instrument_id, observed_on, amount_paise) VALUES (?, ?, ?)",
+            (instrument_id, body.effective_on.isoformat(), body.principal),
+        )
+        revision = LenderRevision(source=body.source, effective_on=body.effective_on, reset_on=body.effective_on,
+                                  treatment="emi", verified=True, rate=rate, instalments=changes)
+        save_revision(connection, instrument_id, revision, user, key, inputs)
+        return {"instrument_id": instrument_id}
+    return save_revision, apply_plan
