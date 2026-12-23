@@ -1,6 +1,6 @@
 # FinLife
 
-**Current stage · M2 documents and What-if simulator.** [Build order](docs/04-develop/m2-implementation-plan.md) · [Architecture](docs/03-design/HLD.md#m2-architecture) · [Module design](docs/03-design/foundation-lld.md#m2-module-design) · [Test matrix](docs/05-test/TDD.md#m2-story-acceptance-matrix) · [Live API and Swagger draft](docs/04-develop/m2-api.md)
+**Current stage · M2 documents, What-if simulator and offline model settings.** [Build order](docs/04-develop/m2-implementation-plan.md) · [Architecture](docs/03-design/HLD.md#m2-architecture) · [Module design](docs/03-design/foundation-lld.md#m2-module-design) · [Test matrix](docs/05-test/TDD.md#m2-story-acceptance-matrix) · [Live API and Swagger draft](docs/04-develop/m2-api.md)
 
 FinLife is an India-first personal finance platform for tracking net worth, upcoming commitments, and how income covers obligations.
 

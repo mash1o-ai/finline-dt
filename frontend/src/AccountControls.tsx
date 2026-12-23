@@ -1,3 +1,4 @@
+import {ModelSettings} from './ModelSettings'
 import React, { useEffect, useState } from 'react'
 import { ApiError, request, SessionError, type Session } from './api'
 
@@ -44,6 +45,7 @@ export function AccountControls({ session, onSessionExpired }: { session: Sessio
 
   return <section className="inventory" aria-label="Account and data controls">
     <h2>Account and data</h2>
+    <ModelSettings csrf={session.csrf_token} expired={onSessionExpired}/>
     {error && <p role="alert">{error}</p>}
     <h3>Download records</h3>
     <p>Choose whose records to include. Keep the downloaded file private.</p>

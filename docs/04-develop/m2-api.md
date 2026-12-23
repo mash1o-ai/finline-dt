@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus seven document and two scenario operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus seven document, two scenario and five profile operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -80,3 +80,21 @@ Use a single consolidated position per ISIN, with total market value in INR. Inc
 POST multipart data to `/api/v1/documents/portfolio` with file and observed_on. After reviewing all matches, repeat with approval set to the returned revision. The original file is transient. Revision 0011 stores dated units, ISIN and valuation per instrument. Each new investment starts private. Existing grants continue to apply to updated values. Match by ISIN first. Verify proposed exact name and type links to previously unlinked investments. Cancel if a suggested creation would duplicate a differently named manual record. Use a later statement date to update a previously imported holding.
 
 Invalid rows and repeated ISINs reject the full file. Ambiguous matches, changed same-day snapshots and stale actionable previews block confirmation. Older rows and unchanged snapshots are skipped. Absent previously imported holdings stay in inventory. No sales, cash movements, taxable gains or transaction histories are inferred.
+
+## Offline model profiles
+
+Open **Account and data → AI models and privacy**. Add Brief, test it with sample data, then activate it. Choose one scope and select **Allow once and summarize**. Compare the same snapshot with Detailed. Both use built-in deterministic templates. The app has no live LLM connection, key entry, provider endpoint or automatic fallback. Hosted demo verifies that the local policy blocks processing even when a client attempts to allow it.
+
+The live contract is a restricted subset of the design proposal. Paths below are relative to `/api/v1/model-profiles`. The server chooses the runtime. Profile definitions are immutable, and removing and recreating a profile assigns a new ID. All operations require a signed-in owner. Writes require the existing origin and CSRF checks.
+
+| Method | Purpose |
+| --- | --- |
+| GET collection | List the current user's profiles, status and last decision. |
+| POST collection | Add one of `brief`, `detailed` or `hosted-demo` in the model field. Duplicate adds return the existing profile. |
+| POST /{profile_id}/actions | Set action to test, activate or disable. Activation requires a test and clears previous decisions. Disabled profiles need a fresh test. |
+| POST /{profile_id}/consents | Set decision to allow_once with scope and optional resource_id. The same request returns a summary. Decline and revoke take no resource ID. |
+| DELETE /{profile_id} | Remove profile and cascade its last decision. |
+
+The personal forecast scope (`forecast`) uses opening and closing cash and warning count for 90 days. For `family`, select a current family ID to compare eligible pledges and projected shared bill gaps. Exclude names, member IDs, notes, accounts and private funding links. For `record`, select an owned active instrument to obtain its latest dated value. For `document`, select an owned file to count extracted fields. No document excerpts are used.
+
+A single database transaction checks active profile and resource access before producing a local summary. Only the most recent decision metadata is kept, including scope, resource ID and time. No reusable permission, generated text or prompt is stored. Repeat analysis requires another explicit request. Changing profiles, disabling or deleting removes the corresponding decision. Revoke clears the displayed summary and replaces the decision with a revocation. Real model runtimes, credentials, hosted consent lifetimes and document retrieval require separate work.

@@ -23,6 +23,7 @@ from starlette.exceptions import HTTPException as StarletteError
 from .account_controls import account_controls_router
 from .api_docs import install_docs
 from .documents import documents_router
+from .model_profiles import profiles_router
 from .calendar_planning import calendar_router
 from .dashboard import dashboard_router
 from .families import family_router
@@ -270,6 +271,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
     app.include_router(forecast_router(engine, identity, clock, preview_origin))
     app.include_router(dashboard_router(engine, identity, clock))
     app.include_router(documents_router(engine, identity, clock, preview_origin))
+    app.include_router(profiles_router(engine, identity, clock, preview_origin))
     install_docs(app, cookie_name, ERRORS)
 
     if static_dir and static_dir.is_dir():

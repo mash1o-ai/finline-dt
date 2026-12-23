@@ -151,3 +151,71 @@ class FamilyPlanningAcceptanceTest(TestCase):
         self.assertIsNone(records[bill]["payer"])
         self.assertEqual(records[bill]["projected_gap_paise"], 2_500_000)
         self.assertEqual(records[goal]["projected_gap_paise"], 500_000)
+
+    def profile(self, model):
+        path = "/model-profiles"
+        p = self.call(self.admin, "POST", path, {"model": model}, 201)
+        url = path + "/" + p["id"]
+        self.call(self.admin, "POST", url+"/actions", {"action":"activate"}, 409)
+        checked = self.call(self.admin, "POST", url+"/actions", {"action":"test"})
+        self.assertEqual(checked["status"], "tested")
+        self.call(self.admin, "POST", url+"/actions", {"action":"activate"})
+        return url
+
+    def test_model_switch(self):
+        account = self.instrument(self.admin, "account", "Bank")
+        self.call(self.admin, "POST", "/instruments/"+account+"/valuations",
+                  {"observed_on":"2027-01-05", "amount_paise": 123400}, 201)
+        before = self.call(self.admin, "GET", "/forecast")
+        decision = {"scope":"forecast", "decision":"allow_once"}
+        first = self.profile("brief")
+        a = self.call(self.admin, "POST", first+"/consents", decision)
+        second = self.profile("detailed")
+        b = self.call(self.admin, "POST", second+"/consents", decision)
+        self.assertEqual(a["facts"], b["facts"])
+        self.assertEqual(a["facts"]["opening_paise"], 123400)
+        self.assertNotEqual(a["summary"], b["summary"])
+        self.assertEqual(b["model"], "detailed")
+        record = self.call(self.admin, "POST", second+"/consents",
+                           dict(decision, scope="record", resource_id=account))
+        self.assertEqual(record["facts"], {"value_paise":123400})
+        file = self.admin.post("/api/v1/documents", data={"instrument_id":account, "kind":"Statement"},
+                               files={"file":("private.txt",b"Balance: 1234","text/plain")}).json()
+        doc = dict(decision, scope="document", resource_id=file["id"])
+        evidence = self.call(self.admin, "POST", second+"/consents", doc)
+        self.assertEqual(evidence["facts"], {"extracted_fields":1})
+        self.assertNotIn("private.txt", str(evidence))
+        self.call(self.admin, "DELETE", "/documents/"+file["id"], status=204)
+        self.call(self.admin, "POST", second+"/consents", doc, 404)
+        self.assertEqual(before, self.call(self.admin, "GET", "/forecast"))
+        self.call(self.admin, "POST", first+"/consents", decision, 409)
+        self.assertEqual(self.call(self.member, "GET", "/model-profiles"), [])
+        self.call(self.member, "DELETE", second, status=404)
+        self.call(self.admin, "POST", second+"/actions", {"action":"disable"})
+        self.call(self.admin, "POST", second+"/consents", decision, 409)
+        self.call(self.admin, "DELETE", second, status=204)
+
+    def test_hosted_decline(self):
+        from unittest.mock import patch
+        with patch("socket.socket.connect", side_effect=AssertionError("unexpected network")) as connect:
+            url = self.profile("hosted-demo")
+            result = self.call(self.admin, "POST", url+"/consents", {"decision":"decline","scope":"forecast"})
+            self.assertEqual(result["facts"], {})
+            self.call(self.admin, "POST", url+"/consents", {"decision":"allow_once","scope":"forecast"}, 403)
+            self.call(self.admin, "POST", "/model-profiles", {"model":"brief","api_key":"disallowed"}, 422)
+            connect.assert_not_called()
+
+    def test_model_family_scope(self):
+        private = self.instrument(self.member, "account", "Secret bank")
+        bill = self.create("bill", 1000000, due_on="2027-01-10")["id"]
+        self.pledge(self.member, bill, 500000)
+        path = self.profile("brief")+"/consents"
+        decision = {"decision":"allow_once","scope":"family","resource_id":self.family}
+        result = self.call(self.admin, "POST", path, decision)
+        self.assertEqual(result["facts"], {"pledged_paise":500000,"projected_gap_paise":500000})
+        self.assertNotIn(private, str(result))
+        self.assertNotIn("Secret bank", str(result))
+        self.call(self.admin, "POST", path, dict(decision,scope="record",resource_id=private), 404)
+        self.call(self.admin, "POST", path, dict(decision,resource_id="other"), 404)
+        self.call(self.admin, "POST", path, {"decision":"revoke"}, 200)
+        self.assertEqual(self.call(self.admin, "GET", "/model-profiles")[0]["decision"], "revoke")

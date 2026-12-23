@@ -586,7 +586,7 @@ Run the same authorized snapshot using two compatible profiles.
 **Expected result**
 Show the active model and preserve deterministic forecast totals.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-14"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-14"
 "US-14-02 · Control hosted disclosure","BR-14 · User-configurable AI models
 
 As a FinLife user, I want to control hosted disclosure.
@@ -597,7 +597,7 @@ Select a hosted profile and decline financial data sharing.
 **Expected result**
 Send no financial context or excerpts and use no hosted fallback.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-14"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-14"
 "US-14-03 · Protect private family inputs","BR-14 · User-configurable AI models
 
 As a FinLife user, I want to protect private family inputs.
@@ -608,7 +608,7 @@ Analyze a family forecast with a disclosed pledge backed by a private account.
 **Expected result**
 Include the shared pledge and exclude the private account.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-14"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-14"
 "US-13-01 · Ask about an uploaded statement","BR-13 · Document analysis with retrieval and citations
 
 As a FinLife user, I want to ask about an uploaded statement.
