@@ -12,7 +12,7 @@ test('same-origin foundation runs with external browser requests blocked', async
   await page.getByLabel('Username').fill('demo')
   await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await page.getByText('Technical tools', {exact:true}).click()
+  await expect(page.getByText('Technical tools', {exact:true})).toBeVisible()
   await page.getByRole('button', { name: 'Open sample record' }).click()
   await expect(page.getByText('Protected synthetic record')).toBeVisible()
   await page.getByRole('button', { name: 'Diagnostics' }).click()

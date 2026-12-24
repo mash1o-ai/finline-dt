@@ -56,7 +56,7 @@ test('M1 screen review at desktop and mobile widths', async ({page}, info)=>{
   for (const title of ['Investments','Liabilities']) {
     await click(title)
     await expect(page.getByRole('heading',{name:title})).toBeVisible()
-    await page.locator('.dashboard details summary').last().click()
+    await expect(page.locator('.dashboard details')).toHaveCount(0)
     await review(title)
   }
   await page.getByLabel('Dashboard scope').selectOption({label:'Family · Our household'})

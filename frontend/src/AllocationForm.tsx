@@ -43,8 +43,7 @@ export function AllocationForm({ allocation, sources, priority, busy, submit, sh
     key: a.income_id, income: a.income_id, amount: (a.requested_paise / 100).toFixed(2),
   })))
 
-  return <details>
-    <summary>Assign income</summary>
+  return <div className="data-block"><h4>Assign income</h4>
     <p>Lower priority numbers are funded first. At the same priority, the earlier bill is funded first.</p>
     <form aria-label="Income assignments" onSubmit={e => {
       e.preventDefault()
@@ -73,5 +72,5 @@ export function AllocationForm({ allocation, sources, priority, busy, submit, sh
       {sources.find(source => source.id === assignment.income_id)?.label ?? 'Income'} · Requested {showMoney(assignment.requested_paise)}
       {' · Covered ' + showMoney(assignment.covered_paise) + ' · ' + reasons[assignment.reason]}
     </li>)}</ul>}
-  </details>
+  </div>
 }

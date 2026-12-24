@@ -84,6 +84,10 @@ class ValuationInput(BaseModel):
     amount_paise: Money | None
 
 
+class InstrumentCreate(InstrumentInput):
+    initial_valuation: ValuationInput | None = None
+
+
 class SharedItem(BaseModel):
     label: str
     category: Category
@@ -284,7 +288,7 @@ def inventory_router(engine, identity, clock, preview_origin):
                 ))
 
     @router.post("/instruments", response_model=InstrumentView, status_code=201)
-    def create(body: InstrumentInput, user=Depends(write_identity)):
+    def create(body: InstrumentCreate, user=Depends(write_identity)):
         instrument_id = uuid4().hex
         with locked_write(engine) as connection:
             check_link(connection, user["id"], body.related_id)
@@ -294,6 +298,12 @@ def inventory_router(engine, identity, clock, preview_origin):
                 "matures_on, cost_basis_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (instrument_id, user["id"], *item_values(body)),
             )
+            if body.initial_valuation is not None:
+                initial = body.initial_valuation
+                connection.exec_driver_sql(
+                    "INSERT INTO valuation (instrument_id, observed_on, amount_paise) VALUES (?, ?, ?)",
+                    (instrument_id, initial.observed_on.isoformat(), initial.amount_paise),
+                )
             return owner_view(connection, user["id"], instrument_id, today())
 
     @router.patch("/instruments/{instrument_id}", response_model=InstrumentView)

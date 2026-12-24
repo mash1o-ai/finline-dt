@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import React,{useState} from 'react'
 import {ApiError,request,SessionError} from './api'
 import {paise} from './amount'
@@ -13,7 +14,6 @@ export function Payslip({items,csrf,saved,expired,documentId}:{items:Item[];csrf
   const [values,setValues] = useState<Record<string,string>>({})
   const [error,setError] = useState('')
   const [busy,setBusy] = useState(false)
-  const [more,setMore] = useState(false)
   const active = destinations.filter(k=>k==='Salary'||values[k]||values['Employer '+k])
   async function submit(form:HTMLFormElement){
     setBusy(true);setError('')
@@ -32,7 +32,7 @@ export function Payslip({items,csrf,saved,expired,documentId}:{items:Item[];csrf
         data.set('approval',JSON.stringify({digest:review.digest,paid_on:source.get('date'),targets,amounts}))
       }
       const result = await request<Review>('/documents/payroll',{method:'POST',headers:{'X-CSRF-Token':csrf},body:data})
-      if(review){form.reset();setReview(undefined);setMore(false);saved();return}
+      if(review){form.reset();form.closest("dialog")?.close();setReview(undefined);saved();return}
       setReview(result)
       setValues(Object.fromEntries(result.rows.map(r=>[r.label,r.amount_paise===null?'':(r.amount_paise/100).toFixed(2)])))
     }catch(e){
@@ -42,13 +42,12 @@ export function Payslip({items,csrf,saved,expired,documentId}:{items:Item[];csrf
         e instanceof Error?e.message:'Try again.')
     }finally{setBusy(false)}
   }
-  return <details className="panel">
-    <summary>{documentId?'Use this file as a payslip':'Import a salary slip'}</summary>
+  return <TaskDialog preserveDraft title={<>{documentId?'Use this file as a payslip':'Import a salary slip'}</>}>
     <p>Review salary, retirement contributions, insurance and tax together. Only net pay counts as cash received.</p>
     <form className="payslip-form" onSubmit={e=>{e.preventDefault();void submit(e.currentTarget)}}>
       <fieldset disabled={busy}>
         {!documentId && <label>Payslip file · searchable PDF or UTF-8 text, no password, up to 2 MB and 30 pages
-          <input type="file" name="file" accept=".pdf,.txt" required onChange={()=>{setReview(undefined);setError('');setMore(false)}}/>
+          <input type="file" name="file" accept=".pdf,.txt" required onChange={()=>{setReview(undefined);setError('')}}/>
         </label>}
         {review && <>
           <h3>Review amounts in INR</h3>
@@ -57,14 +56,12 @@ export function Payslip({items,csrf,saved,expired,documentId}:{items:Item[];csrf
           <label>Date salary was received<input type="date" name="date" required defaultValue={review.paid_on??''} max={new Date().toISOString().slice(0,10)}/></label>
           <div className="payslip-fields">{fields.map(label=>{
             const row = review.rows.find(r=>r.label===label)
-            if(!more && !row && label!=='Net pay' && label!=='Gross pay')return null
             return <div key={label}>
               <label>{label}<input inputMode="decimal" required={label==='Net pay'} value={values[label]??''}
                 onChange={e=>setValues({...values,[label]:e.target.value})}/></label>
               {row && <small>{row.page && 'Page '+row.page+' · '}{row.source}</small>}
             </div>
           })}</div>
-          {!more && <button type="button" className="link" onClick={()=>setMore(true)}>Add missing components</button>}
           <h3>Where to record these amounts</h3>
           <div className="payslip-fields">{active.map(k=>{
             const options = items.filter(i=>!i.archived && (k==='Insurance'?i.category==='insurance':i.kind===k))
@@ -83,5 +80,5 @@ export function Payslip({items,csrf,saved,expired,documentId}:{items:Item[];csrf
         {review && <button type="button" className="link" onClick={()=>{setReview(undefined);setError('')}}>Cancel review</button>}
       </fieldset>
     </form>
-  </details>
+  </TaskDialog>
 }

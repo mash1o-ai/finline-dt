@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import {CardPlanner} from './CardPlanner'
 import {DocumentPlan,Summary,type Plan} from './DocumentPlan'
 import {Payslip} from './Payslip'
@@ -101,7 +102,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
       <article className="panel">
         <h3>Attach a document</h3>
         <p>Use an insurance record for a policy, a credit card for a card statement, or a Shopping bill or EMI purchase for a receipt. Attach the warranty to the same purchase.</p>
-        <details><summary>Create a linked record</summary>
+        <TaskDialog key={"link-" + target} error={error} title="Create a linked record">
           <form onSubmit={e=>{
             e.preventDefault()
             const data=new FormData(e.currentTarget)
@@ -117,7 +118,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
               <option value="liability/Credit card">Credit card</option></select></label>
             <button disabled={busy}>Create record</button>
           </form>
-        </details>
+        </TaskDialog>
         <label>Linked record<select disabled={busy} value={target} onChange={e=>{setTarget(e.target.value);select('');setMessage('')}}>
           <option value="">All records · choose one to upload</option>
           {items.map(i=><option key={i.id} value={i.id}>{i.label} · {i.kind}{i.archived?' (archived)':''}</option>)}
@@ -160,9 +161,9 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
           <p>{items.find(i=>i.id===file.instrument_id)?.label} · {file.kind} · {file.uploaded_at.slice(0,10)} · {file.state}</p></div>)}
       </article>
     </div>
-    {!!plans.length && <details className="panel"><summary>Plan history</summary>
+    {!!plans.length && <div className="data-block"><h4>Plan history</h4>
       {plans.filter(p=>!target || p.instrument_id===target).map((p,i)=><Summary key={i} plan={p}/>)}
-    </details>}
+    </div>}
     {doc && item && <article className="panel" key={doc.id+doc.target_revision+doc.state}>
       <div className="heading"><h3 id="review-title" tabIndex={-1}>{doc.name} · {item.label}</h3>
         <a href={'/api/v1'+path+'/content'} download={doc.name}>Download original</a></div>
@@ -187,8 +188,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
         <button disabled={busy} type="button" className="link" onClick={()=>decide(false)}>Dismiss suggestion</button>
       </form>}
       </>}
-      <details>
-        <summary>Change linked record or view history</summary>
+      <TaskDialog key={"link-" + target} error={error} title="Change linked record or view history">
         {doc.history.map((entry,i)=><p key={i}>Previously linked · {entry}</p>)}
         <p>Existing balances stay on the original record. Review this file again after moving it.</p>
         <form onSubmit={e=>{
@@ -205,7 +205,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
           </select></label>
           <button disabled={busy}>Move file</button>
         </form>
-      </details>
+      </TaskDialog>
       <div className="actions">
         <button onClick={()=>navigate('dashboard')}>View Home</button>
         {isLoan && !item.archived && <button onClick={()=>navigate('loans:'+item.id)}>Review EMI schedule</button>}

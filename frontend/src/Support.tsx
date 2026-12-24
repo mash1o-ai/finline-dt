@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import React,{useEffect,useState} from 'react'
 import {request,SessionError,type Session} from './api'
 
@@ -58,6 +59,7 @@ export function Support({session,onSessionExpired,navigate}:{session:Session;onS
         method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf_token,'Idempotency-Key':key},
         body:JSON.stringify(body)})
       if(!ticket){newKey(crypto.randomUUID());selectRef('');setDiagnostics([])}
+      form?.closest('dialog')?.close()
       form?.reset()
       select(result.id);reload()
       window.dispatchEvent(new Event('support-updated'))
@@ -76,7 +78,7 @@ export function Support({session,onSessionExpired,navigate}:{session:Session;onS
       {inbox?.operator && <button aria-pressed={queue} onClick={()=>{setQueue(true);select('')}}>Support queue</button>}
       <button onClick={reload}>Refresh tickets</button>
     </div>
-    {!queue && <details className="panel"><summary>New ticket</summary>
+    {!queue && <TaskDialog error={error} title="New ticket">
       <form onSubmit={e=>{
         e.preventDefault()
         const data=new FormData(e.currentTarget)
@@ -99,7 +101,7 @@ export function Support({session,onSessionExpired,navigate}:{session:Session;onS
           <button>Submit ticket</button>
         </fieldset>
       </form>
-    </details>}
+    </TaskDialog>}
     {queue && <p>Claim a ticket to view its contents. For suspected disclosure or corruption, flag it as urgent and follow the incident procedure.</p>}
     {inbox && !tickets.length && <p>No tickets here yet.</p>}
     {tickets.map(t=><article className="panel" key={t.id}>

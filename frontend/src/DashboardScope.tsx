@@ -106,10 +106,10 @@ function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSess
         <dt>Shared assets</dt><dd>{money(report.current.assets_paise)}</dd>
         <dt>Shared liabilities</dt><dd>{money(report.current.liabilities_paise)}</dd></dl>
       {report.current.missing_count > 0 && <p>{report.current.missing_count} shared balances are unknown.</p>}
-      <details><summary>Included shared balances</summary>
+      <div className="data-block"><h4>Included shared balances</h4>
         <ul>{report.positions.map((item, index) => <li key={index}>{item.label} · {item.source} · {money(item.amount_paise)}
           {item.observed_on && ' on ' + item.observed_on}</li>)}</ul>
-      </details>
+      </div>
       </article></div>
       <Chart title="Current shared position" labels={['Assets', 'Liabilities']}
         series={[{ label: 'Known value', values: [report.current.assets_paise, report.current.liabilities_paise] }]} />
@@ -124,10 +124,10 @@ function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSess
         ? money(report.first_gap.projected_gap_paise) + ' on ' + report.first_gap.date : 'none in this window'}</p>
       <Chart title="Projected shared bill gaps" labels={report.projection.map(row => row.date)}
         series={[{ label: 'Projected gap', values: report.projection.map(row => row.projected_gap_paise) }]} />
-      {report.reminders.length > 0 && <details><summary>Shared reminders</summary>
+      {report.reminders.length > 0 && <div className="data-block"><h4>Shared reminders</h4>
         <ul>{report.reminders.map(bill => <li key={bill.id}>{bill.label} · due {bill.due_on}
           {' · projected gap '}{money(bill.projected_gap_paise)}</li>)}</ul>
-      </details>}
+      </div>}
       {report.bills.length > 0 && <Chart title="Current shared bill funding" labels={report.bills.map(row => row.label + ' · ' + row.due_on)}
         series={[{ label: 'Received', values: report.bills.map(row => row.received_paise) },
           { label: 'Eligible pledges', values: report.bills.map(row => row.eligible_pledged_paise) }]} />}

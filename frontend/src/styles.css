@@ -15,8 +15,6 @@ li { overflow-wrap: anywhere; }
 .families li { margin-block: .5rem; overflow-wrap: anywhere; }
 
 .inventory { margin-block: 1.5rem; padding-top: 1rem; border-top: 1px solid #d5e2dd; }
-.inventory details { padding: .65rem 0; }
-.inventory summary { cursor: pointer; font-weight: 650; }
 .inventory button { margin: .3rem .5rem .3rem 0; }
 .inventory select, .inventory textarea { display: block; max-width: 100%; font: inherit; margin-top: .35rem; }
 .inventory dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .8rem; }
@@ -53,7 +51,7 @@ nav button,.privacy,.link,footer button,.switch button { background:none; color:
 nav button { border-bottom:4px solid transparent; height:100% }
 nav button[aria-pressed=true],nav button:hover { color:#00695e; border-color:#008278 }
 .privacy { margin-left:auto; gap:.4rem }
-.avatar,.hero button,.hero summary { background:#ffd47d; color:#103639 }
+.avatar,.hero button { background:#ffd47d; color:#103639 }
 .avatar { border-radius:50%; width:44px; padding:0 }
 #scope select { background:#dcf5ed; border:0; color:#005b52; font-weight:700; border-radius:2rem; margin:0; max-width:12rem }
 .content { padding:1.35rem 0 3rem }
@@ -68,18 +66,16 @@ h2 { font-size:clamp(1.6rem,3vw,2.1rem); line-height:1.2; letter-spacing:-.03em 
 h3,figcaption { font-size:1.22rem; letter-spacing:-.02em }
 p,.event { color:#496565; font-size:.92rem }
 strong,dd { color:#103639 }
-button,summary,a { cursor:pointer; font-size:.9rem; font-weight:650 }
+button,a { cursor:pointer; font-size:.9rem; font-weight:650 }
 button:hover { filter:brightness(.92) }
 button:disabled { cursor:default }
-a,.link,summary,.positive { color:#006b61 }
+a,.link,.positive { color:#006b61 }
 .negative { color:#ae3219 }
 select,textarea,input:not([type=checkbox],[type=radio]) { width:100%; display:block; margin-top:.4rem; background:white; color:inherit; border:1px solid #86a8a3; border-radius:.55rem; padding:.65rem; font:inherit }
 input[type=checkbox],input[type=radio] { display:inline; width:auto; accent-color:#007267 }
 label { font-weight:600; max-width:30rem }
-form,details[open],.inventory>section,.families>section { background:#f4f9f6; padding:1rem; border-radius:.8rem; margin-block:.8rem }
+form,.inventory>section,.families>section { background:#f4f9f6; padding:1rem; border-radius:.8rem; margin-block:.8rem }
 .login form { background:none; padding:0 }
-details { border-bottom:1px solid #dbe6e1; padding:.75rem 0 }
-.inventory details[open] { padding:1rem }
 .inventory.dashboard { border:0; margin:0; padding:0 }
 .heading { justify-content:space-between; flex-wrap:wrap }
 .grid,.builder { display:grid; grid-template-columns:5fr 3fr; gap:1.25rem; margin:1rem 0 }
@@ -87,9 +83,6 @@ details { border-bottom:1px solid #dbe6e1; padding:.75rem 0 }
 .hero { background:#0e4241 url('./hills.svg') right bottom / 45% auto no-repeat; color:white; border:0 }
 .hero h3 { font-size:clamp(1.45rem,2.6vw,2rem); line-height:1.2; margin-top:.45rem; max-width:75% }
 .hero p { color:#ebfffa; max-width:65% }
-.hero summary { list-style:none; width:fit-content; padding:.65rem 1rem; border-radius:.5rem }
-.hero details { border:0; color:#103639 }
-.hero details[open] p { color:inherit; max-width:none }
 small { font-size:.76rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase }
 .inventory dl { grid-template-columns:1fr minmax(0,auto); gap:0; font-variant-numeric:tabular-nums }
 dt,dd { padding:.65rem 0; border-bottom:1px solid #d9e6df }
@@ -142,8 +135,6 @@ footer button:last-child { margin-left:auto }
   .paper { border:none }
 }
 .preview { background:#e0f2ea; padding:1rem; border-radius:.8rem; margin-bottom:1rem }
-.hero details:not([open]) { display:inline-block; margin-right:.5rem }
-.hero details:first-of-type:not(:last-child) summary { background:transparent; color:#fff; text-decoration:underline; padding-left:0 }
 @media(max-width:580px) {
   .privacy { font-size:0; width:38px; gap:0 }
   .privacy svg { display:block; width:24px }
@@ -178,13 +169,9 @@ footer button:last-child { margin-left:auto }
 .top nav { gap:clamp(.25rem,1vw,1rem) }
 .top nav button:last-child { color:#00685d; font-weight:800 }
 .content>.inventory:not(.dashboard),.content>.families { background:transparent; padding:0; border:none }
-.inventory>section,.families>section,.entry,.inventory>details,.inventory>ul,.loan-layout .panel,.forecast>.forecast-table,.forecast>dl {
+.inventory>section,.families>section,.entry,.inventory>ul,.loan-layout .panel,.forecast>.forecast-table,.forecast>dl {
   background:white; border:1px solid var(--line); padding:clamp(.85rem,2vw,1.5rem); border-radius:1rem
 }
-.inventory>ul { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:.6rem }
-.inventory>ul li { background:#f4f8f6; border-radius:.75rem; padding:.7rem }
-.inventory>ul li button { background:transparent; color:#00685d; display:block; text-align:left; margin:0; padding:.2rem }
-.inventory>ul li:has([aria-pressed=true]) { background:var(--mint) }
 .loan-layout { grid-template-columns:1.25fr 1fr; align-items:start }
 .loan-layout form { margin:0 }
 .loans table { border-collapse:collapse; width:100%; text-align:left; font-variant-numeric:tabular-nums }
@@ -208,11 +195,10 @@ footer button:last-child { margin-left:auto }
 
 /* Reading and keyboard navigation */
 [hidden] { display:none !important }
-body, p, button, label, input, select, textarea, summary, a, .event { font-size:1rem }
-button, input:not([type=checkbox],[type=radio]), select, summary, .dashboard>.actions button, .switch button { min-height:44px }
+body, p, button, label, input, select, textarea, a, .event { font-size:1rem }
+button, input:not([type=checkbox],[type=radio]), select, .dashboard>.actions button, .switch button { min-height:44px }
 input[type=checkbox],input[type=radio] { width:1.3rem; height:1.3rem; vertical-align:middle; margin:0 .5rem 0 0 }
-label:has(input[type=checkbox]),summary { padding-block:.65rem; cursor:pointer }
-summary { line-height:1.5 }
+label:has(input[type=checkbox]) { padding-block:.65rem; cursor:pointer }
 :focus-visible { outline:3px solid #1d5895; outline-offset:3px; box-shadow:0 0 0 3px white }
 #page-start:focus { outline:none; box-shadow:none }
 .skip { position:absolute; left:-10000px }
@@ -222,13 +208,10 @@ summary { line-height:1.5 }
 .top nav button { font-size:1rem; white-space:normal; line-height:1.4 }
 .top nav button[aria-pressed=true] { background:#e9f6f0 }
 .tools { margin-top:1.5rem }
-.tools summary { color:#486261 }
 .workspace footer { margin:0 auto; padding:1rem 0; width:min(1240px,93%); justify-content:space-between }
-.danger summary { color:#982d1a }
 .danger form button { background:#982d1a }
 .find-events { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:1rem }
 .find-events label { margin:0 }
-.inventory details>summary { padding-inline:.25rem }
 .inventory dl { grid-template-columns:minmax(0,1fr) minmax(0,auto); column-gap:.6rem }
 .forecast-table { max-width:100% }
 .dashboard .switch,.dashboard>.actions { max-width:100%; flex-wrap:wrap }
@@ -278,7 +261,7 @@ summary { line-height:1.5 }
 @media screen {
   :root { background:#f4f7f8; color:#142f36; font-family:Inter,system-ui,sans-serif }
   .workspace { --line:#dce5e5; --mint:#dff6ed }
-  .panel,.paper,.hero,.entry,.content>section:not(.dashboard),.inventory>details {
+  .panel,.paper,.hero,.entry,.content>section:not(.dashboard) {
     border-color:var(--line); box-shadow:0 3px 12px #153c4507,0 1px 2px #153c4504
   }
   header { border-color:var(--line) }
@@ -299,8 +282,6 @@ summary { line-height:1.5 }
   .hero small { color:#b0efe0; letter-spacing:.11em }
   .hero h3 { letter-spacing:-.04em }
   .hero button { margin-top:.6rem }
-  .hero .missing:not([open]) summary { background:#064441; color:#fff; text-decoration:underline; text-underline-offset:.2rem }
-  .hero details[open] summary { background:#dff6ed; color:#124639; text-decoration:none }
   .hero h3 { text-wrap:balance }
   .panel h3 { font-weight:700 }
   .event time { padding:.55rem .35rem }
@@ -349,12 +330,11 @@ summary { line-height:1.5 }
   .top .avatar svg { display:none }
   .hero h3,.hero p { max-width:100% }
   .hero::before { background:linear-gradient(90deg,#07554f 55%,transparent 96%) }
-  .hero .missing:not([open]) summary { font-size:.94rem; padding-inline:.6rem }
 }
 @media (prefers-reduced-motion:no-preference) {
   button,input,select { transition:background-color .16s,box-shadow .16s,filter .16s,transform .16s }
   button:active:not(:disabled) { transform:scale(.97) }
-  .content>section,details[open]>:not(summary) { animation:arrive .2s ease-out }
+  .content>section { animation:arrive .2s ease-out }
   @keyframes arrive { from { opacity:.65; transform:translateY(3px) } }
 }
 @media print { .chart-slider,.chart-value { display:none } }
@@ -393,3 +373,36 @@ summary { line-height:1.5 }
 @media(max-width:480px) {
   .payslip-form { padding:.65rem }
 }
+
+/* Task windows and visible financial data */
+body:has(dialog[open]) { overflow:hidden }
+.task-action { margin:.35rem .5rem .35rem 0; max-width:100%; text-align:left; overflow-wrap:anywhere }
+.task-action[id^="cash-event-"] { display:block; width:100%; background:white; color:#005b52; border:1px solid #c9ded8 }
+.task-dialog { width:min(52rem,96vw); max-width:96vw; max-height:90dvh; padding:0 clamp(.75rem,2vw,1.5rem) 1rem; color:#103639; background:white; border:0; border-radius:1rem; overflow-wrap:anywhere; overscroll-behavior:contain; scroll-padding-top:5rem }
+.task-dialog::backdrop { background:rgb(8 38 38 / 52%) }
+.task-header { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:.5rem; background:white; padding:.65rem 0; border-bottom:1px solid #cfdfd9; margin-bottom:.8rem }
+.task-header h3 { margin:0; font-size:1.1rem }
+.task-header button { background:#e2f5ef; color:#005b52 }
+.task-dialog form { max-width:100%; margin-inline:auto }
+.task-dialog :is(input,select,fieldset,label) { min-width:0; max-width:100% }
+.data-block { margin-block:1rem; border-top:1px solid #d1e3dd; padding-top:.75rem; max-height:24rem; overflow:auto }
+.data-block h4,.item-options h4 { margin:.4rem 0 .8rem }
+.data-block table { width:100%; border-collapse:collapse; text-align:left }
+.data-block :is(th,td) { padding:.6rem; border-bottom:1px solid #d1e3dd }
+.data-block th { background:#e2f5ef; color:#103639 }
+#item-valuations { max-height:none }
+#item-valuations td:last-child,#item-valuations th:last-child { text-align:right }
+@media(min-width:700px) {
+  .task-dialog form[aria-label$="inventory item"],.item-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:1rem }
+  .item-options,.item-options h4,.task-dialog form[aria-label$="inventory item"] > button { grid-column:1/-1 }
+}
+
+.hero .data-block { background:white; color:#123639; border-radius:.75rem; padding:1rem }
+.hero .data-block p { color:inherit; max-width:none }
+.data-block:has(form) { max-height:none }
+.holdings { background:white; border-radius:.8rem; font-variant-numeric:tabular-nums }
+.holdings table { table-layout:fixed; overflow-wrap:anywhere }
+.holdings small { display:block; color:#486261 }
+.holdings tr:has([aria-pressed=true]) { background:#dcf5ed }
+.holdings tr > :last-child { text-align:right }
+.holdings button { color:#00685d; background:transparent; padding:0; max-width:100%; text-align:left; overflow-wrap:anywhere }

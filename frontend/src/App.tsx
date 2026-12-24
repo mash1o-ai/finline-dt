@@ -169,7 +169,7 @@ export function App() {
           setSession(null)
           navigate('dashboard')
         } })}
-        <details className="tools"><summary>Technical tools</summary>
+        <div className="data-block"><h4>Technical tools</h4>
         <div className="actions">
           <button disabled={busy} onClick={() => void act(async () => {
             setRecord((await request<{ label: string }>('/synthetic/' + session.id)).label)
@@ -185,7 +185,7 @@ export function App() {
             <li key={item.request_id}>{item.operation} · {item.status} · {item.request_id}</li>
           )}</ul> : <p>No activity yet.</p>}
         </section>}
-        </details>
+        </div>
         </div>
         <footer className="actions">
           <span>{hidden ? 'FinLife' : 'Signed in as ' + session.username}</span>

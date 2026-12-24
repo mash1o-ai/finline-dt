@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import React, {useState} from 'react'
 import {ApiError, request, SessionError} from './api'
 import {money} from './Dashboard'
@@ -31,8 +32,7 @@ export function PortfolioImport({csrf, saved, expired}:{csrf:string; saved:()=>v
         : 'Check the date and file. Use one row per ISIN in the format shown. Remove extra totals and duplicate rows.')
     } finally {setBusy(false)}
   }
-  return <details className="panel">
-    <summary>Import multiple investments</summary>
+  return <TaskDialog preserveDraft title="Import multiple investments">
     <p>Use a holdings table from one consolidated statement. Confirmation saves the original under the first holding. For structured eCAS tables, Equity Shares and Bonds section headings can supply the type.</p>
     <p id="portfolio-format">CSV, UTF-8 text or searchable PDF without a password. Up to 2 MB, 30 pages and 500 holdings. Use these five columns in order, with one holding per line.</p>
     <p>ISIN | Name | Type | Units | Total value in INR</p>
@@ -64,5 +64,5 @@ export function PortfolioImport({csrf, saved, expired}:{csrf:string; saved:()=>v
       </fieldset>
     </form>
     {busy && <p role="status">Checking holdings…</p>}
-  </details>
+  </TaskDialog>
 }

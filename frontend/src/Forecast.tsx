@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import {WhatIf} from './WhatIf'
 import { paise } from './amount'
 import { Chart } from './Dashboard'
@@ -136,12 +137,12 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
             {' on '}{report.first_gap_before_estimated_receipts.date}</dd>
         </>}
       </dl>
-      {report.opening_observations.length > 0 && <details><summary>Opening cash balances</summary>
+      {report.opening_observations.length > 0 && <div className="data-block"><h4>Opening cash balances</h4>
         <ul>{report.opening_observations.map(row => <li key={row.id}>{row.label} · {money(row.paise)} on {row.date}</li>)}</ul>
-      </details>}
-      {report.missing_inputs.length > 0 && <details open><summary>Missing inputs and items to review</summary>
+      </div>}
+      {report.missing_inputs.length > 0 && <div className="data-block"><h4>Missing inputs and items to review</h4>
         <ul>{report.missing_inputs.map((row, index) => <li key={index}>{flagLabels[row.code] ?? row.code} · {row.label}</li>)}</ul>
-      </details>}
+      </div>}
       <button onClick={()=>navigate('loans')}>Manage rates and EMIs</button>
       {report.series.length > 0 && <Chart title="Projected daily available cash" labels={report.series.map(row=>row.date)}
         series={[{label:'Projected cash',values:report.series.map(row=>row.available_cash_paise)}]}/>}
@@ -157,7 +158,8 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
       </table></div> : <p>No dated cash movements in this window.</p>}
       {report.rule_versions.length > 0 && <p>Applied loan rules {report.rule_versions.map(rule => rule.version).join(', ')}</p>}
     </>}
-    <details><summary>Calculation rules</summary>
+    <TaskDialog error={error} title="Calculation rules">
+      {notice && <p role="status">{notice}</p>}
       <p>Enter illustrative or verified inputs. Source links are recorded for review.</p>
       {rules.length > 0 && <ul>{rules.map(rule => <li key={JSON.stringify([rule.product, rule.jurisdiction, rule.version])}>
         {rule.product} · {rule.jurisdiction} · {rule.version} · {rule.annual_percent}% from {rule.starts_on}
@@ -186,8 +188,8 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
         <label className="forecast-check"><input type="checkbox" name="close_previous" /> End the preceding open version on this start date</label>
         <button disabled={busy}>Save rule version</button>
       </form>
-    </details>
-    <details><summary>Interest preview</summary>
+    </TaskDialog>
+    <TaskDialog error={error} title="Interest preview">
       <form onSubmit={event => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
@@ -209,8 +211,8 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
       </form>
       {accrual && <p role="status">{accrual.missing_rule_on ? 'Missing rule on ' + accrual.missing_rule_on
         : money(accrual.interest_paise) + ' · ' + accrual.segments.map(segment => segment.rule.version).join(', ')}</p>}
-    </details>
-    <details><summary>Loan rate preview</summary>
+    </TaskDialog>
+    <TaskDialog error={error} title="Loan rate preview">
       <form onSubmit={event => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
@@ -256,8 +258,9 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
         {' · Final payment '}{money(rate.repayment.final_emi_paise ?? null)}</p>}
       {rate?.repayment?.status === 'payment_does_not_cover_interest' && <p>Contracted EMI does not cover the interest.</p>}
       {rate?.repayment?.status === 'beyond_600_months' && <p>The modeled term exceeds 600 months.</p>}
-    </details>
-    <details><summary>Lender schedule revision</summary>
+    </TaskDialog>
+    <TaskDialog error={error} title="Lender schedule revision">
+      {notice && <p role="status">{notice}</p>}
       <form onSubmit={event => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
@@ -310,7 +313,7 @@ export function Forecast({ session, onSessionExpired, navigate }: { navigate: (p
         <label className="forecast-check"><input type="checkbox" name="verified" /> I verified the figures against the lender notice</label>
         <button disabled={busy}>Save lender revision</button>
       </form>
-    </details>
+    </TaskDialog>
   </section>
 }
 

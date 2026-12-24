@@ -62,20 +62,19 @@ export function Chart({ title, labels, series }: {
       <span aria-hidden="true" className={'dashboard-bar bar-' + index} />{line.label}
     </li>)}</ul>}
     {labels.length > 0 && <p className="chart-period">{labels[0]}{labels.length > 1 && ' to ' + labels.at(-1)}</p>}
-    <details><summary>View {title.toLowerCase()} data</summary>
+    <div className="data-block"><h4>View {title.toLowerCase()} data</h4>
       <div className="forecast-table"><table><caption>{title} in INR</caption>
         <thead><tr><th scope="col">Period</th>{series.map(line => <th scope="col" key={line.label}>{line.label}</th>)}</tr></thead>
         <tbody>{labels.map((label, index) => <tr key={index}><th scope="row">{label}</th>
           {series.map(line => <td key={line.label}>{line.values[index] === null ? 'Missing' : money(line.values[index])}</td>)}
         </tr>)}</tbody>
       </table></div>
-    </details>
+    </div>
   </figure>
 }
 
 export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (next: string) => void; reports?: boolean; onSessionExpired: () => void }) {
   const [horizon, setHorizon] = useState('30')
-  const [commitmentsOpen, setCommitmentsOpen] = useState(false)
   const [view, setView] = useState('overview')
   const [kind, setKind] = useState('')
   const [revision,refresh] = useState(0)
@@ -148,10 +147,10 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
           forecast.missing_inputs.length ? 'Partial forecast based on known amounts.' : 'Based on your scheduled payments and receipts.'}</p>
         {!explainedGap && <button onClick={() => navigate(forecast.starting_cash_paise === null ? 'balance' : 'forecast')}>
           {forecast.starting_cash_paise === null ? 'Add a balance' : 'See forecast'} →</button>}
-      {forecast.missing_inputs.length > 0 && <details className="missing"><summary>Partial forecast · missing inputs</summary>
+      {forecast.missing_inputs.length > 0 && <div className="data-block"><h4>Partial forecast · missing inputs</h4>
         <ul>{forecast.missing_inputs.map((item, index) => <li key={index}>{item.code === 'stale_opening_balance' && 'Opening balance needs updating · '}{item.label}</li>)}</ul>
-      </details>}
-      {explainedGap && <details><summary>Why this amount?</summary>
+      </div>}
+      {explainedGap && <div className="data-block"><h4>Why this amount?</h4>
         <p>Spendable starting cash was {money(forecast.starting_cash_paise)}. {gap ? 'The projection nets recorded and expected movements by day.'
           : 'This comparison counts confirmed receipts and all scheduled outflows.'}</p>
         <ul>{forecast.opening_observations.map(row => <li key={row.id}>{row.label} · {money(row.paise)} on {row.date}</li>)}</ul>
@@ -159,9 +158,9 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
         <ul>{movements.filter(event => event.date <= explainedGap.date &&
           (gap || event.cash_paise < 0 || event.certainty === 'confirmed')).map(event =>
           <li key={event.id}>{event.date} · {event.cash_paise < 0
-            ? <a href={'#dashboard-event-' + event.id} onClick={() => setCommitmentsOpen(true)}>{event.label}</a>
+            ? <a href={'#dashboard-event-' + event.id}>{event.label}</a>
             : event.label} · {money(event.cash_paise)} · {event.certainty}</li>)}</ul>
-      </details>}
+      </div>}
       </article>
       <article className="panel"><h3>Today’s balances</h3>
       <dl><dt>Cash available</dt><dd>{money(forecast.starting_cash_paise)}</dd>
@@ -185,10 +184,10 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
           <div><strong>{event.label}</strong><br/>{event.certainty}</div>
           <strong className={event.cash_paise < 0 ? 'negative' : 'positive'}>{money(event.cash_paise)}</strong>
         </div>)}
-      {movements.some(event => event.cash_paise < 0) && <details open={commitmentsOpen} onToggle={event => setCommitmentsOpen(event.currentTarget.open)}><summary>Upcoming commitments</summary>
+      {movements.some(event => event.cash_paise < 0) && <div className="data-block"><h4>Upcoming commitments</h4>
         <ul>{movements.filter(event => event.cash_paise < 0).map(event =>
           <li key={event.id} id={'dashboard-event-' + event.id}>{event.due_on} · {event.label} · {money(-event.cash_paise)} · {event.certainty}</li>)}</ul>
-      </details>}
+      </div>}
       </article></div>
       {report.recent.length > 0 && <article className="panel"><div className="heading">
         <h3>Recent transactions</h3><button className="link" onClick={()=>navigate('reports')}>View report</button></div>
@@ -201,10 +200,10 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
         <dt>Assets</dt><dd>{money(report.current.assets_paise)}</dd>
         <dt>Liabilities</dt><dd>{money(report.current.liabilities_paise)}</dd></dl>
       {report.current.missing_count > 0 && <p>{report.current.missing_count} balances missing from the known totals.</p>}
-      <details><summary>Balance observations</summary>
+      <div className="data-block"><h4>Balance observations</h4>
         <ul>{report.items.map(item => <li key={item.id}>{item.label} · {money(item.amount_paise)}
           {item.observed_on && ' on ' + item.observed_on} · {item.value_status}</li>)}</ul>
-      </details>
+      </div>
       <Chart title="Current assets and liabilities" labels={['Assets', 'Liabilities']}
         series={[{ label: 'Recorded value', values: [report.current.assets_paise, report.current.liabilities_paise] }]} />
       </article><article className="panel"><h3>Recorded cash flow · {month.month}</h3>
@@ -234,8 +233,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
       </select></label>
       {!items.length && <p>No records in this view. Add an item in My money.</p>}
       {view === 'investment' && items.length > 0 && <InvestmentAllocation items={items} />}
-      {items.filter(item => !kind || kind === item.kind).map(item => <details key={item.id}>
-        <summary>{item.label} · {item.kind} · {money(item.amount_paise)} · {item.value_status}</summary>
+      {items.filter(item => !kind || kind === item.kind).map(item => <div className="data-block" key={item.id}><h4>{item.label} · {item.kind} · {money(item.amount_paise)} · {item.value_status}</h4>
         <dl><dt>Balance observation</dt><dd>{item.observed_on ?? 'Unknown'}</dd>
           {item.matures_on && <><dt>Maturity or closure</dt><dd>{item.matures_on}</dd></>}
           {view === 'liability' && <>
@@ -255,7 +253,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
           <li key={row.id}>{row.observed_on} · {money(row.amount_paise)}</li>)}</ul></>}
         {item.recorded_activity.length > 0 && <><h4>Recorded cash activity</h4><ul>{item.recorded_activity.map(row =>
           <li key={row.id}>{row.settled_on} · {readable(row.kind)} · {money(row.amount_paise)}</li>)}</ul></>}
-      </details>)}
+      </div>)}
     </>}
   </section>
 }
@@ -265,11 +263,11 @@ function InvestmentAllocation({ items }: { items: Item[] }) {
   for (const item of items) {
     if (item.amount_paise !== null) groups.set(item.kind, (groups.get(item.kind) ?? 0) + item.amount_paise)
   }
-  return <details><summary>Allocation by investment type</summary>
+  return <div className="data-block"><h4>Allocation by investment type</h4>
     <p>Known holding value {groups.size ? money([...groups.values()].reduce((sum, amount) => sum + amount, 0)) : 'Unknown'}</p>
     <p>{items.filter(item => item.amount_paise === null).length} holdings without a value</p>
     <ul>{[...groups].map(([name, amount]) => <li key={name}>{name} · {money(amount)}</li>)}</ul>
-  </details>
+  </div>
 }
 
 function Trend({ labels, values, step, gap }: {labels: string[]; values: Amount[]; step: boolean; gap?: Amount[]}) {

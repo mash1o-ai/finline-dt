@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import { optionalPaise as paise } from './amount'
 import React, { useEffect, useRef, useState } from 'react'
 import { request, SessionError, type Session } from './api'
@@ -89,11 +90,11 @@ export function FamilyPlanning({ familyId, isAdmin, session, onSessionExpired }:
         <dt>Known joint liabilities</dt><dd>{money(data.plan.joint_totals.liabilities_paise)}</dd>
         <dt>Known joint net worth</dt><dd>{money(data.plan.joint_totals.net_worth_paise)}</dd></dl>
       {data.plan.joint_totals.missing_count > 0 && <p>{data.plan.joint_totals.missing_count} joint balances are unknown.</p>}
-      {isAdmin && <details><summary>Add a shared record</summary>
+      {isAdmin && <TaskDialog key={data.plan.records.length} error={error} title="Add a shared record">
         <RecordForm records={data.plan.records} members={data.plan.members} busy={busy} write={write} />
-      </details>}
+      </TaskDialog>}
       {!data.plan.records.length && <p>No shared records yet.</p>}
-      {data.plan.records.map(record => <RecordPanel key={record.id}
+      {data.plan.records.map(record => <RecordPanel error={error} key={record.id}
         record={record} records={data.plan.records} planPath={path} members={data.plan.members} items={data.items}
         session={session} isAdmin={isAdmin} busy={busy} write={write} onFailure={failure} />)}
     </>}
@@ -132,7 +133,8 @@ function RecordForm({ records, members, busy, write, record }: {
   </form>
 }
 
-function RecordPanel({ record, records, planPath, members, items, session, isAdmin, busy, write, onFailure }: {
+function RecordPanel({ error, record, records, planPath, members, items, session, isAdmin, busy, write, onFailure }: {
+  error: string
   record: RecordView; records: RecordView[]; planPath: string; members: Member[]; items: Item[]; session: Session
   isAdmin: boolean; busy: boolean; write: Write; onFailure: (reason: unknown) => void
 }) {
@@ -144,8 +146,7 @@ function RecordPanel({ record, records, planPath, members, items, session, isAdm
   const pledgeKey = useRef(crypto.randomUUID())
   const lastPledge = useRef('')
   const [preview, setPreview] = useState('')
-  return <details>
-    <summary>{record.label} · {kinds[record.kind]} · {money(record.amount_paise)}</summary>
+  return <div className="data-block"><h4>{record.label} · {kinds[record.kind]} · {money(record.amount_paise)}</h4>
     {joint(record.kind) ? <>
       <p>{record.observed_on ? 'Balance observed ' + record.observed_on : 'No dated balance'} · {record.linked_count} confirmed links</p>
       <ul>{record.ownership.map(row => <li key={row.account_id}>{row.username ?? 'Former member'} · {row.share_bps / 100}% ownership
@@ -236,18 +237,17 @@ function RecordPanel({ record, records, planPath, members, items, session, isAdm
           <button disabled={busy}>Record shared payment</button>
         </form>}
     </>}
-    {mayEdit && <details><summary>Edit shared record</summary>
+    {mayEdit && <TaskDialog error={error} key={record.revision} title="Edit shared record">
       <RecordForm key={record.revision} records={records} members={members} busy={busy} record={record} write={write} />
-    </details>}
-    <details onToggle={event => {
-      if (!event.currentTarget.open) return
+    </TaskDialog>}
+    <TaskDialog error={error} onActive={active => {
+      if (!active) return
       setHistory(null)
       void request<History[]>(planPath + path + '/history').then(setHistory).catch(onFailure)
-    }}>
-      <summary>Change history</summary>
+    }} title="Change history">
       {history ? <ul>{history.map(row => <li key={row.id}>{row.actor} · {new Date(row.changed_at * 1000).toLocaleString()}
         {' · '}{row.action.replaceAll('_', ' ')}
         {row.action === 'updated' && <pre>{JSON.stringify(row.details, null, 2)}</pre>}</li>)}</ul> : <p>Loading changes…</p>}
-    </details>
-  </details>
+    </TaskDialog>
+  </div>
 }

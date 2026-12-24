@@ -13,11 +13,10 @@ test('guided card setup schedules the chosen statement amount and edits it in pl
   await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await page.getByRole('button', { name: 'My money', exact: true }).click()
-  await page.getByText('Add an item', { exact: true }).click()
+  await page.getByRole('button', { name: 'Add an item', exact: true }).click()
   const item = page.getByRole('form', { name: 'New inventory item' })
   await item.getByLabel('Item label').fill('Cash-flow credit card')
   await item.getByRole('combobox', { name: 'Category', exact: true }).selectOption('liability')
-  await item.getByText('Optional item details', { exact: true }).click()
   await item.getByLabel('Minimum due in INR').fill('2500')
   await item.getByRole('button', { name: 'Add private item' }).click()
 
@@ -50,7 +49,6 @@ test('deposit maturity, insurance premium and savings goal keep their entered am
   await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
   await page.getByRole('button',{name:'Sign in'}).click()
   await page.getByRole('button',{name:'My money'}).click()
-  await page.getByText('Add an item',{exact:true}).click()
   const form = page.getByRole('form',{name:'New inventory item'})
   const selected = page.getByRole('region',{name:'Selected inventory item'})
   const due = new Date(Date.now()+864000000).toISOString().slice(0,10)
@@ -59,6 +57,7 @@ test('deposit maturity, insurance premium and savings goal keep their entered am
     ['insurance','Health insurance','Schedule premium renewal'],
     ['goal','Personal goal',''],
   ]) {
+    await page.getByRole('button', { name: 'Add an item', exact: true }).click()
     await form.getByLabel('Item label').fill(type)
     await form.getByRole('combobox',{name:'Category',exact:true}).selectOption(category)
     await form.getByRole('combobox',{name:'Type',exact:true}).selectOption(type)
@@ -73,7 +72,7 @@ test('deposit maturity, insurance premium and savings goal keep their entered am
     await event.getByRole('button',{name:'Save planned event'}).click()
     await expect(selected.getByRole('link',{name:'Edit '+type+' · '+due})).toBeVisible()
   }
-  await page.getByText('Balances and income',{exact:true}).click()
+  await expect(page.getByText('Balances and income',{exact:true})).toBeVisible()
   await expect(page.getByText(/contributed toward ₹1,25,000.00/)).toBeVisible()
   await page.getByRole('button',{name:'Forecast',exact:true}).click()
   const table = page.getByRole('table',{name:'Dated cash projection'})

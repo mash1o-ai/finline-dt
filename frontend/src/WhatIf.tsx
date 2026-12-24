@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import React, {useEffect,useRef,useState} from 'react'
 import {ApiError,request,SessionError} from './api'
 import {paise} from './amount'
@@ -44,14 +45,14 @@ function Comparison({result,flags}:{result:Result;flags:Record<string,string>}) 
         <text x="390" y="172" textAnchor="end" fill="currentColor">{last.date}</text>
       </svg>
     </figure>}
-    <details><summary>View dated comparison</summary>
+    <div className="data-block"><h4>View dated comparison</h4>
       <div className="forecast-table" tabIndex={0}><table>
         <caption>End-of-day cash in INR</caption>
         <thead><tr><th>Date</th><th>Current plan</th><th>What if</th><th>Difference</th></tr></thead>
         <tbody>{rows.map(r=><tr key={r.date}><th scope="row">{r.date}</th><td>{money(r.baseline_paise)}</td>
           <td>{money(r.scenario_paise)}</td><td>{money(r.difference_paise)}</td></tr>)}</tbody>
       </table></div>
-    </details>
+    </div>
     <p>Includes estimated receipts. Existing repayments stay as scheduled. No additional growth or inflation assumed.</p>
     {result.rule_versions.length>0 && <p>Calculation versions · {result.rule_versions.map(r=>r.version).join(', ')}</p>}
   </section>
@@ -98,8 +99,7 @@ export function WhatIf({csrf,expired,flags}:{csrf:string;expired:()=>void;flags:
         e instanceof Error?e.message:'Please try again.')
     } finally {if (seq.current===ticket) setBusy(false)}
   }
-  return <details onToggle={e=>{if(e.target!==e.currentTarget)return;setOpen(e.currentTarget.open);clear();setInputs(undefined);setPause(false)}}>
-    <summary>What if? Compare six months</summary>
+  return <TaskDialog onActive={active =>{setOpen(active);clear();setInputs(undefined);setPause(false)}} title="What if? Compare six months">
     <p>Explore a change without saving it to your records.</p>
     {error && <p role="alert">{error}</p>}
     {open && !inputs && !error && <p>Loading your current plan…</p>}
@@ -119,5 +119,5 @@ export function WhatIf({csrf,expired,flags}:{csrf:string;expired:()=>void;flags:
       <button type="button" className="link" onClick={()=>{clear();setPause(false);setInputs(undefined);reload(v=>v+1)}}>Clear scenario</button>
     </form>}
     {result && <Comparison result={result} flags={flags}/>}
-  </details>
+  </TaskDialog>
 }

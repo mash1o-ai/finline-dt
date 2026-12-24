@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import React,{useState} from 'react'
 import {request} from './api'
 import {money} from './Dashboard'
@@ -11,8 +12,7 @@ export function Explain({family,horizon,items=[]}:{family?:string;horizon:string
   const [error,fail]=useState(false)
   const debts=items.filter(i=>i.category==='liability' && i.amount_paise!==0)
   const dates=debts.map(d=>d.matures_on||'').sort()
-  return <details className="panel">
-    <summary>{family?'Ask about shared funding':'Ask about my forecast'}</summary>
+  return <TaskDialog title={<>{family?'Ask about shared funding':'Ask about my forecast'}</>}>
     <p>{family?'Family · Only shared bills and declared contributions. Private income stays hidden.':'Individual · Calculated from your dated records.'}</p>
     <button onClick={async()=>{
       fail(false);set(undefined)
@@ -31,32 +31,31 @@ export function Explain({family,horizon,items=[]}:{family?:string;horizon:string
       {answer.missing.map((m,i)=><p key={i}>Check · {m}</p>)}
     </div>}
     {!family && <>
-      <details><summary>When could my debts end?</summary>
+      <TaskDialog title="When could my debts end?">
         {debts.map((d,i)=><p key={i}>{d.label} · {money(d.amount_paise)} · {d.matures_on||'Closure date missing'}</p>)}
         <p>{!debts.length?'No open debts recorded.':debts.some(d=>!d.matures_on || d.amount_paise===null)?
           'Check missing balances and closure dates before estimating.':'Last recorded closure '+dates.at(-1)+'. Assumes payments stay on schedule and no new borrowing.'}</p>
-      </details>
+      </TaskDialog>
       {items.filter(i=>i.category==='investment' && i.matures_on && i.matures_on>=new Date().toISOString().slice(0,10)).map((i,n)=>
         <p key={n}>Recorded maturity · {i.label} · {i.matures_on}</p>)}
       {answer?.duplicates.map((i,n)=><p key={n}>Possible duplicate subscription · {i}. Check both records.</p>)}
     </>}
-  </details>
+  </TaskDialog>
 }
 
 type Feed={available:boolean;stories:{reason:string;article:{publisher:string;headline:string;published:string;url:string}}[]}
 export function News({category}:{category:string}){
   const [feed,set]=useState<Feed>()
-  return <details className="panel" onToggle={e=>{
-    if(e.currentTarget.open)request<Feed>('/assistant/news?category='+category).then(set).catch(()=>set({available:false,stories:[]}))
-  }}>
-    <summary>News for my {category==='investment'?'investments':'liabilities'}</summary>
+  return <TaskDialog onActive={active =>{
+    if(active)request<Feed>('/assistant/news?category='+category).then(set).catch(()=>set({available:false,stories:[]}))
+  }} title={<>News for my {category==='investment'?'investments':'liabilities'}</>}>
     <p>Matched locally. Headlines never change your records. Links open the publisher’s website.</p>
     {!feed?'Checking local feed…':!feed.available?'News feed unavailable.':!feed.stories.length?'No matching stories.':
       feed.stories.map(({article:a,reason})=><article key={a.url}>
         <a href={a.url} target="_blank" rel="noreferrer">{a.headline}</a>
         <p>{a.publisher} · {a.published} · Matched {reason}</p>
       </article>)}
-  </details>
+  </TaskDialog>
 }
 
 type Result={evidence:{model:string;summary:string;citations:{id:string;page:number;text:string}[]};missing:string[]
@@ -65,7 +64,7 @@ export function Advisor({path,csrf,profile,revision}:{path:string;csrf:string;pr
   const [result,set]=useState<Result>()
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
-  return <details><summary>Can I prepay and keep my cash buffer?</summary>
+  return <TaskDialog title="Can I prepay and keep my cash buffer?">
     <p>Individual · Compare the next 30 days using this statement and your personal forecast. Assume a payment today and unchanged EMIs. No interest savings are assumed.</p>
     <form onChange={()=>{set(undefined);fail('')}} onSubmit={async e=>{
       e.preventDefault()
@@ -95,5 +94,5 @@ export function Advisor({path,csrf,profile,revision}:{path:string;csrf:string;pr
         <p>Prepay · Lowest {money(result.prepay_minimum)} · {result.prepay_meets?'Meets buffer':'Below buffer'}</p>
       </>}
     </div>}
-  </details>
+  </TaskDialog>
 }

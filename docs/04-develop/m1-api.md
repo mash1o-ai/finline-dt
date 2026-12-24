@@ -55,3 +55,13 @@ uv run --project backend --locked --no-sync --with openapi-spec-validator==0.9.0
 ```
 
 The [audit](../../scripts/check_m1_api.py) validates the OpenAPI specification and compares responses observed during the registered M1 tests against schemas. It also runs the [supplemental API test](../../tests/test_m1_api_contract.py) and fails if any operation has no observed success. Client errors are checked against the shared error schema. It does not exercise every authorization combination or prove production readiness.
+
+## Initial asset value
+
+**My money → Add an item** opens a private form. Accounts, other assets and investments accept an optional current value and date. For investments enter the total holding value in INR. Cost basis is separate. Use **Update value** on the selected item for later observations. The history table retains prior observations.
+
+`POST /api/v1/instruments` accepts an optional `initial_valuation` in the same transaction as the item. Omitting it leaves the value unknown. A zero amount is a known value. Example for a property worth ₹75 lakh, with the API amount in paise:
+
+```json
+{"category":"asset","kind":"Property","label":"Home","initial_valuation":{"observed_on":"2026-12-01","amount_paise":750000000}}
+```

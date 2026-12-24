@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import { Pricing } from './Pricing'
 import { optionalPaise as moneyValue } from './amount'
 import React, { useEffect, useState } from 'react'
@@ -140,7 +141,11 @@ function ItemForm({ item, items, busy, submit, navigate }: { navigate?: (page:st
       <option value="manual">Other type</option>
     </select></label>
     {kind === 'manual' && <label>Custom type<input name="custom_kind" required maxLength={80} defaultValue={item?.kind} /></label>}
-    <details><summary>Optional item details</summary>
+    {!item && ['asset', 'investment', 'account'].includes(category) && <>
+      <Amount name="initial" label="Current value in INR (optional)" />
+      <label>Valuation date<input type="date" name="observed_on" required max={isoToday()} defaultValue={isoToday()} /></label>
+    </>}
+    <div className="item-options"><h4>Optional item details</h4>
     <label>Private notes<textarea name="notes" maxLength={2000} defaultValue={item?.notes} /></label>
     <label>Related item<select name="related_id" defaultValue={item?.related_id ?? ''}>
       <option value="">None</option>
@@ -158,7 +163,7 @@ function ItemForm({ item, items, busy, submit, navigate }: { navigate?: (page:st
     {category === 'investment' && <Amount name="cost_basis" label="Cost basis in INR" value={amountInput(item?.cost_basis_paise ?? null)} />}
     {(category === 'investment' || category === 'liability') && <label>Maturity or expected closure date
       <input name="matures_on" type="date" defaultValue={item?.matures_on ?? ''} /></label>}
-    </details>
+    </div>
     {category === 'goal' && <>
       <Amount name="target" label="Goal target in INR" value={amountInput(item?.target_paise ?? null)} />
       <label>Goal target date<input type="date" name="target_date" defaultValue={item?.target_date ?? ''} /></label>
@@ -224,25 +229,27 @@ function EventForm({ event, recurring = false, preset, item, busy, submit }: {
   </form>
 }
 
-function PlannedActivity({ item, preset, events, commitments, busy, save }: {
-  item: Instrument; preset: CashPreset; events: CashEvent[]; commitments: Commitment[]; busy: boolean
+function PlannedActivity({ error, item, preset, events, commitments, busy, save }: {
+  error: string; item: Instrument; preset: CashPreset; events: CashEvent[]; commitments: Commitment[]; busy: boolean
   save: (values: FormData, key: string, recurring: boolean) => Promise<boolean>
 }) {
   const [recurring, setRecurring] = useState(false)
-  return <details><summary>{preset.action}</summary>
+  return <>
     {events.length > 0 && <ul>{events.slice(0, 5).map(event => <li key={event.id}>
       <a href={'#cash-event-' + event.id} onClick={() => {
         const target = document.getElementById('cash-event-' + event.id)
-        if (target instanceof HTMLDetailsElement) target.open = true
+        if (target instanceof HTMLButtonElement) target.click()
       }}>Edit {event.label} · {event.due_on ?? 'Date unknown'}</a>
       {' · Remaining '}{money(event.remaining_paise)}
     </li>)}</ul>}
+    <TaskDialog closeOnSave error={error} title={preset.action}>
     {commitments.length > 0 && <p>An active repeating schedule already exists for this activity.</p>}
     {preset.recurring && <label><input type="checkbox" checked={recurring}
       onChange={event => setRecurring(event.target.checked)} /> Repeat this event</label>}
     <EventForm key={String(recurring)} recurring={recurring} preset={preset} item={item} busy={busy}
       submit={(form, key) => save(form, key, recurring)} />
-  </details>
+    </TaskDialog>
+  </>
 }
 
 function SettlementForm({ event, busy, submit }: {
@@ -360,7 +367,9 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
     setBusy(true)
     setError('')
     try {
+      const dialog = document.activeElement?.closest('dialog')
       await operation()
+      if (dialog?.dataset.closeOnSave) dialog.close()
       return true
     } catch (failure) {
       if (failure instanceof SessionError) onSessionExpired()
@@ -422,55 +431,66 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
   </section>
   return <section className="inventory" aria-label="My money">
     <div className="heading"><h2>{page === 'calendar' ? 'Calendar' : 'My money'}</h2><button onClick={() => navigate('add')}>＋ Add a record</button></div>
-    {page !== 'calendar' && <p>Use Add an item for an account or investment. Use Add a record for a payment or balance. Your entries start private.</p>}
+    {page !== 'calendar' && <p>Use Add an item for a property, account or investment. Use Add a record for a payment or balance. Your entries start private.</p>}
     <button type="button" onClick={reload} disabled={busy}>Refresh inventory</button>
     {error && <p role="alert">{error}</p>}
     {!data && !error && <p role="status">Loading inventory…</p>}
       {page !== 'calendar' && summary && Boolean(summary.missing_assets + summary.missing_liabilities) &&
         <p>Incomplete values: {summary.missing_assets} assets and {summary.missing_liabilities} liabilities.</p>}
-    {page !== 'calendar' && summary && <details><summary>Balances and income</summary>
-      <h3>Recorded balances as of {summary.as_of}</h3>
-      <dl>
-        <dt>Known assets</dt><dd>{money(summary.assets_paise)}</dd>
-        <dt>Known liabilities</dt><dd>{money(summary.liabilities_paise)}</dd>
-        <dt>Net worth from known values</dt><dd>{money(summary.net_worth_paise)}</dd>
-      </dl>
-      <h3>Recorded receipts through {summary.as_of}</h3>
-      <dl>
-        <dt>Cash received</dt><dd>{money(summary.cash_received_paise)}</dd>
-        <dt>Earned income</dt><dd>{money(summary.earned_income_paise)}</dd>
-        <dt>Passive income</dt><dd>{money(summary.passive_income_paise)}</dd>
-        <dt>Refunds</dt><dd>{money(summary.refunds_paise)}</dd>
-        <dt>Returned principal</dt><dd>{money(summary.returned_principal_paise)}</dd>
-      </dl>
-      {summary.unknown_payout_splits > 0 && <p>{summary.unknown_payout_splits} payouts have an unknown income split.</p>}
-      {summary.goals.map(goal => <p key={goal.id}>{goal.label}: {money(goal.contributed_paise)} contributed toward {money(goal.target_paise)}{goal.target_date ? ' by ' + goal.target_date : ''}</p>)}
-    </details>}
     {data && <>
       {page !== 'calendar' && <>
-      <details>
-        <summary id="add">Add an item</summary>
+      <TaskDialog closeOnSave error={error} title="Add an item">
         <ItemForm navigate={navigate} items={data.items} busy={busy} submit={form => void action(async () => {
-          const created = await write<Instrument>('/instruments', 'POST', itemPayload(form))
+          const amount = paise(form, 'initial')
+          const created = await write<Instrument>('/instruments', 'POST', {
+            ...itemPayload(form),
+            initial_valuation: amount === null ? null : { observed_on: dateValue(form, 'observed_on'), amount_paise: amount },
+          })
+          setCategory('')
+          setHistory(null)
           setSelected(created.id)
           setPreview(null)
           reload()
         })} />
-      </details>
+      </TaskDialog>
       <label>Filter inventory<select value={category} onChange={e => setCategory(e.target.value)}>
         <option value="">All categories</option>
         {Object.entries(categoryLabels).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
       </select></label>
-      <ul>{data.items.filter(row => !category || row.category === category).map(row => <li key={row.id}>
+      <div className="data-block holdings">
+        <table aria-label="My items">
+          <thead><tr><th>Item</th><th>Current value</th></tr></thead>
+          <tbody>{data.items.filter(row => !category || row.category === category).map(row =>
+          <tr key={row.id}><td>
         <button type="button" aria-pressed={row.id === selected} onClick={() => {
           if (row.id === selected) return
           setHistory(null)
           setPreview(null)
           setSelected(row.id)
-        }}>{row.label}</button> {row.kind} · {money(row.amount_paise)} {row.observed_on ?? ''}{row.archived && ' · Archived'}
-      </li>)}</ul>
+        }}>{row.label}</button>
+          <small>{row.kind}{row.archived && ' · Archived'}</small></td>
+          <td>{money(row.amount_paise)}<small>{row.observed_on}</small></td></tr>)}</tbody>
+        </table>
+      </div>
       {item && <section aria-label="Selected inventory item">
         <h3>{item.label}</h3>
+        {!item.archived && <TaskDialog key={item.id} closeOnSave error={error} title="Update value">
+          <form onSubmit={e => {
+            e.preventDefault()
+            const form = new FormData(e.currentTarget)
+            void action(async () => {
+              await write(itemPath + '/valuations', 'POST', {
+                observed_on: dateValue(form, 'observed_on'), amount_paise: paise(form, 'amount'),
+              })
+              setPreview(null)
+              reload()
+            })
+          }}>
+            <label>Valuation date<input name="observed_on" type="date" required defaultValue={isoToday()} /></label>
+            <Amount name="amount" label="Valuation in INR (leave blank if unknown)" />
+            <button disabled={busy}>Save dated valuation</button>
+          </form>
+        </TaskDialog>}
         {item.category==="investment" && !item.archived && ["Stock","REIT"].includes(item.kind) && <Pricing key={item.id} path={itemPath} csrf={session.csrf_token} revision={revision} reload={reload} expired={onSessionExpired}/>}
         {data?.payroll.some(r=>r.salary_id===item.id||r.instrument_id===item.id) && <article className="panel">
           <h4>Payslip history</h4>
@@ -482,10 +502,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
         {item.category === 'account' && <p>Spendable balance {money(item.amount_paise)}
           {item.observed_on && ' · ' + item.observed_on}
           {item.observed_on && Date.parse(isoToday()) - Date.parse(item.observed_on) > 90 * 86400000 && ' · Balance needs updating'}
-          {!item.archived && <> · <a href="#item-valuations" onClick={() => {
-            const target = document.getElementById('item-valuations')
-            if (target instanceof HTMLDetailsElement) target.open = true
-          }}>Update spendable balance</a></>}
+
         </p>}
         {item.category === 'liability' && <p>Outstanding {money(item.amount_paise)}
           {item.next_reset_on && ' · Next contractual reset ' + item.next_reset_on}</p>}
@@ -494,7 +511,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
             row.status !== 'cancelled' && row.remaining_paise !== 0)
           const schedules = data.commitments.filter(row => row.instrument_id === item.id &&
             row.kind === preset.kind && !row.closed_on)
-          return <PlannedActivity key={item.id + ':' + preset.kind} item={item} preset={preset} busy={busy}
+          return <PlannedActivity error={error} key={item.id + ':' + preset.kind} item={item} preset={preset} busy={busy}
             events={matches} commitments={schedules} save={(form, key, recurring) => action(async () => {
               const payload = cashPayload(form)
               const starts = dateValue(form, 'starts_on')
@@ -510,13 +527,13 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
               reload()
             })} />
         })}
-        <details key={item.id + ':' + item.revision}><summary>Edit item</summary>
+        <TaskDialog key={item.id + ':' + item.revision} error={error} title="Edit item">
           <ItemForm item={item} items={data.items} busy={busy} submit={form => void action(async () => {
             await write(itemPath, 'PATCH', { ...itemPayload(form), revision: item.revision, archived: item.archived })
             setPreview(null)
             reload()
           })} />
-        </details>
+        </TaskDialog>
         <button type="button" disabled={busy} onClick={() => {
           if (item.archived || window.confirm('Archive this item and stop sharing it? Dated records will be kept.')) {
             void action(async () => {
@@ -528,38 +545,25 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
             })
           }
         }}>{item.archived ? 'Restore item' : 'Archive item'}</button>
-        <details id="item-valuations"><summary>Dated valuations</summary>
-          <ul>{history?.map((value, index) => <li key={index}>{value.observed_on} · {money(value.amount_paise)}</li>)}</ul>
-          {!item.archived && <form key={item.id} onSubmit={e => {
-            e.preventDefault()
-            const form = new FormData(e.currentTarget)
-            void action(async () => {
-              await write(itemPath + '/valuations', 'POST', {
-                observed_on: dateValue(form, 'observed_on'), amount_paise: paise(form, 'amount'),
-              })
-              setPreview(null)
-              reload()
-            })
-          }}>
-            <label>Valuation date<input name="observed_on" type="date" required defaultValue={isoToday()} /></label>
-            <Amount name="amount" label="Valuation in INR (leave blank if unknown)" />
-            <button disabled={busy}>Save dated valuation</button>
-          </form>}
-        </details>
-        {!item.archived && <details><summary>Add cash activity</summary>
+        <div className="data-block" id="item-valuations"><h4>Dated valuations</h4>
+          {!!history?.length && <table><thead><tr><th>Date</th><th>Value</th></tr></thead>
+            <tbody>{history.map((value, index) => <tr key={index}><td>{value.observed_on}</td><td>{money(value.amount_paise)}</td></tr>)}</tbody>
+          </table>}
+        </div>
+        {!item.archived && <TaskDialog closeOnSave error={error} title="Add cash activity">
           <EventForm key={item.id} busy={busy} submit={(form, key) => action(async () => {
             await write(itemPath + '/events', 'POST', cashPayload(form), key)
             reload()
           })} />
-        </details>}
-        {!item.archived && <details><summary>Add recurring commitment</summary>
+        </TaskDialog>}
+        {!item.archived && <TaskDialog closeOnSave error={error} title="Add recurring commitment">
           <EventForm key={item.id} recurring busy={busy} submit={(form, key) => action(async () => {
             await write('/commitments', 'POST', {
               ...cashPayload(form), instrument_id: item.id, starts_on: dateValue(form, 'starts_on'), frequency: text(form, 'frequency'),
             }, key)
             reload()
           })} />
-        </details>}
+        </TaskDialog>}
         {familyId && !item.archived && <div>
           <button type="button" disabled={busy} onClick={() => void action(async () => {
             const disclosure = await request<Shared>(grantPath)
@@ -605,6 +609,24 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
           </li>)}</ul>)}
       </section>
       </>}
+    {page !== 'calendar' && summary && <div className="data-block"><h4>Balances and income</h4>
+      <h3>Recorded balances as of {summary.as_of}</h3>
+      <dl>
+        <dt>Known assets</dt><dd>{money(summary.assets_paise)}</dd>
+        <dt>Known liabilities</dt><dd>{money(summary.liabilities_paise)}</dd>
+        <dt>Net worth from known values</dt><dd>{money(summary.net_worth_paise)}</dd>
+      </dl>
+      <h3>Recorded receipts through {summary.as_of}</h3>
+      <dl>
+        <dt>Cash received</dt><dd>{money(summary.cash_received_paise)}</dd>
+        <dt>Earned income</dt><dd>{money(summary.earned_income_paise)}</dd>
+        <dt>Passive income</dt><dd>{money(summary.passive_income_paise)}</dd>
+        <dt>Refunds</dt><dd>{money(summary.refunds_paise)}</dd>
+        <dt>Returned principal</dt><dd>{money(summary.returned_principal_paise)}</dd>
+      </dl>
+      {summary.unknown_payout_splits > 0 && <p>{summary.unknown_payout_splits} payouts have an unknown income split.</p>}
+      {summary.goals.map(goal => <p key={goal.id}>{goal.label}: {money(goal.contributed_paise)} contributed toward {money(goal.target_paise)}{goal.target_date ? ' by ' + goal.target_date : ''}</p>)}
+    </div>}
       <section aria-label="Dated cash calendar">
         <h3 id="calendar" tabIndex={-1}>Cash calendar</h3>
         <p>Recurring events are generated through the next 90 days. Entered events and payment history remain visible.</p>
@@ -646,18 +668,17 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
         <label><input type="checkbox" checked={showCancelled} onChange={e => setShowCancelled(e.target.checked)} /> Show cancelled events</label>
         {data.events.length === 0 && <p>No cash events yet.</p>}
         {data.events.length > 0 && !visibleEvents.length && <p role="status">No matching events. Try a different payment status or search.</p>}
-        {visibleEvents.map(event => <details key={event.id} id={'cash-event-' + event.id}>
-          <summary>{event.due_on ?? 'Date unknown'} · {event.label} · {money(event.net_paise)} · {event.overdue ? 'Overdue' : event.status.replaceAll('_', ' ')}</summary>
+        {visibleEvents.map(event => <TaskDialog key={event.id} id={'cash-event-' + event.id} error={error} title={<>{event.due_on ?? 'Date unknown'} · {event.label} · {money(event.net_paise)} · {event.overdue ? 'Overdue' : event.status.replaceAll('_', ' ')}</>}>
           <p>{eventKinds[event.kind]} · Gross {money(event.gross_paise)} · Credit {money(event.credit_paise)} · Recorded {money(event.settled_paise)} · Remaining {money(event.remaining_paise)}</p>
           <ul>{event.settlements.map(payment => <li key={payment.id}>
             {payment.settled_on} · {money(payment.amount_paise)}
             {payment.interest_paise !== null && ' · Income ' + money(payment.interest_paise) + ' · Principal ' + money(payment.principal_paise)}
           </li>)}</ul>
-          {event.status !== 'cancelled' && <details><summary>Edit event</summary><EventForm key={event.revision} event={event} busy={busy}
+          {event.status !== 'cancelled' && <TaskDialog closeOnSave error={error} title="Edit event"><EventForm key={event.revision} event={event} busy={busy}
             submit={form => void action(async () => {
               await write('/inventory/events/' + event.id, 'PATCH', { ...cashPayload(form), revision: event.revision })
               reload()
-            })} /></details>}
+            })} /></TaskDialog>}
           {event.remaining_paise !== 0 && <SettlementForm event={event} busy={busy} submit={(form, key) => action(async () => {
             await write('/inventory/events/' + event.id + '/settlements', 'POST', {
               revision: event.revision, settled_on: dateValue(form, 'settled_on'), amount_paise: paise(form, 'actual'),
@@ -690,9 +711,9 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
               reload()
             })}
           />}
-        </details>)}
+        </TaskDialog>)}
       </section>
-      <details><summary>Preview funding for a bill</summary>
+      <TaskDialog error={error} title="Preview funding for a bill">
         <form onSubmit={e => {
           e.preventDefault()
           const form = new FormData(e.currentTarget)
@@ -712,7 +733,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
           <button disabled={busy}>Calculate funding preview</button>
         </form>
         {funding && <p role="status">Bill remaining {money(funding.remaining_paise)} · Covered {money(funding.covered_paise)} · Gap {money(funding.gap_paise)}</p>}
-      </details>
+      </TaskDialog>
     </>}
   </section>
 }

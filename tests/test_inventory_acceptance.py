@@ -71,8 +71,9 @@ class InventoryAcceptanceTest(TestCase):
         self.call("POST", f"/invitations/{invitation['id']}/accept")
 
     def test_portfolio_and_sip(self):
-        holding = self.item("Index fund", "investment", "Mutual fund")
-        self.value(holding, 4_000_000)
+        holding = self.item("Index fund", "investment", "Mutual fund",
+                            initial_valuation={"observed_on": "2026-12-01", "amount_paise": 4_000_000})
+        self.assertEqual(holding["amount_paise"], 4_000_000)
         self.value(holding, 4_200_000, "2026-12-20")
         debt = self.item("Home loan", "liability")
         self.value(debt, 1_000_000)

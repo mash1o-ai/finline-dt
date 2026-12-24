@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import {ModelSettings} from './ModelSettings'
 import React, { useEffect, useState } from 'react'
 import { ApiError, request, SessionError, type Session } from './api'
@@ -67,8 +68,7 @@ export function AccountControls({ session, onSessionExpired, navigate }: { navig
     </form>
     {exportRequest && <p><a href={'/api/v1/me/exports/' + exportRequest.id} download="finlife-export.json">Download JSON export</a>
       {' · expires '}{new Date(exportRequest.expires_at * 1000).toLocaleTimeString()}</p>}
-    <details className="danger" open={!!deletion && deletion.status !== 'not_requested'}>
-      <summary>Delete my account</summary>
+    <TaskDialog error={error} title="Delete my account">
       <p>Download a copy first if you want to keep your records. You can withdraw the request before final confirmation.</p>
     {deletion && deletion.status !== 'not_requested' ? <>
       {deletion.status === 'pending_policy_review' ? <p role="status">Deletion request pending hosted policy review.</p> :
@@ -108,6 +108,6 @@ export function AccountControls({ session, onSessionExpired, navigate }: { navig
       <label>Confirm passphrase for deletion request<input name="password" type="password" autoComplete="current-password" required /></label>
       <button disabled={busy}>Request account deletion</button>
     </form>}
-    </details>
+    </TaskDialog>
   </section>
 }

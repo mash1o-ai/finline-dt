@@ -25,7 +25,7 @@ test('family planning distinguishes received and pledged amounts without asking 
   await form.getByLabel('Due or target date').fill(due)
   await form.getByLabel('Assigned payer').selectOption({ label: 'demo' })
   await form.getByRole('button', { name: 'Create shared record' }).click()
-  await plan.getByText('Annual shared bill · Bill · ₹45,000.00', { exact: true }).click()
+  await expect(plan.getByText('Annual shared bill · Bill · ₹45,000.00', { exact: true })).toBeVisible()
   const pledge = plan.getByRole('form', { name: 'Pledge a contribution' })
   await pledge.getByLabel('Contribution in INR').fill('20000')
   await pledge.getByRole('button', { name: 'Save pledge' }).click()

@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import React,{useEffect,useState} from 'react'
 import {ApiError,request,SessionError} from './api'
 
@@ -62,13 +63,13 @@ export function Pricing({path,csrf,revision,reload,expired}:{
       {!editing && <button onClick={()=>edit(true)}>Review listing</button>}
       {!editing && quote.state!=='manual' && <>
         <button disabled={busy} onClick={()=>void save()}>Refresh local price</button>
-        <details><summary>Enter a unit price</summary>
+        <TaskDialog key={quote.revision} error={error} title="Enter a unit price">
           <form onSubmit={e=>{e.preventDefault();void save(new FormData(e.currentTarget))}}>
             <label>Unit price in {listing.currency}<input name="price" inputMode="decimal" required/></label>
             <label>Quoted at (local time)<input type="datetime-local" required name="time" step="1"/></label>
             <button disabled={busy}>Update holding value</button>
           </form>
-        </details>
+        </TaskDialog>
       </>}
     </>}
     {quote && (!listing || editing) && <form key={quote.revision} onSubmit={e=>{e.preventDefault();void save(new FormData(e.currentTarget),true)}}>

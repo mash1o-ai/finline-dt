@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import React,{useState,useEffect} from 'react'
 import {money} from './Dashboard'
 import {paise} from './amount'
@@ -58,8 +59,7 @@ export function CardPlanner({plans,csrf,expired}:{plans:Plan[];csrf:string;expir
       say('Check dates, amounts, reward rate and the issuer’s HTTPS link.')
     }finally{setBusy(false)}
   }
-  return <details className="panel">
-    <summary>Plan a purchase with card rewards</summary>
+  return <TaskDialog title="Plan a purchase with card rewards">
     <label>Card for offer search<select disabled={busy} value={card.instrument_id} onChange={e=>{setLinks(undefined);say("");choose(e.target.value)}}>
       {cards.map(c=><option key={c.instrument_id} value={c.instrument_id}>{c.label} · {c.terms.bank} {c.terms.product}</option>)}
     </select></label>
@@ -76,7 +76,7 @@ export function CardPlanner({plans,csrf,expired}:{plans:Plan[];csrf:string;expir
         {' · Minimum '+money(o.minimum)+' · Cap '+money(o.cap)+' · Fees '+money(o.fee)}</p>
       <p>{o.emi?'Includes EMI':'Excludes EMI'} · <a href={o.source} target="_blank" rel="noreferrer">Issuer terms</a> through {o.ends}</p>
     </div>)}
-    <details key={card.instrument_id}><summary>Save issuer terms</summary>
+    <div className="data-block"><h4>Save issuer terms</h4>
       <form onSubmit={e=>{e.preventDefault();void submit(new FormData(e.currentTarget),true)}}>
         <label>Offer name (reuse to update)<input name="name" required/></label>
         <label>Issuer terms URL<input type="url" pattern="https://.+" name="url" required/></label>
@@ -92,7 +92,7 @@ export function CardPlanner({plans,csrf,expired}:{plans:Plan[];csrf:string;expir
         <label><input type="checkbox" name="emi"/>Eligible for EMI too</label>
         <button disabled={busy}>Save offer</button>
       </form>
-    </details>
+    </div>
     <p role="status">{message}</p>
     <form onChange={()=>show(undefined)} onSubmit={e=>{e.preventDefault();void submit(new FormData(e.currentTarget),false)}}>
       <label>Planned spend in INR<input name="amount" required/></label>
@@ -104,5 +104,5 @@ export function CardPlanner({plans,csrf,expired}:{plans:Plan[];csrf:string;expir
     {result && <p>{result.length?'Ranked by estimated savings after fees.':'No eligible savings found.'} Check exclusions, credit available and financing costs separately. Offers are compared individually.</p>}
     {result?.map(r=><div className="event" key={JSON.stringify(r)}><strong>{r.label} · Save {money(r.saving)}</strong>
       <p>Estimated cost {money(r.cost)} · <a target="_blank" rel="noreferrer" href={r.offer.source}>{r.offer.name}</a> through {r.offer.ends}</p></div>)}
-  </details>
+  </TaskDialog>
 }

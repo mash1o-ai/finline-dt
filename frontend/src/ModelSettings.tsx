@@ -1,3 +1,4 @@
+import { TaskDialog } from './TaskDialog'
 import React, {useEffect,useState} from 'react'
 import {request,SessionError} from './api'
 import {money} from './Dashboard'
@@ -68,8 +69,7 @@ export function ModelSettings({csrf,expired}:{csrf:string;expired:()=>void}) {
       refresh(n=>n+1)
     } catch(e){fail(e)} finally {setBusy(false)}
   }
-  return <details onToggle={e=>{setOpen(e.currentTarget.open);setAnswer(undefined);setMessage('');setError('')}}>
-    <summary>AI models and privacy</summary>
+  return <TaskDialog onActive={active =>{setOpen(active);setAnswer(undefined);setMessage('');setError('')}} title="AI models and privacy">
     <p>Try built-in demo summaries. No external provider is connected. Your records stay in FinLife.</p>
     <p role="status">{message}</p>
     {error && <p role="alert">{error}</p>}
@@ -118,5 +118,5 @@ export function ModelSettings({csrf,expired}:{csrf:string;expired:()=>void}) {
       <strong>{names[answer.model]}</strong><p>{answer.summary}</p>
       {Object.entries(answer.facts).map(([key,n])=><p key={key}>{labels[key]} · {key.endsWith('_paise')?money(n):n}</p>)}
     </article>}
-  </details>
+  </TaskDialog>
 }
