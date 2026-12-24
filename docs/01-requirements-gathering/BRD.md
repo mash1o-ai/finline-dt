@@ -2,6 +2,8 @@
 
 **Frozen requirements baseline v0.6 · 13 December 2026 · Approved for planning**
 
+**Planning update · 24 December 2026.** See the [M3 addendum](#m3-planning-addendum) and [proposed user stories](../02-plan/m3-user-stories.md).
+
 **Approved planning addendum:** On 13 December 2026, the user added BR-16 in-app support tickets as a Milestone 2 enhancement. See [BR-16](features/16-in-app-support.md) for scope and acceptance criteria.
 
 FinLife is a proposed read-only personal finance platform for people in India who manage finances across multiple providers. Each person has a private financial digital twin that connects what they earn, own, owe and need to pay. An invitation-only family group gives members a shared view of bills, contributions and goals using the information they choose to share.
@@ -173,3 +175,51 @@ The [implementation plan](../04-develop/m2-implementation-plan.md) sequences all
 | BR-14 · User-configurable AI models | [M-54](https://linear.app/m-codex/issue/M-54), [M-55](https://linear.app/m-codex/issue/M-55), [M-48](https://linear.app/m-codex/issue/M-48) |
 | BR-15 · Automatic equity and REIT pricing | [M-69](https://linear.app/m-codex/issue/M-69), [M-72](https://linear.app/m-codex/issue/M-72) |
 | BR-16 · In-app support tickets | [M-73](https://linear.app/m-codex/issue/M-73), [M-70](https://linear.app/m-codex/issue/M-70), [M-71](https://linear.app/m-codex/issue/M-71) |
+
+## M3 planning addendum
+
+**Financial intelligence and personalization · 24 December 2026 · Proposed for review.** This addendum preserves the frozen v0.6 baseline, BR-16, and the 66 existing M1/M2 stories. M3 has no delivery date, budget or implementation approval. The [M3 stories and acceptance cases](../02-plan/m3-user-stories.md) use the proposal IDs below. The [delivery plan](../02-plan/README.md#current-milestone-progress) tracks the previous milestones.
+
+### Business outcome
+
+Help a person build a reliable financial picture with less typing, understand what changed and test decisions before committing money. The first journey should take someone from a payslip and a few sentences to a reviewed monthly plan. A weekly review should then explain a shortfall, show its supporting records and offer a reversible simulation. Family members see only the portion each owner permits.
+
+**Continuity.** M1 remains the source of dated balances, schedules, permissions, allocations and effective-dated rules. M2 provides reviewed imports, six-month personal comparisons, offline profiles, single-file citations, price observations, guided explanations and private support. M3 extends the [M2 pilots](../04-develop/m2-api.md). Local feeds, templates and synthetic tests provide no evidence of approved live feeds, hosted AI, general OCR or production readiness.
+
+### Proposed scope and dependencies
+
+The slice column gives the proposed sequence. Priority describes user value. Each row maps to two user stories in the [backlog](../02-plan/m3-user-stories.md). M3.0 also has two prerequisite stories.
+
+| ID | Capability and required outcome | Slice | Priority | Existing BR dependencies |
+| --- | --- | --- | --- | --- |
+| M3-01 | Guided onboarding and universal entry. Choose conversation, document or manual entry and review one combined draft. | M3.1 | Essential | BR-01, BR-04, BR-05, BR-14 |
+| M3-02 | Intelligent inbox. Classify mixed documents, identify uncertain fields and propose linked records with page evidence. | M3.2 | Essential | BR-05, BR-13, BR-14 |
+| M3-03 | Conversational assistant. Answer follow-ups about changes in cash, debt and net worth using authorized dated records. | M3.3 | Essential | BR-02, BR-07, BR-10, BR-13, BR-14 |
+| M3-04 | Financial health. Explain each indicator and show where missing or stale data weakens the assessment. | M3.4 | Essential | BR-01, BR-02, BR-08 |
+| M3-05 | Proactive monitoring. Prioritize upcoming risks in a weekly review with adjustable reminders and what-if actions. | M3.4 | Essential | BR-03, BR-04, BR-06, BR-07 |
+| M3-06 | Purchase planning. Compare cash, card, EMI and delayed purchase against the user's reserve and goals. | M3.5 | Essential | BR-01, BR-04, BR-05, BR-06, BR-07 |
+| M3-07 | Long-term digital twin. Combine life events, compare assumptions and expose uncertainty over multiple horizons. | M3.6 | Essential | BR-03, BR-06, BR-08, BR-15 |
+| M3-08 | Financial reports. Generate accessible monthly and annual narratives from reconciled results and allow scoped export. | M3.7 | High | BR-02, BR-07, BR-10, BR-12 |
+| M3-09 | India tax planning. Compare applicable regimes using verified financial-year rules and highlight missing evidence. | M3.5 | High | BR-01, BR-05, BR-08, BR-13 |
+| M3-10 | Insurance intelligence. Identify potential gaps, overlaps, exclusions, renewal dates and premium obligations. | M3.5 | High | BR-01, BR-04, BR-05, BR-13 |
+| M3-11 | Loan optimization. Compare prepayment, tenure changes and refinancing after fees and rate resets. | M3.5 | High | BR-04, BR-06, BR-07, BR-08 |
+| M3-12 | Family planning. Compare shared goals and contributions without revealing private funding sources or counting joint holdings twice. | M3.7 | High | BR-02, BR-09, BR-10, BR-11 |
+| M3-13 | Reconciliation. Match statements, receipts, transactions and recurring events while preserving an auditable correction path. | M3.2 | High | BR-01, BR-04, BR-05 |
+| M3-14 | Multilingual and voice interaction. Confirm recognized amounts, dates and meaning in the user's language. | M3.7 | High | BR-01, BR-07, BR-14 |
+| M3-15 | Financial education. Explain concepts with optional, permission-checked examples and clear assumptions. | M3.3 | Medium | BR-07, BR-10, BR-13 |
+| M3-16 | Emergency and nominee register. Track missing information and prepare an explicitly scoped checklist. | M3.7 | Medium | BR-05, BR-09, BR-10, BR-12 |
+
+### Decisions and safeguards across all slices
+
+- **M3.0 prerequisite.** Keep manual workflows usable offline at zero subscription cost. AI is optional. Require explicit approval of provider, purpose, scope and data preview before any hosted processing. A failed local operation cannot silently switch providers. Compare candidate models on synthetic Indian financial examples before selection.
+- **Financial authority.** AI proposes structured drafts and explains results. Only the existing authorized services can persist changes after review. Show additions, matches, corrections, schedule effects and shared visibility before confirmation. Reject stale drafts, prevent duplicate retries and retain correction history. No autonomous transactions, investment execution, tax filing or legal changes to beneficiaries.
+- **Evidence and arithmetic.** Show the as-of date, sources, rule version and assumptions. Distinguish verified records, extracted candidates, estimates and unknowns. Use integer paise and exact decimal rates with the applicable rounding rules. Never infer a zero fee, current price, FX rate or guaranteed return. News cannot change a rule or contract. Follow the [calculation register](calculation-rules.md).
+- **Privacy.** Enforce ownership and item grants before retrieval and again before display, export or confirmation. Clear private context on scope changes. Treat uploads as untrusted data. Never expose financial data to support, feedback or analytics by default. Audit model and prompt-template versions, scope, consent and outcome without retaining passwords, raw prompts or sensitive excerpts in logs. Hosted retention and restore remain gated by US-12-03.
+- **Usability.** Test Home, My Money, Plan, Documents, Family and Ask FinLife as a simplified navigation proposal. Keep existing M1/M2 routes, detailed controls and Account support reachable. Offer plain-language summaries, large text, high contrast, keyboard access, screen-reader labels and table alternatives from the first slice. Voice is optional.
+- **Advice boundary.** Compare options against a user-defined goal. Withhold rankings when a missing input could reverse the result. Label illustrative scenarios and direct regulated decisions to an appropriately qualified professional.
+
+### Review and release criteria
+
+Measure setup time and correction rate against manual entry, reconciled records per upload, missed duplicates, cited-answer accuracy, weekly review usefulness, and task completion for older users and assistive-technology users. Establish baselines with synthetic or consented sessions. Agree numeric product targets before scheduling. Any unauthorized disclosure, unconfirmed write, duplicate financial effect or unexplained calculation mismatch blocks release.
+
+Before development, review M2 exit evidence and obtain separate M3 approval. Resolve supported languages, document and device limits, model and feed licensing, tax source review, retention, reporting permissions, capacity and dates. The proposed first demonstration covers setup, document reconciliation, a cited explanation, a weekly review and a purchase comparison. Remaining scope can be scheduled independently after review.

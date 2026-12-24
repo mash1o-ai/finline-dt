@@ -1,5 +1,7 @@
 # FinLife feature requirements
 
+The [M3 planning addendum](../BRD.md#m3-planning-addendum) maps proposed extensions to these existing feature IDs. See the [M3 backlog](../../02-plan/m3-user-stories.md) for individual acceptance cases.
+
 See the [M2 story map](../../02-plan/m2-user-stories.md) for all seven slices and the [current document workflows](05-verified-imports.md#reviewed-document-workflows) for the implementation addendum. All seven slices have local implementations under verification. See [support setup](../../04-develop/m2-api.md#local-operator-setup).
 
 These documents expand the sixteen requirements in the [FinLife BRD](../BRD.md), including the BR-16 planning addendum to the frozen v0.6 baseline. Release scope is subject to capacity review.

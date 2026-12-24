@@ -1,5 +1,7 @@
 # FinLife delivery plan
 
+**M3 proposal** — [Business scope](../01-requirements-gathering/BRD.md#m3-planning-addendum) and [34 proposed stories](m3-user-stories.md) are separate from the approved M0–M2 totals. Implementation requires a separate decision.
+
 **M2 handoff** — `phase-2-intelligence` now includes the accepted M1 closure `f8f7959`. Use the [seven-slice plan](../04-develop/m2-implementation-plan.md), [M2 user stories](m2-user-stories.md) and [24 story tests](../05-test/TDD.md#m2-story-acceptance-matrix). Previous target dates remain estimates.
 
 The design is frozen. [M0 was signed off](../06-deliver/m0-signoff.md) on 16 December 2026. The user approved [BRD v0.6](../01-requirements-gathering/BRD.md) as the frozen planning baseline. The BR-16 addendum brings the plan to 16 features and 66 product stories. Six foundation tasks bring the total to **72 planned work items**.
@@ -61,13 +63,14 @@ The [accepted M0 baseline](../06-deliver/m0-signoff.md) is `199ebd6` on `phase-0
 
 ## Current milestone progress
 
-**M1 complete for local use · 22 December 2026.** All 42 local cases passed. The tracker retains 41 Complete rows and US-12-03 Blocked for the unapproved hosted scope. Five BR-05, two BR-06, three BR-14 and three BR-13 stories are in progress. The other 11 M2 stories remain planned.
+**M1 complete for local use · 22 December 2026.** All 42 local cases passed. The tracker retains 41 Complete rows and US-12-03 Blocked for the unapproved hosted scope. As of 24 December, all 24 M2 stories are in progress with local pilots. M2 release sign-off remains open.
 
 | Milestone | Product features | Planned items | Progress |
 | --- | --- | --- | --- |
 | M0 Application foundation | — | 6 tasks | All six tasks complete. Offline verification and both GitHub workflows passed. [Signed off](../06-deliver/m0-signoff.md) for local use. |
 | M1 Foundation and family planning | 9 | 42 | All seven local slices passed acceptance. See the [M1 sign-off](../06-deliver/m1-signoff.md) and [hosted deletion release gate](../06-deliver/m1-signoff.md#hosted-account-deletion-release-gate). |
 | M2 Imports, simulations, assistant and support | 7 | 24 | Includes the approved [BR-16 support ticket enhancement](../01-requirements-gathering/features/16-in-app-support.md). Confirm support ownership and response targets and re-estimate M2 capacity. |
+| M3 Financial intelligence and personalization | 16 proposed capabilities | 34 proposed stories | Eight slices including AI controls. Awaiting scope, capacity and approval. Excluded from the existing delivery commitment. |
 
 - **Planning baseline:** BRD v0.6 plus the BR-16 addendum and the [CSV tracker](completion-tracker.csv) cover 16 features and 66 planned cases.
 - **Schedule:** M0 is now a prerequisite. The existing M1 and M2 CSV dates are prior estimates. Re-estimate milestones against M0 effort and remaining capacity before confirming the 1 January delivery target.
