@@ -5,7 +5,7 @@ import { ApiError, request, SessionError, type Session } from './api'
 type Deletion = { status: 'not_requested' | 'pending_policy_review' | 'ready_to_confirm'; requested_at: number | null }
 type Export = { id: string; expires_at: number }
 
-export function AccountControls({ session, onSessionExpired }: { session: Session; onSessionExpired: () => void }) {
+export function AccountControls({ session, onSessionExpired, navigate }: { navigate:(page:string)=>void; session: Session; onSessionExpired: () => void }) {
   const [families, setFamilies] = useState<{ id: string; name: string }[]>([])
   const [deletion, setDeletion] = useState<Deletion>()
   const [exportRequest, setExport] = useState<Export>()
@@ -45,6 +45,7 @@ export function AccountControls({ session, onSessionExpired }: { session: Sessio
 
   return <section className="inventory" aria-label="Account and data controls">
     <h2>Account and data</h2>
+    <button onClick={()=>navigate("support")}>Help and Support</button>
     <ModelSettings csrf={session.csrf_token} expired={onSessionExpired}/>
     {error && <p role="alert">{error}</p>}
     <h3>Download records</h3>

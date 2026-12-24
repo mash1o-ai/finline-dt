@@ -1,3 +1,4 @@
+import {Support} from './Support'
 import {Warranties} from './DocumentPlan'
 import React, { useEffect, useState } from 'react'
 
@@ -102,6 +103,21 @@ export function App() {
     else setReveal(false)
   }, [session, revision])
 
+  const [unread,setUnread]=useState(0)
+  useEffect(()=>{
+    setUnread(0)
+    if(!session)return
+    const controller=new AbortController()
+    const check=()=>{
+      if(!document.hidden)request<string[]>('/support/notifications',{signal:controller.signal})
+        .then(ids=>{if(!controller.signal.aborted)setUnread(ids.length)}).catch(()=>{})
+    }
+    check()
+    const timer=setInterval(check,60000)
+    window.addEventListener('support-updated',check)
+    window.addEventListener('focus',check)
+    return ()=>{controller.abort();clearInterval(timer);window.removeEventListener('support-updated',check);window.removeEventListener('focus',check)}
+  },[session])
   const brand = <strong className="brand"><svg viewBox="0 0 40 40" width="36" aria-hidden="true">
     <circle cx="20" cy="20" r="20" fill="#006e63"/><circle cx="15" cy="12" r="4" fill="#ffd37c"/>
     <path d="M9 29Q8 18 31 11Q29 30 9 29" fill="white"/><path d="M8 30L23 20" stroke="#006e63" strokeWidth="3"/>
@@ -147,8 +163,9 @@ export function App() {
         {hidden && <p className="panel">Your financial details are hidden. Select Show amounts to resume.</p>}
         <div id="page-start" tabIndex={-1} className="content" hidden={hidden}>
         <h1 className="sr">Signed in as {session.username}</h1>
+        {!!unread && page!=='support' && <button className="link" onClick={()=>navigate('support')}>Support updates ({unread})</button>}
         {page === "calendar" && <Warranties navigate={navigate} all/>}
-        {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page.startsWith('documents') ? Documents : page.startsWith('loans') ? Loans : page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
+        {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page==='support'?Support:page.startsWith('documents') ? Documents : page.startsWith('loans') ? Loans : page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
           setSession(null)
           navigate('dashboard')
         } })}

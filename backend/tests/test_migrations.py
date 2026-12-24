@@ -17,7 +17,7 @@ def test_migration_is_repeatable_and_backup_restores_ownership(tmp_path):
     migrate(restored)
     with sqlite3.connect(restored) as copy:
         assert copy.execute("SELECT id FROM account").fetchall() == expected
-        assert copy.execute("SELECT version_num FROM alembic_version").fetchone() == ("0016",)
+        assert copy.execute("SELECT version_num FROM alembic_version").fetchone() == ("0017",)
         copy.execute("PRAGMA foreign_keys=ON")
         with pytest.raises(sqlite3.IntegrityError):
             copy.execute("INSERT INTO session VALUES ('digest', 'missing', 'csrf', 0)")
@@ -36,7 +36,7 @@ def test_m1_additive_upgrade_preserves_m0_account_and_session(tmp_path):
     with sqlite3.connect(path) as upgraded:
         assert upgraded.execute("SELECT * FROM account").fetchone() == account
         assert upgraded.execute("SELECT * FROM session").fetchone() == session
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0016",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0017",)
         assert upgraded.execute("PRAGMA foreign_key_check").fetchall() == []
         assert upgraded.execute("SELECT count(*) FROM family_membership").fetchone() == (0,)
 
@@ -53,7 +53,7 @@ def test_inventory_upgrade_preserves_existing_family_membership(tmp_path):
                        "VALUES ('family', ?, 'admin', 123)", (account,))
     migrate(path)
     with sqlite3.connect(path) as upgraded:
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0016",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0017",)
         assert upgraded.execute("SELECT account_id, role FROM family_membership").fetchone() == (account, "admin")
         assert upgraded.execute("SELECT count(*) FROM instrument").fetchone() == (0,)
         assert upgraded.execute("PRAGMA foreign_key_check").fetchall() == []
@@ -74,7 +74,7 @@ def test_calendar_upgrade_preserves_manual_cash_activity(tmp_path):
                        "VALUES ('payment', 'bill', 'legacy-key', '2026-12-18', 300000)")
     migrate(path)
     with sqlite3.connect(path) as upgraded:
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0016",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0017",)
         assert upgraded.execute("SELECT id, commitment_id, certainty FROM cash_event").fetchone() == (
             "bill", None, "estimated",
         )
@@ -100,7 +100,7 @@ def test_forecast_upgrade_preserves_calendar_and_accepts_new_payout_fields(tmp_p
     with sqlite3.connect(path) as upgraded:
         assert upgraded.execute("SELECT commitment_id, scheduled_on, expected_interest_paise "
                                 "FROM cash_event").fetchone() == ("series", "2027-01-05", None)
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0016",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0017",)
         assert upgraded.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
@@ -117,7 +117,7 @@ def test_family_planning_upgrade_keeps_existing_membership_and_instruments(tmp_p
                        "VALUES ('item', ?, 'Personal account', 'account', 'Bank', '')", (account,))
     migrate(path)
     with sqlite3.connect(path) as upgraded:
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0016",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0017",)
         assert upgraded.execute("SELECT account_id FROM family_membership WHERE family_id = 'family'").fetchone() == (account,)
         assert upgraded.execute("SELECT owner_id FROM instrument WHERE id = 'item'").fetchone() == (account,)
         assert upgraded.execute("SELECT count(*) FROM family_plan_record").fetchone() == (0,)
@@ -175,3 +175,24 @@ def test_index_upgrade_preserves_original_and_deletes_pages(tmp_path):
         db.execute("INSERT INTO document_passage VALUES ('doc',1,'[]')")
         db.execute("DELETE FROM instrument_document")
         assert not db.execute("SELECT * FROM document_passage").fetchall()
+
+
+def test_support_upgrade_and_privacy_on_account_deletion(tmp_path):
+    path = tmp_path / "support.sqlite"
+    migrate(path, "0016")
+    for name in ("owner","operator"):
+        provision(path,name,"synthetic fixture passphrase")
+    migrate(path)
+    with sqlite3.connect(path) as db:
+        db.execute("PRAGMA foreign_keys=ON")
+        users = dict(db.execute("SELECT username,id FROM account"))
+        db.execute("INSERT INTO support_ticket VALUES ('t',?,?,'Other','Help',NULL,'digest','Open','Normal',1,false,1)",
+                   (users["owner"],users["operator"]))
+        db.execute("INSERT INTO ticket_event (ticket,actor,internal,details) VALUES ('t',?,true,'{}')",
+                   (users["operator"],))
+        db.execute("DELETE FROM account WHERE username='operator'")
+        assert db.execute("SELECT assigned FROM support_ticket").fetchone()==(None,)
+        assert db.execute("SELECT actor FROM ticket_event").fetchone()==(None,)
+        db.execute("DELETE FROM account WHERE username='owner'")
+        assert not db.execute("SELECT * FROM support_ticket").fetchall()
+        assert not db.execute("SELECT * FROM ticket_event").fetchall()

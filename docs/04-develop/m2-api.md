@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus eighteen document, two scenario, five profile, four pricing and three assistant operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus eighteen document, two scenario, five profile, four pricing, three assistant and five support operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -175,7 +175,7 @@ The local pilot uses guided questions and offline evidence templates. No new sch
 
 - **Home → Ask about my forecast** uses `GET /explain?horizon_days=30` or 90. It shows starting cash, movements through the first gap and missing inputs. Same-name subscriptions are possible duplicates only. Recorded closure dates assume unchanged payments. Missing dates or balances prevent a final date estimate. The family view passes `family_id` and returns shared bills, eligible promises, received amounts and projected gaps only.
 - **Documents → linked loan → Ask about this file → Can I prepay and keep my cash buffer?** requires an active Brief or Detailed profile. `POST /documents/{document_id}/compare` takes CSRF, profile_id, revision, allow_once, buffer_paise and prepay_paise. A single readable fixed INR prepayment fee and sufficient recorded outstanding balance are required. The 30-day minimum includes starting cash and forecast day-end balances. Subtract the immediate prepayment and fee once, with no assumed EMI reductions or interest savings. Check the original fee and lender terms. Incomplete forecast inputs, ambiguous evidence and percentage fees prevent ranking. No payments or schedule changes occur.
-- **Individual Home → Investments or Liabilities → News** reads `GET /news?category=investment` or `liability`. Set the backend variable `FINLIFE_NEWS_FILE` to an absolute path to a permitted local JSON array up to 1 MB and 2,000 articles. Use short headlines and publisher names up to 80 characters. In Docker mount it read-only. No external requests occur until a user opens a publisher link. The newest 30 matching stories are shown. An absent feed differs from no matches.
+- **Individual Home → Investments or Liabilities → News** reads `GET /news?category=investment` or `liability`. Omitting category defaults to investments. Set the backend variable `FINLIFE_NEWS_FILE` to an absolute path to a permitted local JSON array up to 1 MB and 2,000 articles. Use short headlines and publisher names up to 80 characters. In Docker mount it read-only. No external requests occur until a user opens a publisher link. The newest 30 matching stories are shown. An absent feed differs from no matches.
 
 Synthetic feed example for a confirmed NSE listing and floating or hybrid loan
 
@@ -187,3 +187,26 @@ Synthetic feed example for a confirmed NSE listing and floating or hybrid loan
 ```
 
 Exact ticker and exchange take precedence over topic. Other topics match instrument kind without regard to case. Duplicate URLs or headlines and future articles are excluded. Validate publisher licensing, attribution, freshness and refresh cadence before enabling external syndication. This pilot has no live news connector or general-purpose conversational model.
+
+## Slice 7 · Help and Support
+
+Migrate to 0017. In **Account and data → Help and Support → My Tickets**, open New ticket. Enter the category, subject and description. Omit passwords, account details, financial amounts, original files and logs. The optional preview shows a recent request ID, operation template and status. Selecting a different entry clears consent. The server rebuilds the three fields from the requester's recent activity in the current process. Expired or unavailable references can be omitted. Attachments, email and external ticket systems are disabled.
+
+### Local operator setup
+
+Use separate synthetic requester and operator accounts. The deployment owner should check the intended operator's immutable account ID using a local database console, for example `SELECT id FROM account WHERE username='operator-demo'`. Set `FINLIFE_SUPPORT_IDS` in the backend environment to the approved comma-separated account IDs without spaces. For PostgreSQL Compose, put it in the private env file and recreate the backend service. Restart all backend processes when changing access. No operators are enabled by default. Verify the operator sees **Support queue** and the requester does not. A family admin is never implicitly an operator.
+
+1. Select an unassigned ticket using category and priority. **Assign to me** grants thread access. **Return to queue** releases the ticket. A different operator must claim it before reading it. The requester cannot claim their own ticket.
+2. Reply or ask for information. Requesting information sets Waiting for user. A requester reply resumes In progress. Internal notes stay private and generate no requester notification. For suspected disclosure or corruption, flag an urgent incident with a safe public message, stop risky handling, and contact the deployment incident owner separately. No automated incident paging is configured.
+3. Record the resolution. A requester can close the ticket or request reopening with a reason. It stays Resolved until operator review. Closed tickets are final in the local pilot. A requester sees an unread marker per updated ticket and can mark it read. Visible sessions check for support updates every minute and on focus. Refresh tickets to reload an open conversation.
+4. If sign-in is unavailable, contact the local deployment owner through an independently verified channel. Provide a request reference only. Do not share a passphrase or request access through another family account. Hosted recovery, SLA, escalation ownership and retention require separate approval.
+
+| Method under /api/v1/support | Contract |
+| --- | --- |
+| GET /tickets | Own threads plus authorized operator work. Unassigned queue entries expose triage metadata only. |
+| POST /tickets | Category, subject, description and optional request_id with consent. Idempotency-Key is scoped to the requester. Conflicting reuse returns 409. |
+| GET /tickets/{ticket_id} | Requester or assigned operator only. Internal events are filtered on the server. |
+| POST /tickets/{ticket_id}/actions | Supply current revision, action and message where required. Stale public actions return 409. Public changes and history commit together. |
+| GET /notifications | Unread references belonging to the signed-in requester. |
+
+Use the local pilot with synthetic content. The queue currently loads eligible conversations together. Review pagination, polling, operational audit retention and rate limits before hosted deployment.

@@ -146,7 +146,7 @@ def assistant_router(engine,identity,clock,origin):
                 inputs=[event for row in base["series"] if not gap or row["date"]<=gap["date"] for event in row["events"]])
 
     @router.get("/news",response_model=News)
-    def news(category: Literal["investment","liability"],user=Depends(identity)):
+    def news(category: Literal["investment","liability"]="investment",user=Depends(identity)):
         feed = articles()
         if feed is None:
             return News(available=False,stories=[])

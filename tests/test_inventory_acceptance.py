@@ -729,3 +729,74 @@ class InventoryAcceptanceTest(TestCase):
         self.assertTrue(result["missing"])
         self.assertIsNone(result["prepay_meets"])
         self.assertIsNone(result["retain_meets"])
+
+    def support(self,*operators):
+        import os
+        from unittest.mock import patch
+        self.enterContext(patch.dict(os.environ,FINLIFE_SUPPORT_IDS=",".join(self.users[o]["id"] for o in operators)))
+        return dict(category="Documents",subject="File issue",description="Upload failed")
+
+    def test_ticket_flow(self):
+        data = self.support("admin")
+        url = "/support/tickets"
+        ticket = self.call("POST",url,data,201,key="retry")
+        self.assertEqual(self.call("POST",url,data,201,key="retry"),ticket)
+        self.call("POST",url,dict(data,subject="Changed"),409,key="retry")
+        self.assertEqual(len(self.call("GET",url)["tickets"]),1)
+        path = url+"/"+ticket["id"]
+        for actor,action,status in [("admin","claim","In progress"),("admin","ask","Waiting for user"),
+            ("owner","reply","In progress"),("admin","resolve","Resolved"),("owner","request reopen","Resolved"),
+            ("admin","reopen","In progress"),("admin","resolve","Resolved"),("owner","close","Closed")]:
+            ticket=self.call("POST",path+"/actions",dict(revision=ticket["revision"],action=action,message="Follow-up"),user=actor)
+            self.assertEqual(ticket["status"],status)
+            if actor=="admin":
+                self.assertEqual(self.call("GET","/support/notifications"),[ticket["id"]])
+                self.call("POST",path+"/actions",dict(revision=ticket["revision"],action="read"))
+                self.assertEqual(self.call("GET","/support/notifications"),[])
+        self.assertEqual(len(self.call("GET",path)["history"]),9)
+
+    def test_ticket_privacy(self):
+        family="/families/"+self.call("POST","/families",{"name":"Group"},201,user="admin")["id"]
+        self.join(family)
+        data=self.support("outsider")
+        url="/support/tickets"
+        ticket=self.call("POST",url,data,201,key="private")
+        path=url+"/"+ticket["id"]
+        self.call("GET",path,user="admin",expected=404)
+        self.call("GET",path,user="outsider",expected=404)
+        self.assertNotIn("Upload failed",str(self.call("GET",url,user="outsider")))
+        self.call("POST",path+"/actions",dict(action="claim",revision=1),403)
+        self.call("POST",path+"/actions",dict(action="claim",revision=1),user="outsider")
+        self.support("outsider","admin")
+        self.assertEqual(self.call("GET",url,user="admin")["tickets"],[])
+        self.call("GET",path,user="admin",expected=404)
+        note=dict(action="note",message="Internal only",revision=2)
+        self.call("POST",path+"/actions",note,user="outsider")
+        self.assertNotIn("Internal only",str(self.call("GET",path)))
+        self.assertIn("Internal only",str(self.call("GET",path,user="outsider")))
+        self.call("POST",path+"/actions",dict(note,action="escalate",message="Incident"),user="outsider")
+        self.assertEqual(self.call("GET",path)["priority"],"Urgent")
+        self.call("POST",path+"/actions",dict(action="release",revision=2),409,user="outsider")
+        self.call("POST",path+"/actions",dict(action="release",revision=3),user="outsider")
+        self.call("GET",path,user="outsider",expected=404)
+        reassigned=self.call("POST",path+"/actions",dict(action="claim",revision=4),user="admin")
+        self.assertIn("Internal only",str(reassigned))
+        self.call("GET",path,user="outsider",expected=404)
+        self.assertNotIn("Internal only",str(self.call("GET",path)))
+
+    def test_ticket_diagnostics(self):
+        data=self.support("admin")
+        url="/support/tickets"
+        item=self.item("Private account","account")
+        self.call("GET","/instruments/"+item["id"])
+        ref=self.call("GET","/me/activity")[-1]
+        data["request_id"]=ref["request_id"]
+        self.call("POST",url,data,422,key="test")
+        data["consent"]=True
+        self.call("POST",url,data,422,key="test",user="outsider")
+        ticket=self.call("POST",url,data,201,key="test")
+        result=self.call("POST",url+"/"+ticket["id"]+"/actions",dict(action="claim",revision=1),user="admin")
+        self.assertEqual(result["diagnostic"],ref)
+        self.assertEqual(set(ref),{"request_id","operation","status"})
+        self.assertNotIn(item["id"],str(result))
+        self.call("GET","/instruments/"+item["id"],user="admin",expected=404)

@@ -135,6 +135,8 @@ Use the [test design](../05-test/TDD.md) to connect these design decisions to te
 
 ### Implemented M2 boundaries
 
+**Slice 7 · 24 December 2026.** Account and data opens [Help and Support](../04-develop/m2-api.md#slice-7--help-and-support). The support router uses the session and a separate operator allowlist. It stores conversations and unread state locally. Only explicitly selected, sanitized request metadata crosses the diagnostic boundary. No operator access to financial records follows from assignment.
+
 **Slice 6 · 24 December 2026.** [Guided questions](../04-develop/m2-api.md#slice-6--guided-assistant) reuse the authorized personal forecast or family report. Loan comparisons combine the personal forecast with one owned document. News matching stays local and never feeds the calculation engine.
 
 **Slice 5 · 24 December 2026.** React requests owner-scoped price checks. FastAPI matches operator-supplied quotes locally and writes the observation and M1 valuation together. Shared dashboards receive authorized values only. External market providers remain proposed. See [pricing](../04-develop/m2-api.md#stock-and-reit-pricing).

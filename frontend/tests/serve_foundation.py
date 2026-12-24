@@ -1,4 +1,5 @@
 """Start the built application against an isolated synthetic database."""
+import os, sqlite3
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -28,5 +29,9 @@ with TemporaryDirectory() as directory:
     provision(database, "cashflow-demo", "synthetic browser passphrase")
     provision(database, "retention-demo", "synthetic browser passphrase")
     provision(database, "family-member", "synthetic browser passphrase")
+    provision(database, "requester-demo", "synthetic browser passphrase")
+    provision(database, "operator-demo", "synthetic browser passphrase")
+    with sqlite3.connect(database) as db:
+        os.environ["FINLIFE_SUPPORT_IDS"] = db.execute("SELECT id FROM account WHERE username=?", ("operator-demo",)).fetchone()[0]
     assets = Path(__file__).resolve().parents[1] / "dist"
     uvicorn.run(create_app(database, static_dir=assets, local_retention=True), host="127.0.0.1", port=8765, access_log=False)

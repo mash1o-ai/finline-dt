@@ -25,6 +25,7 @@ from .api_docs import install_docs
 from .documents import documents_router
 from .pricing import pricing_router
 from .assistant import assistant_router
+from .support import support_router
 from .model_profiles import profiles_router
 from .calendar_planning import calendar_router
 from .dashboard import dashboard_router
@@ -275,6 +276,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
     app.include_router(documents_router(engine, identity, clock, preview_origin))
     app.include_router(pricing_router(engine, identity, clock, preview_origin))
     app.include_router(assistant_router(engine, identity, clock, preview_origin))
+    app.include_router(support_router(engine, identity, clock, preview_origin, events))
     app.include_router(profiles_router(engine, identity, clock, preview_origin))
     install_docs(app, cookie_name, ERRORS)
 

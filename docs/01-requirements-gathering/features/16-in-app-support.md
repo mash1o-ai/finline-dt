@@ -2,6 +2,8 @@
 
 **BR-16 · Milestone 2 enhancement · Approved for planning on 13 December 2026**
 
+**Local pilot · 24 December 2026.** [Help and Support](../../04-develop/m2-api.md#slice-7--help-and-support) uses a deployment-managed operator ID list, self-assignment and release, requester-visible status history, private operator notes and explicit diagnostic consent. Reopening requires operator review. The open decisions below apply to rollout.
+
 ## User workflow
 
 - Provide a **Help and Support** page where signed-in users can submit a ticket with a category, subject and description. Categories include account access, family sharing, financial calculations, documents and other issues. Let users optionally attach a previewable, sanitized diagnostic summary or request ID. Require explicit confirmation of what will be sent.

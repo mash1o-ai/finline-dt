@@ -762,7 +762,7 @@ Submit a ticket, retry it, reply and resolve it from the assigned operator accou
 **Expected result**
 Show one ticket reference, the in-app response notification, resolution history and reopen request.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-16"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-16"
 "US-16-02 · Keep support messages and internal notes private","BR-16 · In-app support tickets
 
 As a FinLife user, I want to keep support messages and internal notes private.
@@ -773,7 +773,7 @@ Open a ticket as its requester, as an unrelated family admin and as an unassigne
 **Expected result**
 Show only requester-visible messages to the requester and deny access to users and operators outside ticket scope.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-16"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-16"
 "US-16-03 · Send diagnostics without granting access to financial records","BR-16 · In-app support tickets
 
 As a FinLife user, I want to send diagnostics without granting access to financial records.
@@ -784,4 +784,4 @@ Preview and attach a sanitized request reference to a ticket, then inspect it fr
 **Expected result**
 Store only allowlisted diagnostic fields. Resolve the request reference without granting access to private financial records.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-16"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-16"
