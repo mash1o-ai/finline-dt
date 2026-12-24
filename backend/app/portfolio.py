@@ -30,7 +30,7 @@ class Review(BaseModel):
 def reconcile(db, actor, day, rows, approval):
     items = db.exec_driver_sql("""
         SELECT i.id,i.label,i.kind,i.category,i.archived,i.revision,v.id AS vid,
-               v.observed_on,v.amount_paise,h.isin,h.units,h.observed_on AS imported
+               v.observed_on,v.amount_paise,h.isin,h.units,h.amount_paise AS imported_amount,h.observed_on AS imported
         FROM instrument i
         LEFT JOIN holding_snapshot h ON h.instrument_id=i.id AND h.observed_on=(
             SELECT MAX(observed_on) FROM holding_snapshot WHERE instrument_id=i.id)
@@ -63,7 +63,7 @@ def reconcile(db, actor, day, rows, approval):
                 action = "Older"
             elif item["imported"] == day:
                 action = ("Unchanged" if item["units"] == row["units"] and
-                          item["amount_paise"] == row["amount_paise"] else "Conflict")
+                          item["imported_amount"] == row["amount_paise"] else "Conflict")
             else:
                 action = "Update" if item["isin"] else "Link by name"
         positions.append(Position(**row, action=action, previous=item["amount_paise"] if item else None,

@@ -221,6 +221,7 @@ Use [live request examples](../04-develop/m2-api.md) and the service-generated S
 | 0013 | `document_passage` | Page sections, unreadable pages and index revision support citations. Invalidate passages on relink and delete with the file. |
 | 0014 | `payroll_component` | Tie reviewed components to the one salary event and linked instruments, with digest and approval hash for replay protection. |
 | 0015 | `document_plan`, `card_offer` | Plan key is instrument plus digest. Store terms and generated premium event IDs. File deletion clears the document FK. Upsert offers by instrument and name. Both tables cascade on instrument deletion. |
+| 0016 | `listing_binding`, `quote_observation` | [Pricing](../../backend/app/pricing.py) checks owner, revision, listing, units and timestamp. Round the decimal product once to hundredths, half up. Retain historical ticks per binding and second. A changed valuation ID or eCAS snapshot pauses publication. |
 
 **Request path.** React `Documents.tsx` coordinates `PortfolioImport`, `Payslip`, `DocumentPlan`, `DocumentQuestions` and `CardPlanner`. The [document router](../../backend/app/documents.py) derives identity from the session and checks origin and CSRF on writes. Under `/api/v1/documents` use these operations.
 

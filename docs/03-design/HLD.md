@@ -135,6 +135,8 @@ Use the [test design](../05-test/TDD.md) to connect these design decisions to te
 
 ### Implemented M2 boundaries
 
+**Slice 5 · 24 December 2026.** React requests owner-scoped price checks. FastAPI matches operator-supplied quotes locally and writes the observation and M1 valuation together. Shared dashboards receive authorized values only. External market providers remain proposed. See [pricing](../04-develop/m2-api.md#stock-and-reit-pricing).
+
 **Local pilot · 23 December 2026 · through e42bb8f.** [Stories](../02-plan/m2-user-stories.md) for slices 1–4 have local implementations under verification. The [live API guide](../04-develop/m2-api.md) and [LLD](foundation-lld.md#implemented-m2-contracts) describe what ships in this branch. The architecture below the pilot diagram remains the target for later hardening and slices 5–7.
 
 ```mermaid

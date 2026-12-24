@@ -571,3 +571,90 @@ class InventoryAcceptanceTest(TestCase):
         self.assertEqual(event["settled_paise"],800000)
         self.call("DELETE","/documents/"+doc["id"],expected=204)
         self.assertEqual(len(self.call("GET","/documents/payroll")),3)
+
+    def bind_listing(self, item, **changes):
+        path = "/instruments/"+item["id"]
+        state = self.call("GET",path+"/quotes/latest")
+        payload = dict(symbol="DEMO",exchange="NSE",currency="INR",units="20",
+                       confirmed=True,automatic=True,revision=state["revision"])
+        return self.call("PUT",path+"/listing",dict(payload,**changes))
+
+    def test_reit_quote(self):
+        import json
+        import os
+        from unittest.mock import patch
+        item = self.item("Office","investment","REIT",cost_basis_paise=600000)
+        path = "/instruments/"+item["id"]
+        state = self.bind_listing(item)
+        with TemporaryDirectory() as directory, patch.dict(os.environ, FINLIFE_QUOTES_FILE=directory+"/prices.json"):
+            feed = Path(directory)/"prices.json"
+            row = dict(symbol="DEMO",exchange="NSE",currency="INR",unit_price="350",observed_at="2026-12-15T19:00:00Z")
+            feed.write_text(json.dumps([row]))
+            initial = self.call("POST",path+"/quotes",{"revision":state["revision"]},key="first")
+            self.assertEqual(initial["value_paise"],700000)
+            self.assertEqual(self.summary()["assets_paise"],700000)
+            feed.write_text(json.dumps([dict(row,unit_price="360",observed_at="2026-12-15T23:00:00Z")]))
+            self.assertEqual(self.call("POST","/quotes/refresh")["updated"],1)
+            self.assertEqual(self.call("POST","/quotes/refresh")["updated"],0)
+            result = self.call("GET",path+"/quotes/latest")
+            self.assertEqual(result["value_paise"],720000)
+            self.assertEqual(result["listing"]["units"],"20")
+            self.assertEqual(self.call("GET",path)["cost_basis_paise"],600000)
+            self.assertEqual(self.summary()["assets_paise"],720000)
+            self.assertEqual(len(self.call("GET",path+"/valuations")),2)
+            self.assertEqual(self.events(),{})
+            self.value(item,800000,"2026-12-16")
+            self.assertEqual(self.call("POST","/quotes/refresh")["updated"],0)
+            self.assertEqual(self.call("GET",path+"/quotes/latest")["state"],"manual")
+            self.assertEqual(self.summary()["assets_paise"],800000)
+
+    def test_listing_identity(self):
+        import json
+        import os
+        from unittest.mock import patch
+        item = self.item("Shares","investment","Stock")
+        path = "/instruments/"+item["id"]
+        self.call("GET",path+"/quotes/latest",user="outsider",expected=404)
+        self.call("GET","/instruments/"+self.item("Fund","investment","Bond")["id"]+"/quotes/latest",expected=422)
+        state = self.bind_listing(item,units="2.5")
+        revision = dict(revision=state["revision"])
+        with TemporaryDirectory() as directory, patch.dict(os.environ, FINLIFE_QUOTES_FILE=directory+"/prices.json"):
+            feed = Path(directory)/"prices.json"
+            row = dict(symbol="DEMO",exchange="NSE",currency="INR",unit_price="10.01",observed_at="2026-12-15T23:30:00Z")
+            other = dict(row,exchange="BSE",unit_price="999")
+            feed.write_text(json.dumps([other,dict(row,currency="USD")]))
+            self.assertEqual(self.call("POST",path+"/quotes",revision,key="bad")["state"],"unavailable")
+            feed.write_text(json.dumps([other,row]))
+            good = self.call("POST",path+"/quotes",revision,key="ok")
+            self.assertEqual(good["value_paise"],2503)
+            feed.unlink()
+            cached = self.call("POST",path+"/quotes",dict(revision=good["revision"]),key="offline")
+            self.assertTrue(cached["offline"])
+            self.assertEqual(cached["observed_at"],good["observed_at"])
+            self.call("POST",path+"/quotes",revision,409,key="stale")
+            self.assertEqual(len(self.call("GET",path+"/valuations")),1)
+            foreign = self.bind_listing(item,exchange="NASDAQ",currency="USD",units="3")
+            manual = dict(revision=foreign["revision"],unit_price="100.50",observed_at=row["observed_at"])
+            result = self.call("POST",path+"/quotes",manual,key="fx")
+            self.assertEqual(result["native_value"],"301.50")
+            self.assertIsNone(result["value_paise"])
+            self.assertIsNone(self.call("GET",path)["amount_paise"])
+
+        # A new statement controls quantity. Replaying it must not erase a later market price.
+        def statement(approval=""):
+            response = self.clients["owner"].post("/api/v1/documents/portfolio",
+                headers={"X-CSRF-Token":self.users["owner"]["csrf_token"]},
+                data={"observed_on":"2026-12-16","approval":approval},
+                files={"file":("shares.txt",b"INE000000001|Shares|Stock|7|350","text/plain")})
+            self.assertEqual(response.status_code,200)
+            return response.json()
+        statement(statement()["revision"])
+        paused = self.call("GET",path+"/quotes/latest")
+        self.assertEqual(paused["state"],"manual")
+        self.assertEqual(paused["imported_units"],"7")
+        active = self.bind_listing(item,units="7")
+        update = dict(revision=active["revision"],unit_price="60",observed_at="2026-12-16T00:00:00Z")
+        for _ in range(2):
+            self.assertEqual(self.call("POST",path+"/quotes",update,key="same-day")["value_paise"],42000)
+        self.assertEqual(statement()["rows"][0]["action"],"Unchanged")
+        self.assertEqual(self.call("GET",path)["amount_paise"],42000)

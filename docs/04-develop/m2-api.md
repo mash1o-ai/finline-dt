@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus eighteen document, two scenario and five profile operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus eighteen document, two scenario, five profile and four pricing operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -149,3 +149,22 @@ All amounts on the wire are paise except rates. The following operations are und
 - `POST /offers/search` requires a matching reviewed card, public name and one-time consent. Optional Brave Web Search uses `FINLIFE_BRAVE_SEARCH_KEY` in the backend environment. Leave it unset for offline operation. Provider terms and costs apply. Only the reviewed bank, product and network with a generic offer query go to Brave. The optional Google link opens a separate search. Both providers can observe the request and its originating IP. Never include personal details in product names. Check issuer links before saving rates. Search results cannot change records.
 - `GET /offers` lists saved terms for active cards. `POST /offers` saves or replaces terms by card and offer name. Use a public issuer HTTPS link, inclusive validity dates, exact merchant or category (or All), minimum spend, remaining reward cap, fees and EMI eligibility. For cashback, per_100 is paise per ₹100 prorated to whole paise. For points it is whole points per complete ₹100 multiplied by the confirmed redemption value in paise.
 - `POST /compare` ranks eligible positive savings across active cards for a proposed date, category, amount and EMI choice. Each offer stands alone. At ₹3,000, 5% cashback capped at ₹200 returns ₹150 before fees. Review available credit, interest, exclusions, reward redemption and remaining cap separately. The comparison records no expense and makes no payment. Update caps manually after spending.
+
+## Stock and REIT pricing
+
+Migrate to 0016. In **My money**, open an active Stock or REIT. Confirm the trading symbol, exchange and units from the broker. The latest eCAS units take precedence. Under **Enter a unit price**, enter a positive price and its local observation time. **Refresh local price** reads the optional operator feed. Both update the dated valuation, including any shared totals, without changing cost basis, transactions or units. A subsequent manual valuation or new holdings snapshot pauses pricing until reconfirmation. Archiving or changing instrument kind removes the binding.
+
+For an offline test set the backend environment variable `FINLIFE_QUOTES_FILE` to an absolute, readable JSON file path. For Docker mount the file read-only and use the container path. Supply a fresh timestamp on each price change. The following example is synthetic and must be dated within the past 24 hours for testing.
+
+```json
+[{"symbol":"DEMO","exchange":"NSE","currency":"INR","unit_price":"360.00","observed_at":"2026-12-24T00:00:00Z"}]
+```
+
+The feed accepts up to 5,000 rows and 1 MB. Duplicate keys are ambiguous. Missing or malformed data preserves the previous quote. A newer valid observation must be no earlier than the current valuation date. Stale prices retain their original observation time. NSE and BSE use INR. NASDAQ and NYSE use USD, with native value shown and INR valuation unknown until a manual valuation is provided. No FX or Yahoo network calls occur.
+
+| Method under /api/v1 | Contract |
+| --- | --- |
+| GET /instruments/{instrument_id}/quotes/latest | Owner-only revision, imported units, listing, quote source, age, freshness and offline state. |
+| PUT /instruments/{instrument_id}/listing | Submit revision, symbol, exchange, currency, units as a decimal string, confirmed true and automatic preference. |
+| POST /instruments/{instrument_id}/quotes | Supply Idempotency-Key and revision. Include unit_price as a string and timezone-aware observed_at together for manual entry. Otherwise read the local feed. |
+| POST /quotes/refresh | Check opted-in active listings for the signed-in owner. Return count of changed states. The visible app polls on session start and every 15 minutes. No background worker runs when closed. |

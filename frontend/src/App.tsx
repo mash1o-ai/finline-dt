@@ -48,6 +48,24 @@ export function App() {
     }
   }, [])
 
+  useEffect(()=>{
+    if(!session)return
+    const controller=new AbortController()
+    const refresh=()=>{
+      if(document.hidden)return
+      request<{updated:number}>('/quotes/refresh',{method:'POST',signal:controller.signal,
+        headers:{'X-CSRF-Token':session.csrf_token}}).then(({updated})=>{
+          if(updated && !controller.signal.aborted){
+            window.dispatchEvent(new Event('records-changed'))
+            recordChanges?.postMessage('refresh')
+          }
+        }).catch(()=>{ /* Keep dated values available while offline. */ })
+    }
+    refresh()
+    const timer=setInterval(refresh,900000)
+    return ()=>{controller.abort();clearInterval(timer)}
+  },[session])
+
   async function act(action: () => Promise<void>) {
     setBusy(true)
     setError('')

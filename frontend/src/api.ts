@@ -30,7 +30,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
     // A schedule preview changes no records.
   } else if (options?.method && options.method !== 'GET' && !path.endsWith('/questions') && !path.endsWith('/search') && !path.endsWith('/compare') && !path.endsWith('/plan') && !path.includes('preview') &&
       !((path === '/documents/portfolio' || path === '/documents/payroll') && options.body instanceof FormData && !options.body.has('approval')) &&
-      !path.includes('materialize') && typeof BroadcastChannel !== 'undefined') {
+      path !== '/quotes/refresh' && !path.includes('materialize') && typeof BroadcastChannel !== 'undefined') {
     recordChanges?.postMessage('refresh')
   }
   return response.status === 204 ? undefined as T : response.json()

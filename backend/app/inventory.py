@@ -313,6 +313,8 @@ def inventory_router(engine, identity, clock, preview_origin):
                 "next_reset_on = ?, matures_on = ?, cost_basis_paise = ?, archived = ?, revision = revision + 1 WHERE id = ?",
                 (*item_values(body), body.archived, instrument_id),
             )
+            if body.archived or body.category != item["category"] or body.kind != item["kind"]:
+                connection.exec_driver_sql("DELETE FROM listing_binding WHERE instrument_id=?", (instrument_id,))
             if body.archived or body.category != item["category"]:
                 connection.exec_driver_sql("DELETE FROM family_plan_link WHERE instrument_id = ?", (instrument_id,))
             if body.archived:

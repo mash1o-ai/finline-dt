@@ -1,3 +1,4 @@
+import { Pricing } from './Pricing'
 import { optionalPaise as moneyValue } from './amount'
 import React, { useEffect, useState } from 'react'
 import { products } from './Loans'
@@ -470,6 +471,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       </li>)}</ul>
       {item && <section aria-label="Selected inventory item">
         <h3>{item.label}</h3>
+        {item.category==="investment" && !item.archived && ["Stock","REIT"].includes(item.kind) && <Pricing key={item.id} path={itemPath} csrf={session.csrf_token} revision={revision} reload={reload} expired={onSessionExpired}/>}
         {data?.payroll.some(r=>r.salary_id===item.id||r.instrument_id===item.id) && <article className="panel">
           <h4>Payslip history</h4>
           {data.payroll.filter(r=>r.salary_id===item.id||r.instrument_id===item.id).map((r,i)=>

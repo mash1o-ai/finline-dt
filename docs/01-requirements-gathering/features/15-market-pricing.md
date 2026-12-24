@@ -2,6 +2,8 @@
 
 **BR-15 · Milestone 2 · Frozen planning baseline v0.6**
 
+**Local pilot · 24 December 2026.** [My money pricing](../../04-develop/m2-api.md#stock-and-reit-pricing) supports manually entered prices and optional local feed polling for confirmed stocks and REITs. The provisional visible-session interval is 15 minutes and stale threshold is 24 hours. Yahoo access and FX sourcing remain open.
+
 ## Requirements
 
 - Offer optional Yahoo Finance quotes for a confirmed listed equity or REIT. Enable automated retrieval, storage and display only after verifying the access method and terms.

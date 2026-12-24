@@ -740,7 +740,7 @@ Refresh the quote for 20 listed REIT units from ₹350 to ₹360.
 **Expected result**
 Change the value from ₹7,000 to ₹7,200 and preserve units and cost basis.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-15"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-15"
 "US-15-02 · Keep listing and offline data accurate","BR-15 · Automatic equity and REIT pricing
 
 As a FinLife user, I want to keep listing and offline data accurate.
@@ -751,7 +751,7 @@ Refresh a confirmed exchange listing, then disable networking.
 **Expected result**
 Exclude same-symbol alternatives and retain the last quote with its age or allow manual valuation.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-15"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-15"
 "US-16-01 · Report and resolve an issue inside FinLife","BR-16 · In-app support tickets
 
 As a FinLife user, I want to report and resolve an issue inside FinLife.
