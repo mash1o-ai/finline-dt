@@ -15,8 +15,10 @@ const today = () => new Date().toISOString().slice(0,10)
 export function Loans({session,page,navigate,onSessionExpired}:{
   session:Session; page:string; navigate:(page:string)=>void; onSessionExpired:()=>void
 }) {
-  const [,initialId='',product='Home loan',name='',amount=''] = page.split(':')
+  const [,initialId='',product='Home loan',name='',amount='',assetId=''] = page.split(':')
   const [id,setId] = useState(initialId)
+  const [assets,setAssets] = useState<Loan[]>([])
+  const [linked,setLinked] = useState(assetId)
   const [items,setItems] = useState<Loan[]>([])
   const [events,setEvents] = useState<Payment[]>([])
   const [history,setHistory] = useState<Revision[]>([])
@@ -54,6 +56,7 @@ export function Loans({session,page,navigate,onSessionExpired}:{
       id ? request<Revision[]>('/instruments/'+id+'/loan-revisions',options) : []])
       .then(([list,rows,changes]) => {
         if (controller.signal.aborted) return
+        setAssets(list.filter(row=>!row.archived&&['asset','investment'].includes(row.category)))
         setItems(list.filter(row => row.category === 'liability' && !row.archived))
         setEvents(rows); setHistory(changes.reverse()); setReady(true)
       }).catch(reason => { if (!controller.signal.aborted) fail(reason) })
@@ -65,7 +68,7 @@ export function Loans({session,page,navigate,onSessionExpired}:{
     try {
       const principal = paise(String(form.get('principal')))
       if (!principal) throw new Error('Enter an outstanding amount above zero.')
-      const body = {instrument_id:id || null, label:selected?.label ?? form.get('label'), kind:selected?.kind ?? form.get('kind'),
+      const body = {asset_id:id?null:linked||null,instrument_id:id || null, label:selected?.label ?? form.get('label'), kind:selected?.kind ?? form.get('kind'),
         rate_type:selected?.rate_type ?? form.get('type'), principal, percent:form.get('percent'), months:Number(form.get('months')),
         effective_on:effective, first_due:form.get('due'), source:form.get('source'), approved:preview?.schedule}
       const result = await request<Preview & {instrument_id:string}>('/loan-plans',{
@@ -81,6 +84,7 @@ export function Loans({session,page,navigate,onSessionExpired}:{
   return <section className="inventory loans">
     <div className="heading"><div><h2>Loans &amp; EMIs</h2><p>Plan a purchase or update an existing repayment schedule.</p></div>
       <button onClick={()=>navigate('forecast')}>View forecast →</button></div>
+    {linked&&<button className="link" onClick={()=>navigate('inventory:'+linked)}>← Back to linked asset</button>}
     <label>Choose a loan<select disabled={busy} value={id} onChange={e=>navigate('loans:'+e.target.value)}>
       <option value="">＋ New loan or EMI purchase</option>
       {items.map(row=><option key={row.id} value={row.id}>{row.label} · {row.kind}</option>)}
@@ -119,6 +123,10 @@ export function Loans({session,page,navigate,onSessionExpired}:{
           <div className="fields">
           {!selected && <>
             <label>Loan or purchase type<select name="kind" defaultValue={product}>{products.map(p=><option key={p}>{p}</option>)}</select></label>
+            {!!assets.length&&<label>Linked asset (optional)<select value={linked} onChange={e=>setLinked(e.target.value)}>
+              <option value="">No asset</option>
+              {assets.map(a=><option key={a.id} value={a.id}>{a.label} · {a.kind}</option>)}
+            </select></label>}
             <label>Record name<input required name="label" maxLength={80} defaultValue={decodeURIComponent(name)} placeholder="e.g. Apartment loan"/></label>
           </>}
           {!selected?.rate_type && <label>Rate type<select name="type"><option value="fixed">Fixed</option><option value="floating">Floating</option><option value="hybrid">Hybrid</option></select></label>}

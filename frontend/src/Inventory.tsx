@@ -11,8 +11,8 @@ const categories = {
   investment: ['Stock', 'Bond', 'ETF', 'REIT', 'InvIT', 'Mutual fund', 'SIP holding', 'Fixed deposit', 'Recurring deposit', 'PPF', 'EPF', 'NPS', 'Gold', 'Crypto', 'Chit fund'],
   asset: ['Property', 'Vehicle'],
   liability: ['Credit card', 'Home loan', 'Car loan', 'Personal loan', 'Gold loan', 'Insurance policy loan','EMI purchase'],
-  insurance: ['Insurance', 'Life insurance', 'Term insurance', 'Health insurance', 'Vehicle insurance'],
-  bill: ['Subscription', 'Utility', 'Household expense', 'Shopping'],
+  insurance: ['Insurance', 'Life insurance', 'Term insurance', 'Health insurance', 'Vehicle insurance', 'Home insurance'],
+  bill: ['Subscription', 'OTT subscription', 'Mobile recharge', 'Gadget recharge', 'Broadband', 'Utility', 'Household expense', 'Shopping', 'Maintenance', 'Planned work', 'Other cost'],
   income: ['Salary', 'Bonus', 'Commission', 'Overtime', 'Invoice', 'Gig work', 'Business earnings', 'Rent',
     'Pension', 'Annuity', 'Benefits', 'Maintenance', 'Recurring gift or remittance', 'Refund', 'Dividend', 'Interest'],
   goal: ['Personal goal'],
@@ -53,7 +53,9 @@ export type CashEvent = {
   direction: 'in' | 'out'; overdue: boolean; status: string
   certainty: 'estimated' | 'confirmed'; allocation_priority: number
 }
+export type AssetGroup={asset_id:string;part_ids:string[];debt_paise:number|null;equity_paise:number|null}
 export type Summary = {
+  components:AssetGroup[]
   as_of: string; assets_paise: number; liabilities_paise: number; net_worth_paise: number
   missing_assets: number; missing_liabilities: number; cash_received_paise: number
   earned_income_paise: number; passive_income_paise: number; refunds_paise: number
@@ -125,7 +127,7 @@ function ItemForm({ item, items, busy, submit, navigate }: { navigate?: (page:st
     event.preventDefault()
     const values = new FormData(event.currentTarget)
     if (navigate && category === 'liability' && products.includes(kind)) {
-      navigate('loans::'+kind+':'+encodeURIComponent(text(values,'label')))
+      navigate('loans::'+kind+':'+encodeURIComponent(text(values,'label'))+'::'+text(values,'asset_id'))
       return
     }
     submit(values)
@@ -147,6 +149,10 @@ function ItemForm({ item, items, busy, submit, navigate }: { navigate?: (page:st
     </>}
     <div className="item-options"><h4>Optional item details</h4>
     <label>Private notes<textarea name="notes" maxLength={2000} defaultValue={item?.notes} /></label>
+    {!item&&['insurance','bill','liability','income','goal'].includes(category)&&items.some(i=>!i.archived&&['asset','investment'].includes(i.category))&&
+      <label>Linked asset (optional)<select name="asset_id"><option value="">No asset</option>
+        {items.filter(i=>!i.archived&&['asset','investment'].includes(i.category)).map(i=><option key={i.id} value={i.id}>{i.label} · {i.kind}</option>)}
+      </select></label>}
     <label>Related item<select name="related_id" defaultValue={item?.related_id ?? ''}>
       <option value="">None</option>
       {items.filter(row => row.id !== item?.id).map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
@@ -279,7 +285,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(page?.startsWith('inventory:')?page.split(':')[1]:'')
   const [history, setHistory] = useState<Valuation[] | null>(null)
   const [category, setCategory] = useState('')
   const [familyId, setFamilyId] = useState('')
@@ -402,6 +408,19 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
   }
 
   const item = data?.items.find(row => row.id === selected)
+  const parents = new Map(data?.summary.components.flatMap(g=>g.part_ids.map(id=>[id,g.asset_id] as const)))
+  const labels = new Map(data?.items.map(i=>[i.id,i.label]))
+  const group = data?.summary.components.find(g=>g.asset_id===selected)
+  const parent = data?.summary.components.find(g=>g.part_ids.includes(selected))
+  function openItem(id:string){
+    setPreview(null)
+    setHistory(null)
+    setSelected(id)
+    setError('')
+  }
+  useEffect(()=>{
+    if(item) document.getElementById('asset-detail')?.scrollIntoView({block:'start'})
+  },[item?.id])
   const summary = data?.summary
   const itemPath = '/instruments/' + selected
   const [shareHistory, setShareHistory] = useState(false)
@@ -431,7 +450,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
   </section>
   return <section className="inventory" aria-label="My money">
     <div className="heading"><h2>{page === 'calendar' ? 'Calendar' : 'My money'}</h2><button onClick={() => navigate('add')}>＋ Add a record</button></div>
-    {page !== 'calendar' && <p>Use Add an item for a property, account or investment. Use Add a record for a payment or balance. Your entries start private.</p>}
+    {page !== 'calendar' && <p>Use Add an item for a property, account or investment. Use Add a record for a payment or balance. Select a property, vehicle or investment to manage its loans, insurance and upkeep together. Your entries start private.</p>}
     <button type="button" onClick={reload} disabled={busy}>Refresh inventory</button>
     {error && <p role="alert">{error}</p>}
     {!data && !error && <p role="status">Loading inventory…</p>}
@@ -443,7 +462,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
         <ItemForm navigate={navigate} items={data.items} busy={busy} submit={form => void action(async () => {
           const amount = paise(form, 'initial')
           const created = await write<Instrument>('/instruments', 'POST', {
-            ...itemPayload(form),
+            ...itemPayload(form), asset_id:text(form,'asset_id')||null,
             initial_valuation: amount === null ? null : { observed_on: dateValue(form, 'observed_on'), amount_paise: amount },
           })
           setCategory('')
@@ -469,11 +488,17 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
           setSelected(row.id)
         }}>{row.label}</button>
           <small>{row.kind}{row.archived && ' · Archived'}</small></td>
-          <td>{money(row.amount_paise)}<small>{row.observed_on}</small></td></tr>)}</tbody>
+          <td>{parents.has(row.id)&&<small>Part of {labels.get(parents.get(row.id)!)}</small>}{money(row.amount_paise)}<small>{row.observed_on}</small></td></tr>)}</tbody>
         </table>
       </div>
-      {item && <section aria-label="Selected inventory item">
+      {item && <section id="asset-detail" aria-label="Selected inventory item">
+        {parent&&<button className="link" onClick={()=>openItem(parent.asset_id)}>← Back to {data.items.find(i=>i.id===parent.asset_id)?.label}</button>}
         <h3>{item.label}</h3>
+        {group&&<AssetPanel key={item.id} group={group} data={data} asset={item} open={openItem}
+          navigate={navigate} busy={busy} error={error} save={(path,body)=>void action(async()=>{
+            await write(path,'POST',body?.())
+            reload()
+          })}/>}
         {!item.archived && <TaskDialog key={item.id} closeOnSave error={error} title="Update value">
           <form onSubmit={e => {
             e.preventDefault()
@@ -922,4 +947,78 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
           <button type="button" className="link" key={page} onClick={()=>navigate(page)}>{title}</button>)}</div></div>}
     </fieldset>
   </form>
+}
+
+function AssetPanel({asset,group,data,open,navigate,save,busy,error}:{
+  asset:Instrument;group:AssetGroup;data:InventoryData;open:(id:string)=>void;navigate:(page:string)=>void
+  save:(path:string,body?:()=>object)=>void;busy:boolean;error:string
+}){
+  const ids=new Set(group.part_ids)
+  const parts=data.items.filter(i=>ids.has(i.id))
+  const taken=new Set(data.summary.components.flatMap(g=>g.part_ids))
+  const available=data.items.filter(i=>!i.archived&&!taken.has(i.id)&&['insurance','liability','bill','income','goal'].includes(i.category))
+  const path='/assets/'+asset.id
+  const vehicle=asset.kind==='Vehicle'
+  const loan=vehicle?'Car loan':asset.kind==='Property'?'Home loan':'Personal loan'
+  const payments=data.events.filter(e=>(ids.has(e.instrument_id)||e.instrument_id===asset.id)&&e.remaining_paise!==0)
+    .sort((a,b)=>(a.due_on??'9999').localeCompare(b.due_on??'9999'))
+  const schedules=data.commitments.filter(c=>!c.closed_on&&(ids.has(c.instrument_id)||c.instrument_id===asset.id))
+  return <article className="panel asset-panel" aria-label="Asset overview">
+    <h4>Value, debt &amp; linked plans</h4>
+    <div className="flow-strip">
+      <div>Current value<strong>{money(asset.amount_paise)}</strong></div>
+      <div>Linked debt<strong>{money(group.debt_paise)}</strong></div>
+      <div>Your equity<strong>{money(group.equity_paise)}</strong></div>
+    </div>
+    <p>Equity uses recorded balances. Insurance and upkeep affect your cash plan. Sharing this asset keeps its linked records private unless shared separately.</p>
+    <div className="asset-actions">
+      <button onClick={()=>navigate('loans::'+loan+':'+encodeURIComponent(asset.label.slice(0,75)+' loan')+'::'+asset.id)}>Add linked loan</button>
+      <TaskDialog closeOnSave error={error} title="Plan insurance or upkeep">
+        <form onSubmit={e=>{
+          e.preventDefault()
+          const f=new FormData(e.currentTarget)
+          save(path+'/expenses',()=>({label:text(f,'label'),kind:text(f,'kind'),amount_paise:paise(f,'amount'),
+            starts_on:text(f,'date'),frequency:text(f,'frequency'),estimated:text(f,'certainty')==='estimate'}))
+        }}>
+          <p>For {asset.label} · creates a linked record and calendar entry.</p>
+          <label>Cost type<select name="kind" defaultValue={vehicle?'Vehicle insurance':asset.kind==='Property'?'Home insurance':'Maintenance'}>
+            {['Home insurance','Vehicle insurance','Insurance','Maintenance','Planned work','Other cost'].map(k=><option key={k}>{k}</option>)}
+          </select></label>
+          <label>Cost name<input name="label" required maxLength={80} placeholder={vehicle?'Annual service':'Painting'}/></label>
+          <Amount name="amount" label="Amount per payment in INR" required/>
+          <label>First payment date<input type="date" required name="date" min={data.summary.as_of}/></label>
+          <label>Repeat<select name="frequency"><option value="once">Once</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
+          <label>Amount status<select name="certainty"><option value="estimate">Estimated</option><option value="confirmed">Confirmed</option></select></label>
+          <button disabled={busy}>Save linked cost</button>
+        </form>
+      </TaskDialog>
+      <TaskDialog closeOnSave error={error} title="Link existing record">
+        {available.length?<form onSubmit={e=>{
+          e.preventDefault()
+          save(path+'/parts/'+text(new FormData(e.currentTarget),'part'))
+        }}>
+          <label>Record to link<select name="part" required>{available.map(i=><option key={i.id} value={i.id}>{i.label} · {i.kind}</option>)}</select></label>
+          <button disabled={busy}>Link to {asset.label}</button>
+        </form>:<p>No unlinked loans, policies, bills, income or goals available.</p>}
+      </TaskDialog>
+    </div>
+    {parts.map(p=>{
+      const next=payments.find(e=>e.instrument_id===p.id)
+      return <div key={p.id} className="plan-row">
+        <div><button className="link" onClick={()=>open(p.id)}>{p.label}</button>
+          <small>{p.kind}{p.category==='liability'?' · Outstanding '+money(p.amount_paise):''}</small>
+          {schedules.filter(c=>c.instrument_id===p.id).map(c=><small key={c.id}>{c.frequency} from {c.starts_on}</small>)}
+          {next&&<small>{next.direction==='in'?'Expected':'Due'} {next.due_on??'date pending'} · {money(next.remaining_paise)} · {next.certainty}</small>}
+        </div>
+        <button className="link" disabled={busy} onClick={()=>{
+          if(window.confirm('Unlink '+p.label+'? Its record and payments will remain.'))save(path+'/parts/'+p.id+'?remove=true')
+        }}>Unlink</button>
+      </div>
+    })}
+    {payments.length>0&&<TaskDialog title="View payment timeline">
+      {payments.map(e=><div key={e.id} className="plan-row"><div>{e.label}<small>{e.due_on??'Undated'} · {e.certainty}</small></div>
+        <strong>{e.direction==='in'?'+':'−'}{money(e.remaining_paise)}</strong></div>)}
+      <button onClick={()=>navigate('calendar')}>Manage in calendar</button>
+    </TaskDialog>}
+  </article>
 }

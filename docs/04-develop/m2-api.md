@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus nineteen document, two scenario, five profile, four pricing, four assistant and five support operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus nineteen document, two scenario, five profile, four pricing, seven assistant, two asset grouping and five support operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -251,3 +251,28 @@ The chat uses existing owner-scoped inventory and event APIs. PATCH requests car
 ### Broader questions
 
 Configure OpenAI or Claude in **Account and data → AI models and privacy**. **Share once and ask AI** calls `POST /api/v1/assistant/chat-preview` with the selected provider, model, API key, question, optional instrument_id and allow_once. Session, origin and CSRF checks apply. The server looks up one active, owned instrument when selected. The provider gets the question and optionally its label, type, category, balance in paise and observation date. No prior turns, private notes, files, event history or family plan are automatically included. Provider charges may apply. The reply is plain text with no mutation capability. Check answers against the underlying records. This is not a live market or web search.
+
+## One asset with linked records · BR-01 and BR-02
+
+Run the normal backend migration to revision 0018 before starting the updated application. In **My money → Add an item**, choose **Other assets → Property** or **Vehicle**, enter its current value and save. A property held for investment needs just one record. Use **Manage** on Home or select the record in My money.
+
+| Action | Result |
+| --- | --- |
+| Add linked loan | Preview and approve a loan schedule. New loans and new private items accept an optional `asset_id`. Rate revisions keep the existing link. |
+| Link existing record | Use `POST /api/v1/assets/{asset_id}/parts/{part_id}` for an owned liability, insurance policy, bill, income stream or goal. Add `?remove=true` to detach without cancelling any payments. |
+| Plan insurance or upkeep | `POST /api/v1/assets/{asset_id}/expenses` creates a linked bill or policy and one event or repeating commitment atomically. Supply kind, label, amount_paise, starts_on, frequency and estimated. Use once, weekly, monthly or yearly. |
+| View payment timeline | Review remaining payments and receipts. Open the linked record for edits, documents or valuations. Calendar handles settlements. Repeating payments materialize on a rolling 90-day horizon. |
+
+The personal dashboard and inventory summary return `components` with the parent ID, child IDs, recorded debt and equity. A ₹50 lakh home with ₹10 lakh outstanding shows ₹40 lakh equity. A planned ₹15,000 painting job affects cash on its due date. It does not change today's valuation. Missing balances yield unknown equity. Update outstanding debt from the lender's statement. A payment alone does not establish the remaining principal.
+
+Each child belongs to at most one active group. A second link returns 409. Unlink first to move it. Archiving detaches membership. Verify the remaining schedules separately. Migration copies existing direct bill, insurance and liability references to active assets or investments of the same owner. The separate Related item reference remains available for cash accounts. Group membership gives no access to other records and does not propagate family grants.
+
+## Personal budget and impact reviews · BR-02, BR-07 and BR-14
+
+The personal Home report separates recorded monthly flows from remaining scheduled costs. Choose a month to see income, outflows by activity and the balance left over. Debt payments and investment contributions are cash outflows. Transfers are excluded. Partial payments reduce the scheduled remainder.
+
+* `POST /api/v1/assistant/subscriptions` creates a private bill and recurring schedule. Choose streaming, mobile, gadget, broadband or another subscription. Stopping tracking closes future unpaid entries after today. The provider contract and automatic payments remain in place.
+* `POST /api/v1/assistant/india-news-preview` loads recent public finance headlines on demand from India editions of Google News, RBI and Economic Times Wealth. Use `?offers=true` for a public search for bundles and recharge plans. These queries contain no portfolio information. Feed availability varies. Enter a headline or verified price manually when needed. No background alerts or automatic sign-ups.
+* `POST /api/v1/assistant/impact-preview` accepts a topic of audit, news, trip, emi or offer. Local previews make no financial writes. A trip is a single payment. An EMI repeats monthly for the specified term. The 90-day comparison uses scheduled flows and the starting cash estimate. Full commitment spans the entered term. Annual cost comparisons use 52 weekly, 12 monthly or one annual payment and a user-verified alternative cost for one year.
+* News matching uses the supplied headline, recorded holdings and loan terms. A 25 basis point illustration holds principal constant for a year. It gives no prediction of actual lender action or tax owed. Check the original notice and effective date. This is not an automated legal or tax determination.
+* Optional OpenAI or Claude sharing sends two requests using the configured model, one cash-flow review and one topic specialist. Only the selected headline, scenario and aggregate financial context are shared, including month-to-date activity totals for a budget review. Avoid personal details in entered headlines. Provider fees may apply. Local calculations remain available if a provider fails. AI has no payment, booking or data-editing tools in this workflow.

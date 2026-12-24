@@ -9,7 +9,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
-from . import scenarios
+from . import scenarios, asset_groups
 from .storage import begin_snapshot
 from .calculation_rules import Accrual, Rate, LoanRate, Rule, RuleKey, accrue, loan_rate, repayment_preview
 from .calendar_planning import owner_commitments, scheduled_dates
@@ -40,6 +40,7 @@ class LoanInstalment(BaseModel):
 
 
 class LoanPlan(BaseModel):
+    asset_id: str | None = None
     instrument_id: str | None = None
     label: Label
     kind: Label
@@ -195,7 +196,7 @@ def make_forecast(connection, owner, as_of, horizon, streams=None):
                     income = principal = None
                 else:
                     principal = remaining - income
-        movements[max(day, due)].append({"id": event["id"], "label": event["label"], "due_on": due,
+        movements[max(day, due)].append({"kind": event["kind"], "commitment_id": event.get("commitment_id"), "id": event["id"], "label": event["label"], "due_on": due,
                                         "cash_paise": remaining if incoming else -remaining,
                                         "income_paise": income, "returned_principal_paise": principal,
                                         "certainty": event["certainty"], "instrument_id": event["instrument_id"]})
@@ -454,6 +455,12 @@ def loan_operations(clock):
         owner = user["id"]
         instrument_id = body.instrument_id or cash_creation_id("loan", owner, "", key)
         inputs = body.model_dump(mode="json", exclude={"approved"})
+        if body.asset_id is None:
+            inputs.pop("asset_id")
+        else:
+            if body.instrument_id:
+                raise HTTPException(422)
+            asset_groups.check_asset(connection, owner, body.asset_id)
         saved = connection.exec_driver_sql(
             "SELECT terms FROM loan_schedule_revision WHERE instrument_id = ? AND request_key = ?",
             (instrument_id, key),
@@ -532,6 +539,8 @@ def loan_operations(clock):
                 "VALUES (?, ?, ?, 'liability', ?, '', ?)",
                 (instrument_id, owner, body.label, body.kind, body.rate_type),
             )
+            if body.asset_id:
+                asset_groups.attach(connection, owner, body.asset_id, instrument_id)
         connection.exec_driver_sql(
             "INSERT INTO valuation (instrument_id, observed_on, amount_paise) VALUES (?, ?, ?)",
             (instrument_id, body.effective_on.isoformat(), body.principal),

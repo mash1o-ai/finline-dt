@@ -69,6 +69,8 @@ def main():
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_nsdl_layout")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_document_ai")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_private_chat")
+    names.append("tests.test_dashboard_acceptance.DashboardAcceptanceTest.test_personal_impact")
+    names.append("tests.test_dashboard_acceptance.DashboardAcceptanceTest.test_asset_groups")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_payslip_import")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_document_plans")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_saved_payslip")

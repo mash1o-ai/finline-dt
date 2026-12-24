@@ -90,6 +90,7 @@ class ValuationWrite(ValuationInput):
 
 
 class InstrumentCreate(InstrumentInput):
+    asset_id: str | None = None
     source_document: str | None = None
     initial_valuation: ValuationInput | None = None
 
@@ -317,6 +318,8 @@ def inventory_router(engine, identity, clock, preview_origin):
                 "matures_on, cost_basis_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (instrument_id, user["id"], *item_values(body)),
             )
+            if body.asset_id is not None:
+                asset_groups.attach(connection, user["id"], body.asset_id, instrument_id)
             if body.initial_valuation is not None:
                 initial = body.initial_valuation
                 connection.exec_driver_sql(
@@ -345,6 +348,10 @@ def inventory_router(engine, identity, clock, preview_origin):
             if body.archived or body.category != item["category"] or body.kind != item["kind"]:
                 connection.exec_driver_sql("DELETE FROM listing_binding WHERE instrument_id=?", (instrument_id,))
             if body.archived or body.category != item["category"]:
+                if body.archived or body.category not in {"asset", "investment"}:
+                    connection.exec_driver_sql("DELETE FROM asset_part WHERE asset_id=?", (instrument_id,))
+                if body.archived or body.category not in {"bill", "insurance", "income", "goal", "liability"}:
+                    connection.exec_driver_sql("DELETE FROM asset_part WHERE part_id=?", (instrument_id,))
                 connection.exec_driver_sql("DELETE FROM family_plan_link WHERE instrument_id = ?", (instrument_id,))
             if body.archived:
                 connection.exec_driver_sql(
@@ -489,6 +496,25 @@ def inventory_router(engine, identity, clock, preview_origin):
             connection.exec_driver_sql("UPDATE cash_event SET revision = revision + 1 WHERE id = ?", (event_id,))
             return {"id": settlement_id, **body.model_dump(exclude={"revision"})}
 
+    from . import asset_groups
+    from .calendar_planning import materialize, HORIZON_DAYS
+    from datetime import timedelta
+
+    @router.post("/assets/{asset_id}/expenses", status_code=201)
+    def add_cost(asset_id: str, body: asset_groups.Expense, user=Depends(write_identity)):
+        day = date.fromisoformat(today())
+        with locked_write(engine) as db:
+            iid = asset_groups.expense(db, user["id"], asset_id, body, day)
+            if body.frequency != "once":
+                materialize(db, user["id"], day + timedelta(days=HORIZON_DAYS))
+            return {"id": iid}
+
+    @router.post("/assets/{asset_id}/parts/{part_id}", status_code=204)
+    def link_part(asset_id: str, part_id: str, remove: bool = False, user=Depends(write_identity)):
+        with locked_write(engine) as db:
+            asset_groups.attach(db, user["id"], asset_id, part_id, remove)
+        return Response(status_code=204)
+
     @router.get("/inventory/summary")
     def summary(as_of: date | None = None, user=Depends(identity)):
         day = as_of.isoformat() if as_of else today()
@@ -497,6 +523,7 @@ def inventory_router(engine, identity, clock, preview_origin):
             items = connection.exec_driver_sql(
                 INSTRUMENTS + " WHERE i.owner_id = ? AND NOT i.archived", (day, user["id"]),
             ).mappings().all()
+            components = asset_groups.groups(connection, user["id"], items)
             actuals = connection.exec_driver_sql(
                 "SELECT e.instrument_id, e.kind, s.amount_paise, s.interest_paise, s.principal_paise "
                 "FROM cash_settlement s JOIN cash_event e ON s.event_id = e.id "
@@ -507,7 +534,7 @@ def inventory_router(engine, identity, clock, preview_origin):
         debts = [row["amount_paise"] for row in items if row["category"] == "liability"]
         asset_total = sum(v for v in assets if v is not None)
         debt_total = sum(v for v in debts if v is not None)
-        return {"as_of": day, "assets_paise": asset_total, "liabilities_paise": debt_total,
+        return {"components": components, "as_of": day, "assets_paise": asset_total, "liabilities_paise": debt_total,
                 "net_worth_paise": asset_total - debt_total, "missing_assets": assets.count(None),
                 "missing_liabilities": debts.count(None),
                 "cash_received_paise": sum(r["amount_paise"] for r in actuals if r["kind"] in INFLOWS),

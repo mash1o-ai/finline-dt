@@ -119,3 +119,92 @@ class DashboardAcceptanceTest(TestCase):
                           items[card]["available_credit_paise"]), (5_000_000, 250_000, 5_000_000))
         self.assertEqual((items[loan]["rate_type"], items[loan]["next_reset_on"]), ("floating", "2028-01-01"))
         self.assertEqual(items[loan]["upcoming"][0]["certainty"], "estimated")
+
+    def test_asset_groups(self):
+        home = self.item("asset", "Property")
+        car = self.item("asset", "Vehicle")
+        self.value(home, 1000000)
+        rent = self.item("income", "Rent", asset_id=home)
+        policy = self.item("insurance", "Insurance")
+        link = f"/api/v1/assets/{home}/parts/{policy}"
+        other = self.sign_in("other")
+        self.assertEqual(other.post(link).status_code, 404)
+        self.assertEqual(self.client.post(link).status_code, 204)
+        move = f"/api/v1/assets/{car}/parts/{policy}"
+        self.assertEqual(self.client.post(move).status_code, 409)
+        self.assertEqual(self.client.post(link+"?remove=true").status_code, 204)
+        self.assertEqual(self.client.post(move).status_code, 204)
+        plan = dict(asset_id=home, kind="Home loan", label="Mortgage", rate_type="floating", principal=300000,
+                    percent="0", months=3, effective_on="2027-12-04", first_due="2027-12-31", source="Statement")
+        def loan(body):
+            result = self.client.post("/api/v1/loan-plans", json=body, headers={"Idempotency-Key":"mortgage"})
+            self.assertEqual(result.status_code, 200, result.text)
+            return result.json()
+        debt = loan(dict(plan, approved=loan(plan)["schedule"]))["instrument_id"]
+        def cost(root, kind, repeat):
+            return self.post(f"/assets/{root}/expenses", dict(kind=kind,label=kind,frequency=repeat,
+                             starts_on="2027-12-20",amount_paise=1000,estimated=True))["id"]
+        painting = cost(home, "Planned work", "once")
+        cover = cost(home, "Home insurance", "yearly")
+        service = cost(car, "Maintenance", "monthly")
+        summary = self.client.get("/api/v1/inventory/summary").json()
+        groups = {g["asset_id"]:g for g in summary["components"]}
+        self.assertEqual(groups[home]["equity_paise"], 700000)
+        self.assertEqual(set(groups[home]["part_ids"]), {debt,painting,cover,rent})
+        self.assertEqual(set(groups[car]["part_ids"]), {service,policy})
+        self.assertIsNone(groups[car]["equity_paise"])
+        self.assertEqual(summary["net_worth_paise"], 700000)
+        self.assertCountEqual(self.report()["components"], summary["components"])
+        self.assertEqual(other.post("/api/v1/instruments",json=dict(label="Other",category="bill",
+                         kind="Maintenance",asset_id=home)).status_code,404)
+        self.assertEqual(other.get("/api/v1/instruments").json(),[])
+        self.assertEqual(other.get("/api/v1/inventory/summary").json()["components"], [])
+        self.assertEqual(sum(d["cash_change_paise"] for d in self.report()["forecast"]["series"]), -103000)
+
+    def test_personal_impact(self):
+        from unittest.mock import patch
+        self.value(self.item("account","Cash"), 1000000)
+        self.value(self.item("liability","Home loan",rate_type="floating",next_reset_on="2028-02-12"),400000)
+        path = "/api/v1/assistant/"
+        bill = dict(label="Streaming", kind="OTT subscription", starts_on="2027-12-05",
+                    amount_paise=10000, frequency="monthly")
+        cid = self.post("/assistant/subscriptions", bill)["id"]
+        self.assertEqual(self.client.post(path+"subscriptions",json=bill).status_code,409)
+        event = min(self.client.get("/api/v1/occurrences").json(),key=lambda e:e["due_on"])
+        self.settle(event, 2000)
+        baseline = self.report()
+        self.assertEqual(baseline["recurring"][0]["due_paise"], 8000)
+        def preview(**body):
+            response = self.client.post(path+"impact-preview",json=body)
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+        offer = dict(topic="offer",subscription_id=cid,amount_paise=80000)
+        self.assertEqual(preview(**offer)["facts"]["annual_saving_paise"],40000)
+        self.assertEqual(self.sign_in("other").post(path+"impact-preview",json=offer).status_code,422)
+        for topic,delta in [("trip",1000),("emi",2000)]:
+            facts = preview(topic=topic,amount_paise=1000,months=2,starts_on="2027-12-31")["facts"]
+            self.assertEqual(facts["closing_paise"]-facts["revised_closing_paise"],delta)
+        from io import BytesIO
+        with patch("backend.app.impact.build_opener") as opener:
+            item = ("<item><title>India income tax changes</title><source>Example</source>"
+                    "<link>https://news.google.com/example</link><pubDate>Fri, 03 Dec 2027 00:00:00 GMT</pubDate></item>")
+            raw = "<rss><channel>"+item+item.replace("2027","2025")+item.replace("news.google.com","other.example")+"</channel></rss>"
+            opener.return_value.open.side_effect = lambda *a,**kw: BytesIO(raw.encode())
+            results = self.client.post(path+"india-news-preview").json()
+            self.assertEqual([row["title"] for row in results],["India income tax changes"])
+            self.assertNotIn("Streaming",str(opener.call_args_list))
+        with patch("backend.app.impact.document_ai.provider_json",return_value={"answer":"Check your terms."}) as ask:
+            self.assertEqual(preview(topic="audit")["perspectives"],{})
+            provider = dict(provider="openai",model="example",api_key="test-only",allow_once=False)
+            self.assertEqual(self.client.post(path+"impact-preview",json=dict(topic="audit",provider=provider)).status_code,403)
+            ask.assert_not_called()
+            result = preview(topic="news",headline="RBI rate and tax",provider=dict(provider,allow_once=True))
+            self.assertEqual(result["facts"]["rate_sensitive_loans"],1)
+            self.assertEqual(result["facts"]["illustrative_25bp_annual_interest_paise"],1000)
+            self.assertIn("2028-02-12"," ".join(result["tips"]))
+            self.assertEqual(len(result["perspectives"]),2)
+            self.assertEqual(ask.call_count,2)
+            self.assertNotIn("Streaming",ask.call_args.args[-1])
+        self.assertEqual(self.report(),baseline)
+        self.assertEqual(self.client.post(f"/api/v1/commitments/{cid}/close").status_code,204)
+        self.assertEqual(self.report()["recurring"],[])

@@ -8,6 +8,8 @@ from fastapi import APIRouter, Depends
 
 from .storage import begin_snapshot
 from .forecast import make_forecast
+from .impact import recurring
+from .asset_groups import groups
 from .inventory import BALANCE_STALE_DAYS, INSTRUMENTS, INFLOWS, PAYOUTS
 
 ASSETS = {"account", "asset", "investment"}
@@ -58,10 +60,11 @@ def monthly_flows(rows, months):
 def assemble_dashboard(connection, owner, day, horizon):
     as_of = day.isoformat()
     months = recent_months(day)
-    items = [dict(row) for row in connection.exec_driver_sql(
+    records = [dict(row) for row in connection.exec_driver_sql(
         INSTRUMENTS + " WHERE i.owner_id = ? AND NOT i.archived ORDER BY i.label, i.id",
         (as_of, owner),
-    ).mappings() if row["category"] in VALUED]
+    ).mappings()]
+    items = [row for row in records if row["category"] in VALUED]
     valuations = defaultdict(list)
     for row in connection.exec_driver_sql(
         "SELECT v.*, i.category FROM valuation v JOIN instrument i ON i.id = v.instrument_id "
@@ -114,7 +117,7 @@ def assemble_dashboard(connection, owner, day, horizon):
         item["estimated_emi_paise"] = preview.get("emi_paise") if preview.get("status") == "illustrative" else None
     return {"scope": "individual", "currency": "INR", "as_of": as_of, "current": current,
             "history": history, "monthly_cash_flow": monthly_flows(cash_rows, months),
-            "items": items, "forecast": forecast,
+            "components": groups(connection, owner, records), "items": items, "forecast": forecast, "recurring": recurring(connection, owner, forecast),
             "recent": [{"label": row["label"], "date": row["settled_on"], "id": row["id"],
                         "cash_paise": row["amount_paise"] * (1 if row["kind"] in INFLOWS else -1)}
                        for row in reversed(cash_rows[-6:])]}

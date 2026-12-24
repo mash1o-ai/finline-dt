@@ -1,3 +1,4 @@
+import {PersonalReview, type Recurring} from './PersonalReview'
 import {Explain,News} from './Assistant'
 import React, { useEffect, useState } from 'react'
 import { request, SessionError } from './api'
@@ -12,11 +13,13 @@ type Item = {
   next_reset_on: string | null; rate_type: string | null; matures_on: string | null
   upcoming: Movement[]; recorded_activity: Activity[]; valuations: { id: string; observed_on: string; amount_paise: Amount }[]
 }
-type CashFlow = {
+export type CashFlow = {
   month: string; income_paise: number; passive_paise: number; outflows_paise: number; surplus_paise: number
   recorded_count: number; unknown_payout_splits: number; outflow_breakdown: Record<string, number>
 }
 type Report = {
+  components:{asset_id:string;part_ids:string[];equity_paise:Amount}[]
+  recurring:Recurring[]
   as_of: string; current: Position; history: (Position & { month: string; observed_on: string | null })[]
   recent: {id:string; label:string; date:string; cash_paise:number}[]
   monthly_cash_flow: CashFlow[]; items: Item[]
@@ -73,7 +76,7 @@ export function Chart({ title, labels, series }: {
   </figure>
 }
 
-export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (next: string) => void; reports?: boolean; onSessionExpired: () => void }) {
+export function Dashboard({ onSessionExpired, navigate, reports, csrf }: { csrf:string; navigate: (next: string) => void; reports?: boolean; onSessionExpired: () => void }) {
   const [horizon, setHorizon] = useState('30')
   const [view, setView] = useState('overview')
   const [kind, setKind] = useState('')
@@ -136,6 +139,18 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
     {error && <p role="alert">{error}</p>}
     {!report && !error && <p role="status">Loading dashboard…</p>}
     {report && forecast && month && view === 'overview' && <>
+      <PersonalReview months={report.monthly_cash_flow} today={report.as_of} horizon={horizon}
+        plans={report.recurring} csrf={csrf} navigate={navigate} expired={onSessionExpired} reload={()=>refresh(v=>v+1)}/>
+      {report.components.some(g=>g.part_ids.length||report.items.find(i=>i.id===g.asset_id)?.category==='asset')&&
+        <article className="panel"><h3>Assets & linked plans</h3>
+          {report.components.map(g=>{
+            const root=report.items.find(i=>i.id===g.asset_id)
+            if(!root||(!g.part_ids.length&&root.category!=='asset'))return null
+            return <div key={g.asset_id} className="plan-row"><div><strong>{root.label}</strong>
+              <small>{root.kind} · {g.part_ids.length} linked · Equity {money(g.equity_paise)}</small></div>
+              <button className="link" onClick={()=>navigate('inventory:'+root.id)}>Manage {root.label}</button></div>
+          })}
+        </article>}
       <Explain horizon={horizon} items={report.items}/>
       <div className="grid">
       <article className="hero">
@@ -194,7 +209,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
         {report.recent.map(row=><div className="event" key={row.id}><span>{row.date}</span>
           <div>{row.label}</div><strong className={row.cash_paise < 0 ? 'negative' : 'positive'}>{money(row.cash_paise)}</strong></div>)}
       </article>}
-      <div className="grid"><article className="panel">
+      <div><article className="panel">
       <h3>Current position</h3>
       <dl><dt>Net worth as of {report.as_of}</dt><dd>{money(report.current.net_worth_paise)}</dd>
         <dt>Assets</dt><dd>{money(report.current.assets_paise)}</dd>
@@ -206,12 +221,6 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
       </div>
       <Chart title="Current assets and liabilities" labels={['Assets', 'Liabilities']}
         series={[{ label: 'Recorded value', values: [report.current.assets_paise, report.current.liabilities_paise] }]} />
-      </article><article className="panel"><h3>Recorded cash flow · {month.month}</h3>
-      {month.recorded_count ? <dl><dt>Income</dt><dd>{money(month.income_paise)}</dd><dt>Passive income within total</dt><dd>{money(month.passive_paise)}</dd>
-        <dt>Outflows</dt><dd>{money(month.outflows_paise)}</dd><dt>Surplus</dt><dd>{money(month.surplus_paise)}</dd>
-        {Object.entries(month.outflow_breakdown).map(([label, amount]) => <React.Fragment key={label}>
-          <dt>{readable(label)}</dt><dd>{money(amount)}</dd></React.Fragment>)}</dl> : <p>No recorded cash activity this month.</p>}
-      {month.unknown_payout_splits > 0 && <p>Income excludes unclassified payout components.</p>}
       </article></div><article className="panel"><div className="heading"><h3>How your net worth changed</h3>
         <button className="link" onClick={()=>navigate('balance')}>Add a dated balance →</button></div>
       {change !== null ? <p>Compared with {prior?.month}, net worth {change === 0 ? 'was unchanged' :

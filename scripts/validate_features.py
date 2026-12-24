@@ -89,6 +89,8 @@ def validate():
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_nsdl_layout"] = "US-05-02"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_document_ai"] = "US-05-05"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_private_chat"] = "US-07-02"
+    automated["tests.test_dashboard_acceptance.DashboardAcceptanceTest.test_personal_impact"] = "US-02-01"
+    automated["tests.test_dashboard_acceptance.DashboardAcceptanceTest.test_asset_groups"] = "US-01-01"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_payslip_import"] = "US-05-05"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_document_plans"] = "US-05-05"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_saved_payslip"] = "US-05-05"

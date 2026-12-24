@@ -122,7 +122,7 @@ def _m1_responses():
     plan = "families/{family_id}/planning"
     return {
         "get dashboard": obj(scope=text, currency=text, as_of=date, current=record, history=rows,
-                             monthly_cash_flow=rows, forecast=forecast, items=rows, recent=rows),
+                             monthly_cash_flow=rows, components=rows, recurring=rows, forecast=forecast, items=rows, recent=rows),
         "get families/{family_id}/dashboard": obj(scope=text, family=record, positions=rows,
                                                  current=record, history=rows, bills=rows,
                                                  goals=rows, projection=rows, reminders=rows),
@@ -140,7 +140,9 @@ def _m1_responses():
         "patch inventory/events/{event_id}": event,
         "post inventory/events/{event_id}/settlements": settlement,
         "post occurrences/{event_id}/settlements": settlement,
-        "get inventory/summary": obj(as_of=date, assets_paise=count, liabilities_paise=count,
+        "post assets/{asset_id}/expenses": obj(id=text),
+        "post assistant/subscriptions": obj(id=text),
+        "get inventory/summary": obj(components=rows, as_of=date, assets_paise=count, liabilities_paise=count,
                                      net_worth_paise=count, missing_assets=count, missing_liabilities=count),
         "post inventory/funding-preview": obj(bill_id=text, remaining_paise=amount),
         "get commitments": many(obj(id=text)),

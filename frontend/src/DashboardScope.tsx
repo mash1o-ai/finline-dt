@@ -19,7 +19,7 @@ type Report = {
   first_gap: { date: string; projected_gap_paise: number } | null
 }
 
-export function DashboardScope({ onSessionExpired, navigate, page }: { navigate: (next: string) => void; page: string; onSessionExpired: () => void }) {
+export function DashboardScope({ onSessionExpired, navigate, page, session }: { session: { csrf_token:string }; navigate: (next: string) => void; page: string; onSessionExpired: () => void }) {
   const [families, setFamilies] = useState<Family[]>([])
   const [scope, setScope] = useState('')
   useEffect(() => {
@@ -29,7 +29,7 @@ export function DashboardScope({ onSessionExpired, navigate, page }: { navigate:
       .catch(error => { if (!controller.signal.aborted && error instanceof SessionError) onSessionExpired() })
     return () => controller.abort()
   }, [])
-  if (page === 'reports') return <Dashboard reports navigate={navigate} onSessionExpired={onSessionExpired}/>
+  if (page === 'reports') return <Dashboard csrf={session.csrf_token} reports navigate={navigate} onSessionExpired={onSessionExpired}/>
   return <>
     {document.getElementById('scope') && createPortal(<select aria-label="Dashboard scope" value={scope} onChange={event => setScope(event.target.value)}>
       <option value="">Individual</option>
@@ -38,7 +38,7 @@ export function DashboardScope({ onSessionExpired, navigate, page }: { navigate:
     {scope && <div className="heading"><div><h2>Our family plan</h2><p>Shared items and contributions only</p></div><button onClick={() => navigate('family')}>{families.find(row=>row.id===scope)?.role === 'admin' ? 'Manage members' : 'View family'}</button></div>}
     {!scope && <Warranties navigate={navigate}/>}
     {scope ? <FamilyReport key={scope} familyId={scope} onSessionExpired={onSessionExpired} /> :
-      <Dashboard navigate={navigate} onSessionExpired={onSessionExpired} />}
+      <Dashboard csrf={session.csrf_token} navigate={navigate} onSessionExpired={onSessionExpired} />}
   </>
 }
 
