@@ -1,3 +1,4 @@
+import {FinanceTools} from "./FinanceTools"
 import { TaskDialog } from './TaskDialog'
 import {ModelSettings} from './ModelSettings'
 import React, { useEffect, useState } from 'react'
@@ -49,6 +50,7 @@ export function AccountControls({ session, onSessionExpired, navigate }: { navig
     <button onClick={()=>navigate("support")}>Help and Support</button>
     <ModelSettings csrf={session.csrf_token} expired={onSessionExpired}/>
     {error && <p role="alert">{error}</p>}
+    <FinanceTools account csrf={session.csrf_token} navigate={navigate} expired={onSessionExpired}/>
     <h3>Download records</h3>
     <p>Choose whose records to include. Keep the downloaded file private.</p>
     <form onSubmit={event => {

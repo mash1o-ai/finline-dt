@@ -62,6 +62,24 @@ def initialize_journal(path):
     return file
 
 
+def clear_personal_finances(connection, actor):
+    """Remove only this owner's financial ledger in the caller's write transaction."""
+    instruments = "SELECT id FROM instrument WHERE owner_id = ?"
+    events = "SELECT id FROM cash_event WHERE instrument_id IN (" + instruments + ")"
+    for table, column in (("reminder_dismissal", "event_id"), ("cash_settlement", "event_id")):
+        connection.exec_driver_sql(f"DELETE FROM {table} WHERE {column} IN ({events})", (actor,))
+    connection.exec_driver_sql(
+        f"DELETE FROM income_assignment WHERE bill_id IN ({events}) OR income_id IN ({events})", (actor, actor),
+    )
+    for table, column in (("holding_snapshot", "instrument_id"), ("instrument_document", "instrument_id"), ("cash_event", "instrument_id"), ("commitment", "instrument_id"),
+                          ("family_plan_link", "instrument_id"), ("loan_schedule_revision", "instrument_id"),
+                          ("valuation", "instrument_id"), ("instrument_grant", "instrument_id")):
+        connection.exec_driver_sql(f"DELETE FROM {table} WHERE {column} IN ({instruments})", (actor,))
+    connection.exec_driver_sql(f"UPDATE instrument SET related_id = NULL WHERE related_id IN ({instruments})", (actor,))
+    connection.exec_driver_sql("DELETE FROM instrument WHERE owner_id = ?", (actor,))
+    connection.exec_driver_sql("DELETE FROM calculation_rule WHERE owner_id = ?", (actor,))
+
+
 def purge_personal_data(connection, account, former_id, deleted_at, administrators):
     actor = account["id"]
     active = connection.exec_driver_sql(
@@ -106,20 +124,7 @@ def purge_personal_data(connection, account, former_id, deleted_at, administrato
         (deleted_at + AUDIT_LIFETIME, former_id),
     )
 
-    instruments = "SELECT id FROM instrument WHERE owner_id = ?"
-    events = "SELECT id FROM cash_event WHERE instrument_id IN (" + instruments + ")"
-    for table, column in (("reminder_dismissal", "event_id"), ("cash_settlement", "event_id")):
-        connection.exec_driver_sql(f"DELETE FROM {table} WHERE {column} IN ({events})", (actor,))
-    connection.exec_driver_sql(
-        f"DELETE FROM income_assignment WHERE bill_id IN ({events}) OR income_id IN ({events})", (actor, actor),
-    )
-    for table, column in (("holding_snapshot", "instrument_id"), ("instrument_document", "instrument_id"), ("cash_event", "instrument_id"), ("commitment", "instrument_id"),
-                          ("family_plan_link", "instrument_id"), ("loan_schedule_revision", "instrument_id"),
-                          ("valuation", "instrument_id"), ("instrument_grant", "instrument_id")):
-        connection.exec_driver_sql(f"DELETE FROM {table} WHERE {column} IN ({instruments})", (actor,))
-    connection.exec_driver_sql(f"UPDATE instrument SET related_id = NULL WHERE related_id IN ({instruments})", (actor,))
-    connection.exec_driver_sql("DELETE FROM instrument WHERE owner_id = ?", (actor,))
-    connection.exec_driver_sql("DELETE FROM calculation_rule WHERE owner_id = ?", (actor,))
+    clear_personal_finances(connection, actor)
     for table in ("session", "export_request", "account_deletion_request", "family_membership"):
         connection.exec_driver_sql(f"DELETE FROM {table} WHERE account_id = ?", (actor,))
     connection.exec_driver_sql(

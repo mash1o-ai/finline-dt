@@ -436,3 +436,7 @@ body:has(dialog[open]) { overflow:hidden }
 .asset-panel .plan-row>div,.plan-row>div { min-width:0; overflow-wrap:anywhere }
 .plan-row button { max-width:50%; white-space:normal; overflow-wrap:anywhere }
 .asset-panel .plan-row>div button { max-width:100% }
+
+.finance-tools { margin:1rem 0 }
+.finance-tools .reset-finances { background:#9b3025; color:white }
+.demo-notice { background:#fff5dc; padding:.8rem 1rem; border-radius:.75rem }

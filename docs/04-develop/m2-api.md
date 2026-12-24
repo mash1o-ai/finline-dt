@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus nineteen document, two scenario, five profile, four pricing, seven assistant, two asset grouping and five support operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus nineteen document, two scenario, five profile, four pricing, seven assistant, two asset grouping, five support and three personal ledger operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -276,3 +276,19 @@ The personal Home report separates recorded monthly flows from remaining schedul
 * `POST /api/v1/assistant/impact-preview` accepts a topic of audit, news, trip, emi or offer. Local previews make no financial writes. A trip is a single payment. An EMI repeats monthly for the specified term. The 90-day comparison uses scheduled flows and the starting cash estimate. Full commitment spans the entered term. Annual cost comparisons use 52 weekly, 12 monthly or one annual payment and a user-verified alternative cost for one year.
 * News matching uses the supplied headline, recorded holdings and loan terms. A 25 basis point illustration holds principal constant for a year. It gives no prediction of actual lender action or tax owed. Check the original notice and effective date. This is not an automated legal or tax determination.
 * Optional OpenAI or Claude sharing sends two requests using the configured model, one cash-flow review and one topic specialist. Only the selected headline, scenario and aggregate financial context are shared, including month-to-date activity totals for a budget review. Avoid personal details in entered headlines. Provider fees may apply. Local calculations remain available if a provider fails. AI has no payment, booking or data-editing tools in this workflow.
+
+## Demo data and personal finance reset · BR-12
+
+On an empty personal dashboard, select **Try demo data → Load demo data**. The same action is available from **Account and data**. Loading examples requires an empty ledger, including archived instruments and calculation rules. A separate empty account is the safest choice for exploring while keeping existing finances.
+
+The examples are persistent, editable private records labelled “Demo”. They include four calendar months of activity through today, salary and rental income, rent paid, subscriptions, NPS, equity, savings, a deposit, insurance, a vehicle and a rental property with a floating mortgage. The standard loan engine creates a 120-month schedule. Painting and servicing appear as future estimates. No family membership, provider request or live market binding is created.
+
+**Reset personal finances** clears real and sample personal finances together. Save needed files separately before resetting. The existing JSON export covers selected financial records and does not include uploaded files or provide a full restore. Review the counts, type RESET and enter your passphrase. There is no in-app undo.
+
+| Endpoint under /api/v1/me | Behavior |
+|---|---|
+| GET /finances | Returns owned instrument, document and rule counts and a snapshot for confirmation. |
+| POST /finances/demo | Adds private samples in one transaction. Returns 204 or 409 if the ledger is populated. |
+| POST /finances/reset | Requires password, confirmation and snapshot. Returns 204 after clearing the active ledger. A changed snapshot returns 409. Refresh and review the records again. |
+
+Both writes require the signed-in session, origin checks and CSRF token. Reset reuses the account passphrase check and rate limit. The reset removes financial records, uploaded documents, linked schedules, personal grants, individual export requests and rules. It preserves login, family membership, household plans, contribution history, support tickets, model settings and other users’ data. Removed personal records are no longer shared. This is an active-database reset. Existing backups and downloaded files are outside its scope and restoring a pre-reset backup may bring records back. Account deletion remains a separate workflow.

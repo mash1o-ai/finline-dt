@@ -1,3 +1,4 @@
+import {FinanceTools} from "./FinanceTools"
 import {PersonalReview, type Recurring} from './PersonalReview'
 import {Explain,News} from './Assistant'
 import React, { useEffect, useState } from 'react'
@@ -139,6 +140,8 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf }: { csrf:
     {error && <p role="alert">{error}</p>}
     {!report && !error && <p role="status">Loading dashboard…</p>}
     {report && forecast && month && view === 'overview' && <>
+      {!report.items.length&&!report.recurring.length&&!report.recent.length&&!movements.length&&<FinanceTools csrf={csrf} navigate={navigate} expired={onSessionExpired}/>}
+      {report.items.some(item=>item.label.startsWith("Demo · "))&&<p className="demo-notice">Demo records are included in your balances and forecasts. <button className="link" onClick={()=>navigate("account")}>Manage demo and reset</button></p>}
       <PersonalReview months={report.monthly_cash_flow} today={report.as_of} horizon={horizon}
         plans={report.recurring} csrf={csrf} navigate={navigate} expired={onSessionExpired} reload={()=>refresh(v=>v+1)}/>
       {report.components.some(g=>g.part_ids.length||report.items.find(i=>i.id===g.asset_id)?.category==='asset')&&

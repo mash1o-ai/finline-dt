@@ -208,3 +208,42 @@ class DashboardAcceptanceTest(TestCase):
         self.assertEqual(self.report(),baseline)
         self.assertEqual(self.client.post(f"/api/v1/commitments/{cid}/close").status_code,204)
         self.assertEqual(self.report()["recurring"],[])
+
+    def test_demo_reset(self):
+        path = "/api/v1/me/finances"
+        demo, reset = path + "/demo", path + "/reset"
+        other = self.sign_in("other")
+        other.post("/api/v1/instruments", json=dict(label="Private", category="account", kind="Cash"))
+        before = other.get("/api/v1/instruments").json()
+        self.assertEqual(len(before), 1)
+        self.assertEqual(other.post(demo).status_code, 409)
+        family = self.post("/families", {"name":"Household"})
+        self.assertEqual(self.client.post(demo,headers={"X-CSRF-Token":"invalid"}).status_code,403)
+        self.assertEqual(self.client.post(demo).status_code,204)
+        self.assertEqual(self.client.post(demo).status_code,409)
+        report = self.report()
+        self.assertEqual(report["monthly_cash_flow"][-1]["income_paise"],9500000)
+        self.assertEqual(report["current"]["liabilities_paise"],180000000)
+        self.assertTrue(any(len(g["part_ids"]) >= 4 for g in report["components"]))
+        snapshot = self.client.get(path).json()["snapshot"]
+        mortgage = next(i for i in report["items"] if i["kind"]=="Home loan")
+        doc = self.client.post("/api/v1/documents",data={"instrument_id":mortgage["id"],"kind":"Statement"},
+                               files={"file":("fixture.txt",b"EMI: 2000","application/octet-stream")})
+        self.assertEqual(doc.status_code,201)
+        body = dict(confirmation="RESET",password=self.password,snapshot=snapshot)
+        self.assertEqual(self.client.post(reset,json=body).status_code,409)
+        review = self.client.get(path).json()
+        self.assertEqual(review["documents"],1)
+        body.update(snapshot=review["snapshot"])
+        self.assertEqual(self.client.post(reset,json=dict(body,confirmation="no")).status_code,422)
+        self.assertEqual(self.client.post(reset,json=dict(body,password="incorrect")).status_code,403)
+        self.assertEqual(self.client.post(reset,json=dict(body,owner_id="other")).status_code,422)
+        self.assertEqual(self.client.post(reset,json=body,headers={"X-CSRF-Token":"invalid"}).status_code,403)
+        self.assertEqual(self.client.get(path).json(),review)
+        self.assertEqual(self.client.post(reset,json=body).status_code,204)
+        for url in ("instruments","documents","occurrences","commitments"):
+            self.assertEqual(self.client.get("/api/v1/"+url).json(),[])
+        self.assertEqual(self.client.get("/api/v1/families").json()[0]["id"],family["id"])
+        self.assertEqual(other.get("/api/v1/instruments").json(),before)
+        self.assertEqual(self.client.post(demo).status_code,204)
+        self.assertEqual(self.client.post(reset,json=body).status_code,409)

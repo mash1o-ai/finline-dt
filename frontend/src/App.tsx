@@ -94,7 +94,10 @@ export function App() {
         window.dispatchEvent(new Event('records-changed'))
       }
     }
-    const changed = () => { dirty = true; reload() }
+    const changed = (event:MessageEvent) => {
+      if(event.data==='ledger-reset'){navigate('dashboard');return}
+      dirty = true; reload()
+    }
     recordChanges?.addEventListener('message', changed)
     document.addEventListener('visibilitychange', reload)
     return () => { recordChanges?.removeEventListener('message', changed); document.removeEventListener('visibilitychange', reload) }

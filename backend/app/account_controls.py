@@ -1,7 +1,9 @@
 """Authenticated, freshly scoped exports and local account deletion."""
 
-from datetime import UTC, datetime
 import json
+from datetime import UTC, datetime
+from hashlib import sha256
+from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -9,7 +11,8 @@ from pydantic import BaseModel, Field
 
 from .families import family_scope, locked_write, mutation_identity
 from .family_dashboard import family_report
-from .local_retention import AdministratorTransferRequired, erase_local_account
+from .demo_finance import load_examples
+from .local_retention import clear_personal_finances, AdministratorTransferRequired, erase_local_account
 from .storage import PASSWORDS, begin_snapshot
 
 EXPORT_SECONDS = 15 * 60
@@ -17,6 +20,48 @@ EXPORT_SECONDS = 15 * 60
 
 class ConfirmPassword(BaseModel):
     password: str = Field(min_length=1, max_length=256)
+
+
+class FinanceReset(ConfirmPassword, extra="forbid"):
+    confirmation: Literal["RESET"]
+    snapshot: str = Field(min_length=64, max_length=64)
+
+
+class LedgerSummary(BaseModel):
+    records: int
+    documents: int
+    rules: int
+    snapshot: str
+
+
+def ledger_summary(db, owner):
+    digest = sha256(owner.encode())
+    counts = {}
+    for key, query in (
+        ("records", "SELECT id,revision FROM instrument WHERE owner_id=? ORDER BY id"),
+        ("documents", "SELECT d.id,d.state,d.history FROM instrument_document d JOIN instrument i ON i.id=d.instrument_id "
+                      "WHERE i.owner_id=? ORDER BY d.id"),
+        ("rules", "SELECT terms FROM calculation_rule WHERE owner_id=? ORDER BY product,jurisdiction,version"),
+        ("schedules", "SELECT c.id,c.closed_on FROM commitment c JOIN instrument i ON i.id=c.instrument_id "
+                      "WHERE i.owner_id=? ORDER BY c.id"),
+        ("groups", "SELECT g.asset_id,g.part_id FROM asset_part g JOIN instrument i ON i.id=g.asset_id "
+                   "WHERE i.owner_id=? ORDER BY g.part_id"),
+        ("loans", "SELECT r.id FROM loan_schedule_revision r JOIN instrument i ON i.id=r.instrument_id "
+                  "WHERE i.owner_id=? ORDER BY r.id"),
+        ("grants", "SELECT g.instrument_id,g.family_id,g.revoked_at FROM instrument_grant g "
+                   "JOIN instrument i ON i.id=g.instrument_id WHERE i.owner_id=? ORDER BY g.instrument_id,g.family_id"),
+        ("events", "SELECT e.id,e.revision FROM cash_event e JOIN instrument i ON i.id=e.instrument_id "
+                   "WHERE i.owner_id=? ORDER BY e.id"),
+        ("values", "SELECT v.id FROM valuation v JOIN instrument i ON i.id=v.instrument_id "
+                   "WHERE i.owner_id=? ORDER BY v.id"),
+    ):
+        counts[key] = 0
+        digest.update(key.encode())
+        for row in db.exec_driver_sql(query, (owner,)):
+            counts[key] += 1
+            digest.update(json.dumps(tuple(row)).encode())
+    return LedgerSummary(records=counts["records"], documents=counts["documents"],
+                         rules=counts["rules"], snapshot=digest.hexdigest())
 
 
 class ExportInput(ConfirmPassword):
@@ -68,6 +113,33 @@ def account_controls_router(engine, identity, clock, preview_origin, path, clear
             raise HTTPException(429)
         if value is None or not PASSWORDS.verify(password, value):
             raise HTTPException(403)
+
+    @router.get("/finances", response_model=LedgerSummary)
+    def review_finances(user=Depends(identity)):
+        with engine.connect() as db:
+            begin_snapshot(db)
+            return ledger_summary(db, user["id"])
+
+    @router.post("/finances/demo", status_code=204)
+    def demo(user=Depends(writer)):
+        """Populate only an empty personal ledger. Never replace existing records."""
+        with locked_write(engine) as db:
+            state = ledger_summary(db, user["id"])
+            if state.records or state.rules:
+                raise HTTPException(409)
+            load_examples(db, user["id"], datetime.fromtimestamp(clock(), UTC).date(), clock)
+        return Response(status_code=204)
+
+    @router.post("/finances/reset", status_code=204)
+    def reset_finances(body: FinanceReset, user=Depends(writer)):
+        """Clear the reviewed personal ledger and its documents. Preserve account and group history."""
+        confirm(user, body.password)
+        with locked_write(engine) as db:
+            if ledger_summary(db, user["id"]).snapshot != body.snapshot:
+                raise HTTPException(409)
+            clear_personal_finances(db, user["id"])
+            db.exec_driver_sql("DELETE FROM export_request WHERE account_id=? AND family_id IS NULL", (user["id"],))
+        return Response(status_code=204)
 
     @router.post("/exports", status_code=201)
     def create_export(body: ExportInput, user=Depends(writer)):

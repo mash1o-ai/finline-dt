@@ -31,7 +31,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   } else if (options?.method && options.method !== 'GET' && !path.endsWith('/questions') && !path.endsWith('/search') && !path.endsWith('/compare') && !path.endsWith('/plan') && !path.includes('preview') &&
       !((path === '/documents/portfolio' || path === '/documents/payroll') && options.body instanceof FormData && !options.body.has('approval')) &&
       path !== '/quotes/refresh' && !path.includes('materialize') && typeof BroadcastChannel !== 'undefined') {
-    recordChanges?.postMessage('refresh')
+    recordChanges?.postMessage(path==='/me/finances/reset'?'ledger-reset':'refresh')
   }
   return response.status === 204 ? undefined as T : response.json()
 }
