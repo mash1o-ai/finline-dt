@@ -1,3 +1,4 @@
+import {Chat} from './Chat'
 import {AIProvider} from "./DocumentAI"
 import {Support} from './Support'
 import {Warranties} from './DocumentPlan'
@@ -151,7 +152,7 @@ export function App() {
           <a className="skip" href="#page-start">Skip to content</a>
           {brand}
           <nav aria-label="Main" hidden={hidden}>
-            {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', loans: 'Loans', reports: 'Reports', forecast: 'Forecast', family: 'Family', documents: 'Documents', add: '＋ Entry' }).map(([key,label]) =>
+            {Object.entries({ dashboard: 'Home', calendar: 'Calendar', inventory: 'My money', loans: 'Loans', reports: 'Reports', forecast: 'Forecast', family: 'Family', documents: 'Documents', chat: 'Chat', add: '＋ Entry' }).map(([key,label]) =>
               <button key={key} aria-label={label} aria-pressed={page.split(':')[0] === key || key === 'add' && ['balance','plan','shopping'].includes(page)}
                 onClick={() => navigate(key)}><NavIcon name={key}/>{key === 'add' ? 'Entry' : label}</button>)}
           </nav>
@@ -166,7 +167,7 @@ export function App() {
         <h1 className="sr">Signed in as {session.username}</h1>
         {!!unread && page!=='support' && <button className="link" onClick={()=>navigate('support')}>Support updates ({unread})</button>}
         {page === "calendar" && <Warranties navigate={navigate} all/>}
-        {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page==='support'?Support:page.startsWith('documents') ? Documents : page.startsWith('loans') ? Loans : page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
+        {React.createElement<{session: Session; navigate: (next:string) => void; page: string; onSessionExpired: () => void}>(page==='chat'?Chat:page==='support'?Support:page.startsWith('documents') ? Documents : page.startsWith('loans') ? Loans : page === 'forecast' ? Forecast : page === 'dashboard' || page === 'reports' ? DashboardScope : page === 'account' ? AccountControls : page === 'family' ? Families : Inventory, { key: session.id + revision, session, navigate, page, onSessionExpired: () => {
           setSession(null)
           navigate('dashboard')
         } })}

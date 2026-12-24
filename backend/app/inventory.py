@@ -84,6 +84,11 @@ class ValuationInput(BaseModel):
     amount_paise: Money | None
 
 
+class ValuationWrite(ValuationInput):
+    expected: ValuationInput | None = None
+    expected_revision: Revision | None = None
+
+
 class InstrumentCreate(InstrumentInput):
     source_document: str | None = None
     initial_valuation: ValuationInput | None = None
@@ -358,10 +363,17 @@ def inventory_router(engine, identity, clock, preview_origin):
             ).mappings().all()
 
     @router.post("/instruments/{instrument_id}/valuations", response_model=ValuationInput, status_code=201)
-    def value(instrument_id: str, body: ValuationInput, user=Depends(write_identity)):
+    def value(instrument_id: str, body: ValuationWrite, user=Depends(write_identity)):
         with locked_write(engine) as connection:
-            if owned_instrument(connection, user["id"], instrument_id)["archived"]:
+            current = owner_view(connection, user["id"], instrument_id, today())
+            if current["archived"]:
                 raise HTTPException(409)
+            if body.expected_revision is not None:
+                previous = (body.expected.observed_on.isoformat(), body.expected.amount_paise) if body.expected else (None, None)
+                if (current["revision"] != body.expected_revision or
+                        (current["observed_on"], current["amount_paise"]) != previous or
+                        body.observed_on.isoformat() != today()):
+                    raise HTTPException(409)
             connection.exec_driver_sql(
                 "INSERT INTO valuation (instrument_id, observed_on, amount_paise) VALUES (?, ?, ?)",
                 (instrument_id, body.observed_on.isoformat(), body.amount_paise),

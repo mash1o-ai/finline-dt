@@ -328,6 +328,34 @@ class InventoryAcceptanceTest(TestCase):
         result = self.call("POST", "/documents/"+pdf["id"]+"/questions", query)
         self.assertEqual(result["citations"][0]["page"], 2)
 
+    def test_private_chat(self):
+        from unittest.mock import patch
+        item = self.item("Home", "asset", "Property", notes="Do not send")
+        path = "/instruments/" + item["id"] + "/valuations"
+        payload = dict(observed_on="2026-12-16", amount_paise=750000, expected_revision=item["revision"])
+        self.call("POST", path, payload, 404, user="outsider")
+        self.call("POST", path, payload, 201)
+        self.call("POST", path, payload, 409)
+        self.assertEqual(len(self.call("GET", path)), 1)
+        old = dict(observed_on=payload["observed_on"], amount_paise=750000)
+        self.call("POST", path, dict(payload, expected=old, amount_paise=800000), 201)
+        self.call("POST", path, dict(payload, expected=old, amount_paise=900000), 409)
+        url = "/assistant/chat-preview"
+        config = dict(provider="claude", model="sample", api_key="example-key", allow_once=True,
+                      question="What is the value?", instrument_id=item["id"])
+        with patch("backend.app.document_ai.provider_json", return_value={"answer":"Example"}) as provider:
+            self.call("POST", url, config, 404, user="outsider")
+            self.call("POST", url, dict(config, allow_once=False), 403)
+            provider.assert_not_called()
+            self.assertEqual(self.call("POST", url, config), {"answer":"Example"})
+            prompt = provider.call_args.args[2]
+            self.assertIn("800000", prompt)
+            self.assertNotIn("Do not send", prompt)
+            self.assertNotIn("example-key", prompt)
+            self.call("POST", url, dict(config, instrument_id=None))
+            self.assertNotIn("800000", provider.call_args.args[2])
+        self.assertEqual(len(self.call("GET", path)), 2)
+
     def test_document_ai(self):
         import json
         from unittest.mock import patch

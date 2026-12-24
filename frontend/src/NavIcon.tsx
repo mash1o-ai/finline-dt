@@ -6,6 +6,7 @@ const paths: Record<string,string> = {
   reports: 'M5 3h10l4 4v14H5ZM9 16v-3m3 3V9m3 7v-5',
   forecast: 'M3 19h18M3 15l6-6 4 4 8-9m-6 0h6v6',
   family: 'M10 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM3 20v-2q0-5 7-5t7 5v2M16 4a3 3 0 0 1 0 6m2 4q4 0 4 6',
+  chat: 'M3 4h18v13H9l-6 4ZM7 9h10M7 13h6',
   documents: 'M3 5h7l2 3h9v12H3ZM3 11h18',
   add: 'M12 5v14M5 12h14',
   account: 'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21v-2q0-5 8-5t8 5v2'

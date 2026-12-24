@@ -7,7 +7,7 @@ type Config = {provider:string; model:string; api_key:string}
 type Source = {page:number;quote:string}
 type Item = Source & {label:string;category:string;kind:string;duplicate:boolean;amount_paise:number|null;observed_on:string|null}
 type Review = {answer:string;sources:Source[];items:Item[]}
-const AI = createContext<{config?:Config;set:(value?:Config)=>void}>({set:()=>{}})
+export const AI = createContext<{config?:Config;set:(value?:Config)=>void}>({set:()=>{}})
 
 export function AIProvider({children}:{children:React.ReactNode}){
   const [config,set] = useState<Config>()

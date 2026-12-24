@@ -22,13 +22,16 @@ TYPES = {
 }
 
 
-class Analysis(BaseModel):
+class ProviderRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     provider: Literal["openai", "claude"]
     model: str = Field(pattern=r"^[a-zA-Z0-9._:-]{1,100}$")
     api_key: SecretStr = Field(min_length=8, max_length=512)
-    revision: str
     allow_once: bool = Field(strict=True)
+
+
+class Analysis(ProviderRequest):
+    revision: str
     question: str = Field(default="", max_length=500)
 
 
@@ -63,6 +66,10 @@ Otherwise extract distinct instruments only. No transactions, totals, securities
 Only include balance and date for an explicitly dated current INR valuation in the same quote.
 Omit both if uncertain. Never use premiums, payments or salaries as balances. Allowed kinds: """ + json.dumps(TYPES)
     message = json.dumps({"question": body.question or "Extract instruments", "pages": pages})
+    return provider_json(body, system, message)
+
+
+def provider_json(body, system, message):
     key = body.api_key.get_secret_value()
     payload = {"model": body.model, "messages": [{"role": "user", "content": message}]}
     headers = {"Content-Type": "application/json"}

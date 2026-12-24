@@ -159,3 +159,46 @@ test('property creation saves its value and later updates keep the history', asy
   await click('Home')
   await expect(page.getByText('₹80,00,000.00', { exact: true }).first()).toBeVisible()
 })
+
+test('personal chat previews, cancels, saves and refuses stale corrections',async ({page})=>{
+  await page.setViewportSize({width:375,height:840})
+  await signIn(page,'chat-demo')
+  const csrf=(await (await page.request.get('/api/v1/me')).json()).csrf_token
+  const headers={'X-CSRF-Token':csrf}
+  const path='/api/v1/instruments'
+  const home=await (await page.request.post(path,{headers,data:{label:'Home',category:'asset',kind:'Property'}})).json()
+  const valuations=path+'/'+home.id+'/valuations'
+  await page.request.post(path+'/'+home.id+'/events',{headers,data:{label:'Repairs',kind:'bill',gross_paise:12300,due_on:'2030-01-01'}})
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  await click('Chat')
+  const send=async (q:string)=>{
+    await page.getByLabel('Your message').fill(q)
+    await click('Send locally')
+  }
+  await send('Set Home value to 75,00,000')
+  await expect(page.getByText('Review correction')).toBeVisible()
+  await click('Cancel')
+  expect(await (await page.request.get(valuations)).json()).toHaveLength(0)
+  await send('Set balance to 75,00,000')
+  await click('Confirm correction')
+  await expect(page.getByText('Correction saved')).toBeVisible()
+  await click('Net worth')
+  await expect(page.getByText(/Net worth ₹75,00,000.00/)).toBeVisible()
+  await click('Correct a record')
+  await page.getByLabel('New value in INR').fill('7600000')
+  await click('Preview correction')
+  await page.request.post(valuations,{headers,data:{amount_paise:770000000,observed_on:new Date().toISOString().slice(0,10)}})
+  await click('Confirm correction')
+  await expect(page.getByRole('alert')).toContainText('record changed')
+  expect(await (await page.request.get(valuations)).json()).toHaveLength(2)
+  await page.getByLabel('Personal record').selectOption('')
+  await send('Set Repairs amount to 450')
+  await click('Confirm correction')
+  await expect(page.getByText('Correction saved',{exact:true})).toHaveCount(2)
+  const [bill]=await (await page.request.get('/api/v1/inventory/events')).json()
+  expect(bill.gross_paise).toBe(45000)
+  expect(bill.due_on).toBe('2030-01-01')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  await click('Home')
+  await expect(page.getByText('₹77,00,000.00',{exact:true}).first()).toBeVisible()
+})

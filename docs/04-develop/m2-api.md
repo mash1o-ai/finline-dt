@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus nineteen document, two scenario, five profile, four pricing, three assistant and five support operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus nineteen document, two scenario, five profile, four pricing, four assistant and five support operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -230,3 +230,24 @@ Use separate synthetic requester and operator accounts. The deployment owner sho
 | GET /notifications | Unread references belonging to the signed-in requester. |
 
 Use the local pilot with synthetic content. The queue currently loads eligible conversations together. Review pagination, polling, operational audit retention and rate limits before hosted deployment.
+
+## Personal chat · BR-07 and BR-14
+
+Open **Chat** while signed in. The last 20 turns stay in the current view. **Clear chat**, navigation, reload and sign-out discard the conversation. Changes already confirmed remain saved.
+
+| Try locally | Result |
+| --- | --- |
+| Net worth, income, upcoming bills, overdue payments | Read the signed-in user's summary or calendar. The summary includes known balances only. |
+| Forecast, duplicate subscriptions | Use the existing 30-day personal forecast explanation. |
+| Select an instrument and ask for history | Read dated valuations of that instrument. |
+| Set Home value to 75,00,000 | Preview a dated observation for the item named Home. |
+| Rename Savings to Emergency savings | Preview a name change. |
+| Set Repairs amount to 450 | Preview one unpaid occurrence. The recurring schedule stays unchanged. |
+
+The record selector disambiguates similar names. **Correct a record** lists fields supported for that type. Items support name and private notes. Available financial fields include current valuation, cost basis, goal amount and date, maturity, credit limit, minimum payment and reset date. Events support name, unsettled expected amount, due date, certainty and applicable credit or expected interest. Review the old and proposed values and choose **Confirm correction** or **Cancel**.
+
+The chat uses existing owner-scoped inventory and event APIs. PATCH requests carry the existing revision. A valuation POST sends the item revision in `expected_revision` and the prior date and amount in `expected`, or null for no valuation. The server checks both inside the write transaction before appending today's value. A concurrent change returns HTTP 409. Refresh and review again. Existing family grants can reflect a confirmed change. There is no chat action for a transfer, deletion, access change, historical settlement rewrite or direct alteration of another person's records. Use the dedicated screens for loan schedules, family planning and document review.
+
+### Broader questions
+
+Configure OpenAI or Claude in **Account and data → AI models and privacy**. **Share once and ask AI** calls `POST /api/v1/assistant/chat-preview` with the selected provider, model, API key, question, optional instrument_id and allow_once. Session, origin and CSRF checks apply. The server looks up one active, owned instrument when selected. The provider gets the question and optionally its label, type, category, balance in paise and observation date. No prior turns, private notes, files, event history or family plan are automatically included. Provider charges may apply. The reply is plain text with no mutation capability. Check answers against the underlying records. This is not a live market or web search.

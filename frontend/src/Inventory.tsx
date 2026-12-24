@@ -36,7 +36,7 @@ type Category = keyof typeof categories
 type EventKind = keyof typeof eventKinds
 type Valuation = { observed_on: string | null; amount_paise: number | null }
 type Shared = Valuation & { label: string; category: Category }
-type Instrument = Shared & {
+export type Instrument = Shared & {
   id: string; kind: string; notes: string; revision: number; archived: boolean
   credit_limit_paise: number | null; minimum_due_paise: number | null; rate_type: string | null
   next_reset_on: string | null; matures_on: string | null; cost_basis_paise: number | null
@@ -46,14 +46,14 @@ type Family = { id: string; name: string }
 type Settlement = {
   id: string; settled_on: string; amount_paise: number; principal_paise: number | null; interest_paise: number | null
 }
-type CashEvent = {
+export type CashEvent = {
   id: string; instrument_id: string; label: string; kind: EventKind; due_on: string | null
   gross_paise: number | null; expected_interest_paise: number | null; credit_paise: number; net_paise: number | null; remaining_paise: number | null
   settled_paise: number; settlements: Settlement[]; revision: number
   direction: 'in' | 'out'; overdue: boolean; status: string
   certainty: 'estimated' | 'confirmed'; allocation_priority: number
 }
-type Summary = {
+export type Summary = {
   as_of: string; assets_paise: number; liabilities_paise: number; net_worth_paise: number
   missing_assets: number; missing_liabilities: number; cash_received_paise: number
   earned_income_paise: number; passive_income_paise: number; refunds_paise: number
