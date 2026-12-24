@@ -1,3 +1,4 @@
+import {DocumentAI} from "./DocumentAI"
 import { TaskDialog } from './TaskDialog'
 import {CardPlanner} from './CardPlanner'
 import {DocumentPlan,Summary,type Plan} from './DocumentPlan'
@@ -101,6 +102,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
     <div className="grid">
       <article className="panel">
         <h3>Attach a document</h3>
+        <p>Full NSDL statement? Use the investment import above without linking a record.</p>
         <p>Use an insurance record for a policy, a credit card for a card statement, or a Shopping bill or EMI purchase for a receipt. Attach the warranty to the same purchase.</p>
         <TaskDialog key={"link-" + target} error={error} title="Create a linked record">
           <form onSubmit={e=>{
@@ -167,6 +169,9 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
     {doc && item && <article className="panel" key={doc.id+doc.target_revision+doc.state}>
       <div className="heading"><h3 id="review-title" tabIndex={-1}>{doc.name} · {item.label}</h3>
         <a href={'/api/v1'+path+'/content'} download={doc.name}>Download original</a></div>
+      {doc.index_revision && <DocumentAI id={doc.id} revision={doc.index_revision} csrf={session.csrf_token} expired={onSessionExpired} refresh={()=>refresh(n=>n+1)}/>}
+      {doc.kind==='eCAS' && <p>Consolidated holdings · preview positions before updating My money. The statement supplies the valuation date.</p>}
+      <PortfolioImport documentId={doc.id} csrf={session.csrf_token} saved={()=>refresh(n=>n+1)} expired={onSessionExpired}/>
       <DocumentQuestions loan={!!isLoan} key={version+String(doc.index_revision)} path={path} revision={doc.index_revision}
         pages={doc.unreadable_pages} csrf={session.csrf_token} refresh={()=>refresh(n=>n+1)}
         settings={()=>navigate('account')} expired={onSessionExpired}/>

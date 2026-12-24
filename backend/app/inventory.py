@@ -85,6 +85,7 @@ class ValuationInput(BaseModel):
 
 
 class InstrumentCreate(InstrumentInput):
+    source_document: str | None = None
     initial_valuation: ValuationInput | None = None
 
 
@@ -291,6 +292,19 @@ def inventory_router(engine, identity, clock, preview_origin):
     def create(body: InstrumentCreate, user=Depends(write_identity)):
         instrument_id = uuid4().hex
         with locked_write(engine) as connection:
+            if body.source_document is not None:
+                source = connection.exec_driver_sql(
+                    "SELECT d.digest FROM instrument_document d JOIN instrument i ON i.id=d.instrument_id "
+                    "WHERE d.id=? AND i.owner_id=? AND NOT i.archived", (body.source_document, user["id"])).scalar()
+                if not source:
+                    raise HTTPException(404)
+                name = " ".join(body.label.casefold().split())
+                instrument_id = uuid5(NAMESPACE_URL, json.dumps([user["id"], source, name])).hex
+                if any(iid == instrument_id or " ".join(label.casefold().split()) == name
+                       for iid, label in connection.exec_driver_sql(
+                           "SELECT id,label FROM instrument WHERE owner_id=?", (user["id"],))):
+                    raise HTTPException(409)
+                body.notes = "Reviewed document " + body.source_document
             check_link(connection, user["id"], body.related_id)
             connection.exec_driver_sql(
                 "INSERT INTO instrument (id, owner_id, label, category, kind, notes, related_id, "

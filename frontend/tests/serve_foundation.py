@@ -25,6 +25,7 @@ with TemporaryDirectory() as directory:
     provision(database, "cas-demo", "synthetic browser passphrase")
     provision(database, "price-demo", "synthetic browser passphrase")
     provision(database, "asset-demo", "synthetic browser passphrase")
+    provision(database, "provider-demo", "synthetic browser passphrase")
     provision(database, "receipt-demo", "synthetic browser passphrase")
     provision(database, "planning-demo", "synthetic browser passphrase")
     provision(database, "cashflow-demo", "synthetic browser passphrase")

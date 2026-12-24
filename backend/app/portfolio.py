@@ -21,6 +21,7 @@ class Position(BaseModel):
 
 
 class Review(BaseModel):
+    observed_on: str
     rows: list[Position]
     revision: str
     absent: list[str]
@@ -47,8 +48,8 @@ def reconcile(db, actor, day, rows, approval):
     for row in rows:
         matches = [i for i in items if i["isin"] == row["isin"]]
         if not matches:
-            matches = [i for i in items if not i["isin"] and
-                       i["label"].strip().casefold() == row["name"].casefold()]
+            labels = {row["name"].casefold(), row["name"].removesuffix(" " + row["isin"]).casefold()}
+            matches = [i for i in items if not i["isin"] and i["label"].strip().casefold() in labels]
         item = matches[0] if matches else None
         key = item["id"] if item else row["name"].casefold()
         if key in targets:
@@ -88,4 +89,4 @@ def reconcile(db, actor, day, rows, approval):
             if not item or str(item["observed_on"]) != day or item["amount_paise"] != row["amount_paise"]:
                 db.exec_driver_sql("INSERT INTO valuation (instrument_id,observed_on,amount_paise) VALUES (?,?,?)",
                                    (iid, day, row["amount_paise"]))
-    return Review(rows=positions, revision=token, absent=absent, applied=bool(approval))
+    return Review(observed_on=day, rows=positions, revision=token, absent=absent, applied=bool(approval))

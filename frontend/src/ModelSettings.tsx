@@ -1,3 +1,4 @@
+import {ProviderSettings} from "./DocumentAI"
 import { TaskDialog } from './TaskDialog'
 import React, {useEffect,useState} from 'react'
 import {request,SessionError} from './api'
@@ -70,7 +71,8 @@ export function ModelSettings({csrf,expired}:{csrf:string;expired:()=>void}) {
     } catch(e){fail(e)} finally {setBusy(false)}
   }
   return <TaskDialog onActive={active =>{setOpen(active);setAnswer(undefined);setMessage('');setError('')}} title="AI models and privacy">
-    <p>Try built-in demo summaries. No external provider is connected. Your records stay in FinLife.</p>
+    <ProviderSettings/>
+    <h3>Offline summaries</h3>
     <p role="status">{message}</p>
     {error && <p role="alert">{error}</p>}
     {available.length>0 && <form onSubmit={e=>{

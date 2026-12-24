@@ -51,7 +51,9 @@ def extract(data, portfolio=False):
     if len(pages) > 30 or not any(p.strip() for p in pages):
         raise ValueError()
     if portfolio:
-        return holdings(pages)
+        if data.startswith(b"%PDF-") and any("PORTFOLIO COMPOSITION" in p for p in pages):
+            return nsdl_positions([p.extract_text(extraction_mode="layout") for p in reader.pages])
+        return {"rows": holdings(pages)}
     fields = []
     for number, page in enumerate(pages, 1):
         for line in page.splitlines():
@@ -95,6 +97,91 @@ def extract(data, portfolio=False):
 
 KINDS = {"stock": "Stock", "equity": "Stock", "bond": "Bond", "debenture": "Bond",
          "etf": "ETF", "reit": "REIT", "invit": "InvIT", "mutual fund": "Mutual fund"}
+
+
+
+def nsdl_positions(pages):
+    """Read NSDL portfolio composition and holdings only, excluding activity and pledge detail."""
+    from decimal import Decimal
+    from datetime import datetime
+
+    kinds = {"Equities (E)": "Stock", "Mutual Funds (M)": "Mutual fund",
+             "Corporate Bonds (C)": "Bond", "Mutual Fund Folios (F)": "Mutual fund"}
+    expected = {}
+    totals = {}
+    rows = {}
+    day = total = section = layout = None
+    for number, page in enumerate(pages, 1):
+        for raw in page.splitlines():
+            line = " ".join(raw.split())
+            if not line:
+                continue
+            if line == "Transactions" and total is not None:
+                section = None
+                break
+            if not total:
+                if re.fullmatch(r"as on \d{2}-[A-Za-z]{3}-\d{4}", line):
+                    day = datetime.strptime(line[6:], "%d-%b-%Y").date().isoformat()
+                if line == "PORTFOLIO COMPOSITION":
+                    section = "composition"
+                if section == "composition":
+                    for label in kinds:
+                        if line.startswith(label + " "):
+                            expected[label] = Decimal(line.split()[-2].replace(",", ""))
+                    if line.startswith("TOTAL "):
+                        total = Decimal(line.split()[-1].replace(",", ""))
+                        section = None
+                continue
+            if line in kinds:
+                section, layout = line, None
+            elif line.startswith(("Sub Total ", "Total ", "ISIN ISIN NAME CATEGORY")):
+                section = layout = None
+            elif line.startswith("ISIN SECURITY Current Bal."):
+                layout = "cdsl"
+            elif line.startswith("ISIN Company Name Face Value"):
+                layout = "shares"
+            elif line.startswith("ISIN Company Name Coupon Rate"):
+                layout = "bonds"
+            elif line.startswith("ISIN ISIN Description Folio No."):
+                layout = "folios"
+            elif section and layout and re.match(r"IN[A-Z0-9]{9}\d ", line):
+                isin, rest = line.split(" ", 1)
+                if layout == "folios":
+                    match = re.fullmatch(r"(.+?) \S+ ([\d,]+\.\d{3}) [\d,.]+ [\d,.]+ [\d,.]+ ([\d,.]+) .+", rest)
+                    if not match:
+                        raise ValueError()
+                    name, units, value = match.groups()
+                else:
+                    parts = rest.rsplit(" ", 4 if layout == "shares" else 5)
+                    name, value = parts[0], parts[-1]
+                    units = parts[1] if layout == "cdsl" else parts[-3]
+                if not all(re.fullmatch(r"[0-9,]{1,24}(?:\.[0-9]{1,8})?", n) for n in (units, value)):
+                    raise ValueError()
+                amount = Decimal(value.replace(",", ""))
+                quantity = Decimal(units.replace(",", ""))
+                if amount < 0 or quantity < 0 or amount.as_tuple().exponent < -2:
+                    raise ValueError()
+                totals[section] = totals.get(section, 0) + amount
+                if not quantity and not amount:
+                    continue
+                kind = kinds[section]
+                entry = rows.setdefault(isin, [name, kind, Decimal(0), Decimal(0), number])
+                if entry[1] != kind:
+                    raise ValueError()
+                entry[2] += quantity
+                entry[3] += amount
+    if not day or not total or not expected or sum(totals.values()) != total or any(
+            totals.get(label, 0) != value for label, value in expected.items()):
+        raise ValueError("Unreconciled NSDL statement")
+    result = []
+    for isin, (name, kind, units, amount, page) in rows.items():
+        # Short printed company names can repeat across distinct issues.
+        name = name.replace("|", " ")[:65] + " " + isin
+        row, = holdings([f"{isin}|{name}|{kind}|{units:f}|{amount:f}"])
+        result.append(dict(row, page=page))
+    if not 1 <= len(result) <= 500:
+        raise ValueError()
+    return {"rows": result, "observed_on": day}
 
 
 def holdings(pages):

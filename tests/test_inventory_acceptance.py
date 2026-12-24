@@ -328,6 +328,86 @@ class InventoryAcceptanceTest(TestCase):
         result = self.call("POST", "/documents/"+pdf["id"]+"/questions", query)
         self.assertEqual(result["citations"][0]["page"], 2)
 
+    def test_document_ai(self):
+        import json
+        from unittest.mock import patch
+        doc = self.upload_statement(self.item("Primary", "account"), b"EPF balance 120.00 on 2025-01-01")
+        path = "/documents/" + doc["id"] + "/ai-preview"
+        config = dict(api_key="fake-test-key", provider="openai", model="example",
+                      revision=doc["index_revision"], allow_once=True)
+        source = dict(page=1, quote="EPF balance 120.00 on 2025-01-01")
+        draft = dict(label="EPF", kind="EPF", category="investment", balance="120.00", date="2025-01-01", **source)
+        payload = json.dumps(dict(answer="120.00", sources=[source], items=[draft, draft]))
+        with patch("backend.app.document_ai.HTTPSConnection") as connect:
+            self.call("POST", path, config, 404, user="outsider")
+            self.call("POST", path, dict(config, allow_once=False), 403)
+            self.call("POST", path, dict(config, revision="old"), 409)
+            connect.assert_not_called()
+            response = connect.return_value.getresponse.return_value
+            response.status = 200
+            response.read.return_value = json.dumps({"choices":[{"message":{"content":payload}}]}).encode()
+            result = self.call("POST", path, config)
+            self.assertEqual(connect.call_args.args[0], "api.openai.com")
+            self.assertEqual(connect.return_value.request.call_args.args[3]["Authorization"], "Bearer fake-test-key")
+            self.assertNotIn(config["api_key"], str(result))
+            self.assertEqual([x["duplicate"] for x in result["items"]], [False, True])
+            self.assertEqual(result["items"][0]["amount_paise"], 12000)
+            self.assertEqual(len(self.call("GET", "/instruments")), 1)
+            item = dict(label="EPF", kind="EPF", category="investment", source_document=doc["id"],
+                        initial_valuation=dict(amount_paise=12000, observed_on="2025-01-01"))
+            self.call("POST", "/instruments", item, 201)
+            self.call("POST", "/instruments", dict(item, label=" epf "), 409)
+            self.assertTrue(self.call("POST", path, config)["items"][0]["duplicate"])
+            response.read.return_value = json.dumps({"content":[{"type":"text","text":payload}]}).encode()
+            result = self.call("POST", path, dict(config, provider="claude", question="What is my EPF balance?"))
+            self.assertEqual(connect.call_args.args[0], "api.anthropic.com")
+            self.assertEqual(connect.return_value.request.call_args.args[3]["x-api-key"], config["api_key"])
+            self.assertEqual(result["answer"], "120.00")
+            self.assertEqual(result["items"], [])
+            response.read.return_value = b'{}'
+            self.call("POST", path, config, 503)
+
+    def test_nsdl_layout(self):
+        from backend.app.statement import nsdl_positions
+        pages = ["""as on 31-Dec-2020
+PORTFOLIO COMPOSITION
+Equities (E) 30.00 30%
+Corporate Bonds (C) 50.00 50%
+Mutual Fund Folios (F) 20.00 20%
+TOTAL 100.00
+Equities (E)
+ISIN Company Name Face Value No. of Market Value
+INE000000001 Example 1.00 1 10.00 10.00
+Sub Total 10.00
+Corporate Bonds (C)
+ISIN Company Name Coupon Rate/ Maturity
+INE000000002 Example 5.00 01-Mar-2030 1 50.00 50.00
+Total 60.00
+Equities (E)
+ISIN SECURITY Current Bal. Safekeep Bal.
+INE000000001 Example 2.000 0.000 0.000 10.00 20.00
+Total 20.00
+Mutual Fund Folios (F)
+ISIN ISIN Description Folio No. No. of
+INF000000003 Example Fund 111 2.000 8.0000 16.00 10.0000 20.00 4.00
+Total 20.00
+Transactions
+INE000000001 Example 1.00 1 10.00 10.00"""]
+        data = nsdl_positions(pages)
+        self.assertEqual(data["observed_on"], "2020-12-31")
+        self.assertEqual([r["amount_paise"] for r in data["rows"]], [3000, 5000, 2000])
+        self.assertEqual(data["rows"][0]["units"], "3")
+        with self.assertRaises(ValueError):
+            nsdl_positions([pages[0].replace("TOTAL 100", "TOTAL 101")])
+        doc = self.upload_statement(self.item("Holding account", "account"), b"INE000000001|Example|Stock|10|100")
+        def preview(user, token=""):
+            return self.clients[user].post("/api/v1/documents/portfolio",
+                headers={"X-CSRF-Token":self.users[user]["csrf_token"]},
+                data={"document_id":doc["id"],"observed_on":"2020-12-31","approval":token})
+        self.assertEqual(preview("outsider").status_code,404)
+        self.assertTrue(preview("owner",preview("owner").json()["revision"]).json()["applied"])
+        self.assertEqual(len(self.call("GET","/documents")),1)
+
     def test_portfolio_import(self):
         stock = self.item("Example", "investment", "Stock")
         data = b"INE000000001|Example|Stock|10|1,000\nINE000000002|Govt|Bond|2|200"

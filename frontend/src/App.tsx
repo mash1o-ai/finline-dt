@@ -1,3 +1,4 @@
+import {AIProvider} from "./DocumentAI"
 import {Support} from './Support'
 import {Warranties} from './DocumentPlan'
 import React, { useEffect, useState } from 'react'
@@ -145,7 +146,7 @@ export function App() {
         <label className="check"><input type="checkbox" checked={reveal} onChange={e=>setReveal(e.target.checked)}/> Show password</label>
         <button disabled={busy}>Sign in</button>
       </form> :
-      <section>
+      <AIProvider key={session.id}><section>
         <header><div className="top">
           <a className="skip" href="#page-start">Skip to content</a>
           {brand}
@@ -198,7 +199,7 @@ export function App() {
             navigate('dashboard')
           })}>Sign out</button>
         </footer>
-      </section>}
+      </section></AIProvider>}
     {error && <p role="alert">{error}</p>}
   </main>
 }

@@ -52,7 +52,7 @@ test('consolidated holdings update Home only after review',async ({page})=>{
   await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
   await page.getByRole('button',{name:'Sign in'}).click()
   await page.getByRole('button',{name:'Documents',exact:true}).click()
-  await page.getByText('Import multiple investments').click()
+  await page.getByRole('button',{name:'Import multiple investments',exact:true}).click()
   await page.getByLabel('Holdings file').setInputFiles({name:'positions.csv',mimeType:'text/csv',
     buffer:Buffer.from('ISIN,Name,Type,Units,Value\nINE000000001,Alpha,Stock,10,1000\nINE000000002,Beta,Bond,2,200')})
   await page.getByLabel('Holdings as of').fill(new Date().toISOString().slice(0,10))
@@ -221,4 +221,53 @@ test('review receipt, warranty reminder, card offer and purchase estimate',async
   await click('Compare saved offers')
   await expect(page.getByText('Travel · Save ₹150.00')).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+
+test('document AI requires opt-in and reviewed creation, then forgets the API key',async ({page})=>{
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  let sent=0
+  await page.route('**/ai-preview', async route=>{
+    const data=route.request().postDataJSON()
+    expect(data).toMatchObject({provider:'claude',model:'test-model',allow_once:true,api_key:'synthetic-token'})
+    sent++
+    const source={page:1,quote:'EPF balance 120.00 on 2025-01-01'}
+    await route.fulfill({json:{answer:'Reported balance 120',sources:[source],items:data.question?[]:[
+      {...source,category:'investment',kind:'EPF',label:'EPF',amount_paise:12000,observed_on:'2025-01-01',duplicate:false}
+    ]}})
+  })
+  await page.goto('/')
+  await page.getByLabel('Username').fill('provider-demo')
+  await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
+  await click('Sign in')
+  await click('Account and data')
+  await click('AI models and privacy')
+  await page.getByLabel('API provider').selectOption('claude')
+  await page.getByLabel('Model ID').fill('test-model')
+  await page.getByLabel('API key').fill('synthetic-token')
+  await click('Use in this tab')
+  await expect(page.getByText(/Configured for this tab/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await click('Documents')
+  await click('Create a linked record')
+  await page.getByLabel('Record name').fill('Test purchase')
+  await click('Create record')
+  await expect(page.getByText(/Record created/)).toBeVisible()
+  await page.getByLabel('Choose file').setInputFiles({name:'example.txt',mimeType:'text/plain',
+    buffer:Buffer.from('EPF balance 120.00 on 2025-01-01')})
+  await click('Upload and review')
+  await click('Extract items or ask AI')
+  expect(sent).toBe(0)
+  await click('Share once and extract items')
+  await expect(page.getByText('EPF · EPF')).toBeVisible()
+  expect(await (await page.request.get('/api/v1/instruments')).json()).toHaveLength(1)
+  await click('Create private item')
+  await expect(page.getByText('Saved in My money')).toBeVisible()
+  await page.getByLabel('Question for provider').fill('Balance?')
+  await click('Share once and ask')
+  await expect(page.getByText('Reported balance 120')).toBeVisible()
+  expect(sent).toBe(2)
+  await page.reload()
+  await click('Account and data')
+  await click('AI models and privacy')
+  await expect(page.getByLabel('API key')).toHaveValue('')
 })

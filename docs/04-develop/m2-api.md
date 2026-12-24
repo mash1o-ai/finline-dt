@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus eighteen document, two scenario, five profile, four pricing, three assistant and five support operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus nineteen document, two scenario, five profile, four pricing, three assistant and five support operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -75,15 +75,35 @@ A stale revision returns 409. Invalid date windows, empty interruptions and inco
 
 Open **Documents → Import multiple investments** and choose the [synthetic holdings CSV](holdings-example.csv). Enter the statement date and preview. In an empty account the four positions total ₹3,025. Confirm once and reopen Home. Repeat the import to verify that no additional value appears.
 
+### Full NSDL statement
+
+For a searchable NSDL CAS with the supported portfolio composition layout, upload the original PDF and leave **Holdings as of** empty. The importer uses the printed statement date and rejects a conflicting entered date. It reads equity, corporate bond, demat mutual fund and mutual fund folio tables, groups positions by ISIN and checks the category and statement totals. Pledge details and transaction history are excluded. Zero-unit, zero-value rows are omitted. Review abbreviated names and ISINs, especially where the same issuer has several instruments. The displayed page is the first contribution to the combined holding. Totals that do not reconcile block import. Other layouts, scans and password-protected files may require a converted table.
+
+For a file already in **Documents → Saved files**, select it and choose **Read holdings from this file**. This sends `document_id` instead of `file` to the portfolio endpoint and keeps the original link. No new attachment is created. For a newly attached statement, the portfolio composition heading signals an eCAS instead of a single balance.
+
+### Structured holdings table
+
 Use a single consolidated position per ISIN, with total market value in INR. Include holdings across all accounts in that total. The importer accepts up to 500 rows in CSV, UTF-8 text or selectable PDF tables within the document limits. Simple rows use ISIN, name, type, units and value in that order. Delimited headers can also identify fields in a different order. Examples of supported headings include Quantity and Market Value (INR). Quote CSV amounts containing commas. A structured eCAS may also have Equity Shares and Bonds and Debentures sections with separate ISIN, Security Name, Qty and Market Value headers. Convert other provider-specific layouts first. Scans, encrypted files, transaction ledgers and arbitrary statement layouts are unsupported. The type must identify stock/equity, bond/debenture, ETF, mutual fund, REIT or InvIT. ISIN format is checked locally without registry verification.
 
 POST multipart data to `/api/v1/documents/portfolio` with file and observed_on. After reviewing all matches, repeat with approval set to the returned revision. Preview is transient. Confirmation saves one private original under the first holding, searchable by filename under eCAS. Revision 0011 stores dated units, ISIN and valuation per instrument. Each new investment starts private. Existing grants continue to apply to updated values. Match by ISIN first. Verify proposed exact name and type links to previously unlinked investments. Cancel if a suggested creation would duplicate a differently named manual record. Use a later statement date to update a previously imported holding.
 
-Invalid rows and repeated ISINs reject the full file. Ambiguous matches, changed same-day snapshots and stale actionable previews block confirmation. Older rows and unchanged snapshots are skipped. Absent previously imported holdings stay in inventory. No sales, cash movements, taxable gains or transaction histories are inferred.
+Invalid rows and repeated ISINs reject a structured table. Ambiguous matches, changed same-day snapshots and stale actionable previews block confirmation. Older rows and unchanged snapshots are skipped. Absent previously imported holdings stay in inventory. No sales, cash movements, taxable gains or transaction histories are inferred.
+
+## Optional hosted Document AI · BR-14 and BR-05
+
+In **Account and data → AI models and privacy**, select OpenAI or Claude, enter a supported model ID and the provider API key, then choose **Use in this tab**. The key lives in tab memory and clears on sign-out, refresh or manual removal. This does not test credentials. Never use shared devices, example keys from logs or real credentials in Swagger. Use trusted HTTPS between browser and backend. Keep request bodies out of proxy logs. The hosted provider may charge and retain submitted data under its own terms.
+
+In **Documents**, select one saved file and choose **Extract items or ask AI**. Each share action permits one call. It sends the indexed text of that entire file, including personal identifiers, and the optional question through the backend. Decline by closing the window. No household data or other files are added. Offline search and CAS import remain available without keys.
+
+* `POST /api/v1/documents/{document_id}/ai-preview` takes `provider` (openai or claude), `model`, `api_key`, `revision` (the file index revision), `allow_once` (true) and an optional `question`. The backend verifies ownership, CSRF and index freshness. It rejects incomplete indexes or more than 100,000 indexed characters. Fixed HTTPS destinations are OpenAI Chat Completions with JSON mode and Anthropic Messages. Redirects and arbitrary base URLs are unsupported.
+* An empty question requests draft items. A question returns text and page excerpts. Excerpts must occur in the cited page. Review all inferences against the original. A matching quotation cannot guarantee the answer or financial classification is correct. Invalid provider output and provider failures return a generic error without exposing the response.
+* **Create private item** sends the reviewed name, category and kind to `POST /api/v1/instruments` with `source_document` and an optional initial valuation. It creates no payments or recurring schedules. Normalized label matches, repeated suggestions and same-source retries are blocked. Different names for the same product still require manual review. Use the specialized portfolio importer for securities and payslip review for payroll postings.
+
+Automated checks use synthetic text and mocked provider responses. Live billing and model-specific behavior require separate provider testing.
 
 ## Offline model profiles
 
-Open **Account and data → AI models and privacy**. Add Brief, test it with sample data, then activate it. Choose one scope and select **Allow once and summarize**. Compare the same snapshot with Detailed. Both use built-in deterministic templates. The app has no live LLM connection, key entry, provider endpoint or automatic fallback. Hosted demo verifies that the local policy blocks processing even when a client attempts to allow it.
+Open **Account and data → AI models and privacy**. Add Brief, test it with sample data, then activate it. Choose one scope and select **Allow once and summarize**. Compare the same snapshot with Detailed. Both use built-in deterministic templates. These offline profiles never fall back to a network provider. Optional Document AI is configured separately in the same window. Hosted demo verifies that the local policy blocks processing even when a client attempts to allow it.
 
 The live contract is a restricted subset of the design proposal. Paths below are relative to `/api/v1/model-profiles`. The server chooses the runtime. Profile definitions are immutable, and removing and recreating a profile assigns a new ID. All operations require a signed-in owner. Writes require the existing origin and CSRF checks.
 
@@ -97,7 +117,7 @@ The live contract is a restricted subset of the design proposal. Paths below are
 
 The personal forecast scope (`forecast`) uses opening and closing cash and warning count for 90 days. For `family`, select a current family ID to compare eligible pledges and projected shared bill gaps. Exclude names, member IDs, notes, accounts and private funding links. For `record`, select an owned active instrument to obtain its latest dated value. For `document`, select an owned file to count extracted fields. No document excerpts are used.
 
-A single database transaction checks active profile and resource access before producing a local summary. Only the most recent decision metadata is kept, including scope, resource ID and time. No reusable permission, generated text or prompt is stored. Repeat analysis requires another explicit request. Changing profiles, disabling or deleting removes the corresponding decision. Revoke clears the displayed summary and replaces the decision with a revocation. Real model runtimes, credentials, hosted consent lifetimes and document retrieval require separate work.
+A single database transaction checks active profile and resource access before producing a local summary. Only the most recent decision metadata is kept, including scope, resource ID and time. No reusable permission, generated text or prompt is stored. Repeat analysis requires another explicit request. Changing profiles, disabling or deleting removes the corresponding decision. Revoke clears the displayed summary and replaces the decision with a revocation. Hosted Document AI has its own per-request consent and never uses offline profile permissions.
 
 ## Offline document questions
 

@@ -66,6 +66,8 @@ def main():
         names = [r["automation_test"] for r in csv.DictReader(tracker) if r["automation_test"]]
     names.append("tests.test_m1_api_contract")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_portfolio_import")
+    names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_nsdl_layout")
+    names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_document_ai")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_payslip_import")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_document_plans")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_saved_payslip")

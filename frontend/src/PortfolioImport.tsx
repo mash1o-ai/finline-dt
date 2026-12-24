@@ -7,9 +7,10 @@ type Position = {
   isin:string; name:string; kind:string; units:string; page:number; amount_paise:number
   previous:number|null; previous_units:string|null; target:string|null; action:string
 }
-type Review = {revision:string; rows:Position[]; absent:string[]; applied:boolean}
+type Review = {observed_on:string;revision:string; rows:Position[]; absent:string[]; applied:boolean}
 
-export function PortfolioImport({csrf, saved, expired}:{csrf:string; saved:()=>void; expired:()=>void}) {
+export function PortfolioImport({csrf, saved, expired, documentId}:{documentId?:string;csrf:string; saved:()=>void; expired:()=>void}) {
+  const formatId = React.useId()
   const [review,setReview] = useState<Review>()
   const [error,setError] = useState('')
   const [busy,setBusy] = useState(false)
@@ -17,6 +18,8 @@ export function PortfolioImport({csrf, saved, expired}:{csrf:string; saved:()=>v
   const blocked = review?.rows.some(row=>row.action==='Conflict')
   async function run(form:HTMLFormElement) {
     const data = new FormData(form)
+    if (documentId) data.set('document_id',documentId)
+    if (!data.get('observed_on')) data.delete('observed_on')
     if (review) data.set('approval',review.revision)
     setBusy(true); setError('')
     try {
@@ -29,23 +32,22 @@ export function PortfolioImport({csrf, saved, expired}:{csrf:string; saved:()=>v
       setReview(undefined)
       setError(reason instanceof ApiError && reason.status===409
         ? 'Holdings changed. Preview again before saving.'
-        : 'Check the date and file. Use one row per ISIN in the format shown. Remove extra totals and duplicate rows.')
+        : 'Could not reconcile this file. Leave the date blank for a supported NSDL PDF. For other formats enter the date and use one row per ISIN.')
     } finally {setBusy(false)}
   }
-  return <TaskDialog preserveDraft title="Import multiple investments">
-    <p>Use a holdings table from one consolidated statement. Confirmation saves the original under the first holding. For structured eCAS tables, Equity Shares and Bonds section headings can supply the type.</p>
-    <p id="portfolio-format">CSV, UTF-8 text or searchable PDF without a password. Up to 2 MB, 30 pages and 500 holdings. Use these five columns in order, with one holding per line.</p>
-    <p>ISIN | Name | Type | Units | Total value in INR</p>
-    <p>INE000000001 | Example | Stock | 10 | 1500.00</p>
-    <p>Types include Stock, Bond, Mutual fund, ETF, REIT and InvIT. For a full CAS, copy just the holdings into this format.</p>
+  return <TaskDialog preserveDraft title={documentId?'Read holdings from this file':'Import multiple investments'}>
+    <p>Upload a full searchable NSDL CAS with portfolio composition, or a holdings table. Check all matches before saving. Repeated ISINs across accounts in a full statement are combined.</p>
+    <p id={formatId}>CSV, UTF-8 text or searchable PDF without a password. Up to 2 MB, 30 pages and 500 holdings.</p>
+    <p>For a table use ISIN | Name | Type | Units | Total value in INR</p>
     <form onChange={()=>{setReview(undefined);setError('')}} onSubmit={e=>{e.preventDefault();void run(e.currentTarget)}}>
       <fieldset disabled={busy}>
-        <label>Holdings file<input name="file" type="file" required accept=".csv,.txt,.pdf" aria-describedby="portfolio-format"/></label>
-        <label>Holdings as of<input name="observed_on" type="date" required max={new Date().toISOString().slice(0,10)}/></label>
+        {!documentId && <label>Holdings file<input name="file" type="file" required accept=".csv,.txt,.pdf" aria-describedby={formatId}/></label>}
+        <label>Holdings as of (leave blank for full NSDL CAS)<input name="observed_on" type="date" max={new Date().toISOString().slice(0,10)}/></label>
         {error && <p role="alert">{error}</p>}
         {!review && <button>Preview holdings</button>}
         {review && <>
           <h3>{review.applied?'Review complete':'Check each match'}</h3>
+          <p>{review.rows.length} positions as of {review.observed_on} · {money(review.rows.reduce((sum,r)=>sum+r.amount_paise,0))}</p>
           {review.rows.map(row=><article className="panel" key={row.isin}>
             <strong>{row.action} · {row.name}</strong>
             <p>{row.kind} · {row.isin} · Page {row.page}</p>

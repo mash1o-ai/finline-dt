@@ -12,7 +12,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
-from . import payroll, retrieval, document_plans, card_offers
+from . import document_ai, payroll, retrieval, document_plans, card_offers
 from .families import locked_write, mutation_identity
 from .portfolio import Review, reconcile
 from .inventory import Money, owned_instrument
@@ -153,17 +153,33 @@ def documents_router(engine, identity, clock, origin):
             return result
 
     @router.post("/portfolio", response_model=Review)
-    def portfolio(file: UploadFile, observed_on: date = Form(), approval: str = Form(""),
-                  user=Depends(writer)):
-        """Preview consolidated positions. Resubmit with the preview revision to apply."""
-        if observed_on.isoformat() > today():
+    def portfolio(file: UploadFile | None = None, observed_on: date | None = Form(None),
+                  document_id: str | None = Form(None), approval: str = Form(""), user=Depends(writer)):
+        """Preview or confirm holdings from an upload or one owned document."""
+        if bool(file) == bool(document_id):
             raise HTTPException(422)
-        data, name, fields = parse(file, True)
-        extraction = json.loads(extract(data)) if approval else None
+        if document_id:
+            with engine.connect() as db:
+                name = find(db, user["id"], document_id)["name"]
+                data = bytes(db.exec_driver_sql("SELECT content FROM instrument_document WHERE id=?",
+                                                (document_id,)).scalar_one())
+            fields = extract(data, True)
+        else:
+            data, name, fields = parse(file, True)
+        parsed = json.loads(fields)
+        day = parsed.get("observed_on") or (observed_on and observed_on.isoformat())
+        if not day or day > today() or (observed_on and observed_on.isoformat() != day):
+            raise HTTPException(422)
+        extraction = json.loads(extract(data)) if approval and file else None
         with locked_write(engine) as connection:
-            result = reconcile(connection, user["id"], observed_on.isoformat(), json.loads(fields), approval)
+            if document_id:
+                find(connection, user["id"], document_id)
+            result = reconcile(connection, user["id"], day, parsed["rows"], approval)
             anchor = next((r for r in result.rows if r.action != "Older"), None)
-            if approval and anchor:
+            if approval and anchor and document_id:
+                connection.exec_driver_sql(
+                    "UPDATE instrument_document SET state='confirmed' WHERE id=? AND kind='eCAS'", (document_id,))
+            if approval and anchor and file:
                 iid = connection.exec_driver_sql(
                     "SELECT i.id FROM instrument i JOIN holding_snapshot h ON h.instrument_id=i.id "
                     "WHERE i.owner_id=? AND h.isin=? LIMIT 1", (user["id"], anchor.isin)).scalar_one()
@@ -238,6 +254,9 @@ def documents_router(engine, identity, clock, origin):
             owned_instrument(connection, user["id"], instrument_id)
         data, name, fields = parse(file)
         extraction = json.loads(fields)
+        if kind in ("Statement", "Other") and any(
+                "PORTFOLIO COMPOSITION" in line for page in extraction["pages"] for line in page):
+            kind = "eCAS"
         digest = hashlib.sha256(data).hexdigest()
         with locked_write(engine) as connection:
             if owned_instrument(connection, user["id"], instrument_id)["archived"]:
@@ -268,6 +287,27 @@ def documents_router(engine, identity, clock, origin):
                 raise HTTPException(409)
             retrieval.index(db, document_id, extraction)
             return present(find(db, actor, document_id))
+
+    @router.post("/{document_id}/ai-preview", response_model=document_ai.Result)
+    def ai_preview(document_id: str, body: document_ai.Analysis, user=Depends(writer)):
+        """Send one owned file's indexed text to the chosen provider with one-time consent."""
+        with engine.connect() as db:
+            doc = find(db, user["id"], document_id)
+            if doc["index_revision"] != body.revision or doc["archived"] or json.loads(doc["unreadable_pages"]):
+                raise HTTPException(409)
+            pages = {p: " ".join(json.loads(lines)) for p, lines in db.exec_driver_sql(
+                "SELECT page,sections FROM document_passage WHERE document_id=? ORDER BY page", (document_id,))}
+        result = document_ai.analyze(body, pages)
+        with engine.connect() as db:
+            if find(db, user["id"], document_id)["index_revision"] != body.revision:
+                raise HTTPException(409)
+            seen = {" ".join(label.casefold().split()) for label, in db.exec_driver_sql(
+                "SELECT label FROM instrument WHERE owner_id=?", (user["id"],))}
+            for item in result.items:
+                name = " ".join(item.label.casefold().split())
+                item.duplicate = name in seen
+                seen.add(name)
+        return result
 
     @router.post("/{document_id}/questions", response_model=retrieval.Answer)
     def ask(document_id: str, body: retrieval.Question, user=Depends(writer)):

@@ -86,6 +86,8 @@ def validate():
     print(f"Validated {len(covered)} features and {len(rows)} stories/test cases.", flush=True)
     suite = unittest.TestSuite()
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_portfolio_import"] = "US-05-02"
+    automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_nsdl_layout"] = "US-05-02"
+    automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_document_ai"] = "US-05-05"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_payslip_import"] = "US-05-05"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_document_plans"] = "US-05-05"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_saved_payslip"] = "US-05-05"
