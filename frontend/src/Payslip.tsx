@@ -45,7 +45,7 @@ export function Payslip({items,csrf,saved,expired,documentId}:{items:Item[];csrf
   return <details className="panel">
     <summary>{documentId?'Use this file as a payslip':'Import a salary slip'}</summary>
     <p>Review salary, retirement contributions, insurance and tax together. Only net pay counts as cash received.</p>
-    <form onSubmit={e=>{e.preventDefault();void submit(e.currentTarget)}}>
+    <form className="payslip-form" onSubmit={e=>{e.preventDefault();void submit(e.currentTarget)}}>
       <fieldset disabled={busy}>
         {!documentId && <label>Payslip file · searchable PDF or UTF-8 text, no password, up to 2 MB and 30 pages
           <input type="file" name="file" accept=".pdf,.txt" required onChange={()=>{setReview(undefined);setError('');setMore(false)}}/>
@@ -55,7 +55,7 @@ export function Payslip({items,csrf,saved,expired,documentId}:{items:Item[];csrf
           <p>Check each figure against this pay period. Add missing amounts or clear a field to exclude it. Employer contributions are separate.</p>
           {!review.rows.length && <p role="alert">No labelled amounts found. Enter the amounts manually.</p>}
           <label>Date salary was received<input type="date" name="date" required defaultValue={review.paid_on??''} max={new Date().toISOString().slice(0,10)}/></label>
-          <div className="grid">{fields.map(label=>{
+          <div className="payslip-fields">{fields.map(label=>{
             const row = review.rows.find(r=>r.label===label)
             if(!more && !row && label!=='Net pay' && label!=='Gross pay')return null
             return <div key={label}>
@@ -66,7 +66,7 @@ export function Payslip({items,csrf,saved,expired,documentId}:{items:Item[];csrf
           })}</div>
           {!more && <button type="button" className="link" onClick={()=>setMore(true)}>Add missing components</button>}
           <h3>Where to record these amounts</h3>
-          {active.map(k=>{
+          <div className="payslip-fields">{active.map(k=>{
             const options = items.filter(i=>!i.archived && (k==='Insurance'?i.category==='insurance':i.kind===k))
             return <label key={k}>{k} record<select name={k} required defaultValue={options.length===1?options[0].id:options.length?'':'new'}>
               <option value="">Choose a record</option>
@@ -74,6 +74,7 @@ export function Payslip({items,csrf,saved,expired,documentId}:{items:Item[];csrf
               <option value="new">Create new · {k}</option>
             </select></label>
           })}
+          </div>
           <p>Matching salary receipts on the same date are reused. Contributions do not replace account balances. New records are private.</p>
           <label><input type="checkbox" required/> I checked the amounts and received this pay.</label>
         </>}

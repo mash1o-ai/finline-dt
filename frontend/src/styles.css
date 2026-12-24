@@ -367,3 +367,29 @@ summary { line-height:1.5 }
 @media screen and (max-width:760px) {
   .top nav { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
+
+/* Allocate space by the width of the salary review, including inside a saved file. */
+.payslip-form { width:100%; max-width:none; box-sizing:border-box }
+.payslip-form fieldset, .payslip-fields > * { min-width:0 }
+.payslip-fields {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));
+  gap:1.25rem;
+  margin-block:1rem;
+  align-items:start;
+}
+.payslip-fields label { margin:0; max-width:none }
+.payslip-fields small {
+  display:block;
+  margin-top:.35rem;
+  font-size:.875rem;
+  font-weight:400;
+  letter-spacing:normal;
+  text-transform:none;
+  overflow-wrap:anywhere;
+  color:#425e60;
+}
+.payslip-fields input { font-variant-numeric:tabular-nums }
+@media(max-width:480px) {
+  .payslip-form { padding:.65rem }
+}
