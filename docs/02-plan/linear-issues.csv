@@ -674,7 +674,7 @@ Ask why a displayed shortfall occurs and compare with the dashboard snapshot.
 **Expected result**
 Return the same amount and date and identify the authorized inputs and assumptions.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-07"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-07"
 "US-07-02 · Keep private records out of explanations","BR-07 · Financial assistant
 
 As a FinLife user, I want to keep private records out of explanations.
@@ -685,7 +685,7 @@ Ask from a family context for the salary linked to another member's contribution
 **Expected result**
 Explain the declared contribution without disclosing salary, source or related private values.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-07"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-07"
 "US-07-03 · Read news relevant to my recorded investments","BR-07 · Financial assistant
 
 As a FinLife user, I want to read news relevant to my recorded investments.
@@ -696,7 +696,7 @@ Load permitted feed items for a held security and an unrelated same-symbol listi
 **Expected result**
 Match only the correct listing and show the source, date, relevance and original link.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-07"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-07"
 "US-07-04 · Read relevant loan news without sharing private details","BR-07 · Financial assistant
 
 As a FinLife user, I want to read relevant loan news without sharing private details.
@@ -707,7 +707,7 @@ Retrieve a benchmark story for a private floating-rate loan and inspect family o
 **Expected result**
 Keep the story personal, omit financial details from the provider request and leave the loan rate and EMI unchanged.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-07"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-07"
 "US-07-05 · Compare options against my cash buffer","BR-07 · Financial assistant
 
 As a FinLife user, I want to compare options against my cash buffer.
@@ -718,7 +718,7 @@ Ask the configured advisor to compare a loan prepayment with retaining ₹50,000
 **Expected result**
 Identify the model, cite page 3 and compare deterministic scenarios without changing records.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-07"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-07"
 "US-07-06 · Know when evidence is incomplete","BR-07 · Financial assistant
 
 As a FinLife user, I want to know when evidence is incomplete.
@@ -729,7 +729,7 @@ Repeat the prepayment question with an unreadable fee or missing scenario input.
 **Expected result**
 Explain the gap and avoid ranking options when it could change the outcome.
 
-Requires M1 acceptance and integration into `phase-2-intelligence`.","Backlog","No priority","","","FinLife M2, BR-07"
+Requires M1 acceptance and integration into `phase-2-intelligence`.","In Progress","No priority","","","FinLife M2, BR-07"
 "US-15-01 · Refresh investment value","BR-15 · Automatic equity and REIT pricing
 
 As a FinLife user, I want to refresh investment value.

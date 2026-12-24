@@ -1,3 +1,4 @@
+import {Explain} from './Assistant'
 import {Warranties} from './DocumentPlan'
 import { createPortal } from 'react-dom'
 import React, { useEffect, useState } from 'react'
@@ -86,6 +87,7 @@ function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSess
     {failure && <p role="alert">{failure}</p>}
     {!report && !failure && <p role="status">Loading family dashboard…</p>}
     {report && <>
+      <Explain family={familyId} horizon={horizon}/>
       <div className="grid"><article className="panel">
         <h3>Shared bills</h3>
         {report.bills.length === 0 && <p>No upcoming shared bills.</p>}

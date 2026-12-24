@@ -1,3 +1,4 @@
+import {Advisor} from './Assistant'
 import React, {useEffect,useState} from 'react'
 import {request,SessionError} from './api'
 
@@ -5,11 +6,11 @@ type Profile = {id:string;model:string;status:string}
 type Citation = {id:string;page:number;text:string}
 type Answer = {model:string;document:string;summary:string;citations:Citation[];missing:string[];conflicts:string[]}
 type Props = {
-  path:string;revision:string|null;pages:number[];csrf:string
+  loan:boolean;path:string;revision:string|null;pages:number[];csrf:string
   refresh:()=>void;settings:()=>void;expired:()=>void
 }
 
-export function DocumentQuestions({path,revision,pages,csrf,refresh,settings,expired}:Props) {
+export function DocumentQuestions({loan,path,revision,pages,csrf,refresh,settings,expired}:Props) {
   const [profile,setProfile] = useState<Profile|null>()
   const [answer,setAnswer] = useState<Answer>()
   const [source,setSource] = useState<Citation>()
@@ -60,6 +61,7 @@ export function DocumentQuestions({path,revision,pages,csrf,refresh,settings,exp
             }}/></label>
           <button disabled={busy || !question.trim()}>Allow once and ask</button>
         </form>}
+      {loan && profile && profile.model!=="hosted-demo" && <Advisor path={path} profile={profile.id} csrf={csrf} revision={revision}/>}
       {busy && <p role="status">Checking evidence…</p>}
       {answer && <article aria-live="polite">
         <p><strong>{answer.document} · {answer.model}</strong></p>

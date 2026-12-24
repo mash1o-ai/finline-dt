@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus eighteen document, two scenario, five profile and four pricing operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus eighteen document, two scenario, five profile, four pricing and three assistant operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -168,3 +168,22 @@ The feed accepts up to 5,000 rows and 1 MB. Duplicate keys are ambiguous. Missin
 | PUT /instruments/{instrument_id}/listing | Submit revision, symbol, exchange, currency, units as a decimal string, confirmed true and automatic preference. |
 | POST /instruments/{instrument_id}/quotes | Supply Idempotency-Key and revision. Include unit_price as a string and timezone-aware observed_at together for manual entry. Otherwise read the local feed. |
 | POST /quotes/refresh | Check opted-in active listings for the signed-in owner. Return count of changed states. The visible app polls on session start and every 15 minutes. No background worker runs when closed. |
+
+## Slice 6 · Guided assistant
+
+The local pilot uses guided questions and offline evidence templates. No new schema is needed after 0016. All three operations below are read-only under `/api/v1/assistant`.
+
+- **Home → Ask about my forecast** uses `GET /explain?horizon_days=30` or 90. It shows starting cash, movements through the first gap and missing inputs. Same-name subscriptions are possible duplicates only. Recorded closure dates assume unchanged payments. Missing dates or balances prevent a final date estimate. The family view passes `family_id` and returns shared bills, eligible promises, received amounts and projected gaps only.
+- **Documents → linked loan → Ask about this file → Can I prepay and keep my cash buffer?** requires an active Brief or Detailed profile. `POST /documents/{document_id}/compare` takes CSRF, profile_id, revision, allow_once, buffer_paise and prepay_paise. A single readable fixed INR prepayment fee and sufficient recorded outstanding balance are required. The 30-day minimum includes starting cash and forecast day-end balances. Subtract the immediate prepayment and fee once, with no assumed EMI reductions or interest savings. Check the original fee and lender terms. Incomplete forecast inputs, ambiguous evidence and percentage fees prevent ranking. No payments or schedule changes occur.
+- **Individual Home → Investments or Liabilities → News** reads `GET /news?category=investment` or `liability`. Set the backend variable `FINLIFE_NEWS_FILE` to an absolute path to a permitted local JSON array up to 1 MB and 2,000 articles. Use short headlines and publisher names up to 80 characters. In Docker mount it read-only. No external requests occur until a user opens a publisher link. The newest 30 matching stories are shown. An absent feed differs from no matches.
+
+Synthetic feed example for a confirmed NSE listing and floating or hybrid loan
+
+```json
+[
+  {"headline":"Illustrative results","publisher":"Example","published":"2026-12-15","url":"https://example.org/results","symbol":"DEMO","exchange":"NSE"},
+  {"headline":"Illustrative benchmark change","publisher":"Example","published":"2026-12-15","url":"https://example.org/rates","topic":"Floating rate"}
+]
+```
+
+Exact ticker and exchange take precedence over topic. Other topics match instrument kind without regard to case. Duplicate URLs or headlines and future articles are excluded. Validate publisher licensing, attribution, freshness and refresh cadence before enabling external syndication. This pilot has no live news connector or general-purpose conversational model.

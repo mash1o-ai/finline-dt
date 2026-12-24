@@ -211,6 +211,8 @@ Use the [TDD](../05-test/TDD.md) for fixture values and expected outcomes. Link 
 
 ### Implemented M2 contracts
 
+**BR-07.** The [assistant router](../../backend/app/assistant.py) reads a consistent snapshot. Family explanations project only bill labels, dates and contribution totals. The comparison checks ownership, profile, one-time consent and index revision, retrieves fee citations and rechecks access before returning. News reads the bounded local feed before opening a database connection. No assistant tables or ledger writes.
+
 Use [live request examples](../04-develop/m2-api.md) and the service-generated Swagger schema at `/api/openapi.json` for development. The [pilot HLD](HLD.md#implemented-m2-boundaries) and [test cases](../05-test/TDD.md#document-workflow-checks) apply to the following paths. The later proposal uses different storage and job abstractions.
 
 | Revision | Current persistence | Owner and lifecycle |

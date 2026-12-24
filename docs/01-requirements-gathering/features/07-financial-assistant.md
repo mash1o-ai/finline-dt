@@ -4,6 +4,8 @@
 
 [Feature index](README.md) · [Business requirements](../BRD.md#business-requirements)
 
+**Local pilot · 24 December 2026.** The [guided assistant](../../04-develop/m2-api.md#slice-6--guided-assistant) supports individual and shared explanations, fixed-fee buffer comparisons with document citations, and permitted local news. Free-form financial advice, live feeds and loan repricing remain outside this pilot.
+
 ## Business outcome
 
 Explain financial figures and projected events using the underlying calculations and records the user can access.

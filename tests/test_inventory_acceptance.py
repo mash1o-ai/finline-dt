@@ -658,3 +658,74 @@ class InventoryAcceptanceTest(TestCase):
             self.assertEqual(self.call("POST",path+"/quotes",update,key="same-day")["value_paise"],42000)
         self.assertEqual(statement()["rows"][0]["action"],"Unchanged")
         self.assertEqual(self.call("GET",path)["amount_paise"],42000)
+
+    def test_explain_gap(self):
+        cash = self.item("Cash","account")
+        self.value(cash,500000)
+        self.event(cash,"bill",600000,"2026-12-18")
+        self.item("Music","bill","Subscription")
+        self.item("music","bill","Subscription")
+        answer = self.call("GET","/assistant/explain")
+        self.assertEqual(len(answer["duplicates"]),1)
+        gap = self.call("GET","/dashboard")["forecast"]["first_gap"]
+        self.assertEqual((answer["gap_date"],answer["gap_paise"]),(gap["date"],100000))
+        self.assertEqual(answer["gap_paise"],gap["amount_paise"])
+        self.assertEqual(answer["inputs"][0]["cash_paise"],-600000)
+
+    def news_feed(self,category,**values):
+        from unittest.mock import patch
+        import json,os
+        story = dict(headline="Market update",publisher="Example",published="2026-12-15",
+                     url="https://example.org/story",**values)
+        with TemporaryDirectory() as directory,patch.dict(os.environ,FINLIFE_NEWS_FILE=directory+"/news.json"):
+            path = "/assistant/news?category="+category
+            self.assertFalse(self.call("GET",path)["available"])
+            Path(directory+"/news.json").write_text(json.dumps([dict(story,exchange="BSE",headline="Other"),story,story]))
+            self.assertEqual(self.call("GET",path,user="outsider")["stories"],[])
+            result = self.call("GET",path)
+            self.assertEqual(len(result["stories"]),1)
+            self.assertEqual(result["stories"][0]["article"]["headline"],"Market update")
+            return result["stories"][0]["reason"]
+
+    def test_security_news(self):
+        self.bind_listing(self.item("My shares","investment","Stock"))
+        self.assertEqual(self.news_feed("investment",symbol="DEMO",exchange="NSE"),"DEMO · NSE")
+
+    def test_rate_news(self):
+        loan = self.item("My loan","liability","Home loan",rate_type="floating")
+        self.event(loan,"debt_payment",90000,"2026-12-21")
+        before = self.call("GET","/forecast")
+        self.assertEqual(self.news_feed("liability",topic="Floating rate"),"Floating rate")
+        self.assertEqual(self.call("GET","/forecast"),before)
+
+    def advisor_fixture(self,fee):
+        cash = self.item("Bank","account")
+        self.value(cash,6000000,"2026-12-16")
+        self.event(cash,"earned_income",100000,"2026-12-22")
+        loan = self.item("Home","liability","Home loan")
+        self.value(loan,20000000,"2026-12-16")
+        doc = self.upload_statement(loan,b"Loan\fTerms\fPrepayment fee: "+fee)
+        body = self.question_setup(doc)
+        body.pop("question")
+        body.update(buffer_paise=5000000,prepay_paise=1000000)
+        return "/assistant/documents/"+doc["id"]+"/compare",body
+
+    def test_buffer_advisor(self):
+        path,body = self.advisor_fixture(b"INR 500")
+        before = self.events()
+        self.call("POST",path,body,404,user="outsider")
+        self.call("POST",path,dict(body,allow_once=False),403)
+        result = self.call("POST",path,body)
+        self.assertEqual(result["evidence"]["model"],"brief")
+        self.assertEqual(result["evidence"]["citations"][0]["page"],3)
+        self.assertEqual(result["prepay_minimum"],4950000)
+        self.assertTrue(result["retain_meets"])
+        self.assertFalse(result["prepay_meets"])
+        self.assertEqual(self.events(),before)
+
+    def test_missing_advice(self):
+        path,body = self.advisor_fixture(b"unreadable")
+        result = self.call("POST",path,body)
+        self.assertTrue(result["missing"])
+        self.assertIsNone(result["prepay_meets"])
+        self.assertIsNone(result["retain_meets"])

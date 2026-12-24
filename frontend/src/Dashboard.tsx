@@ -1,3 +1,4 @@
+import {Explain,News} from './Assistant'
 import React, { useEffect, useState } from 'react'
 import { request, SessionError } from './api'
 
@@ -136,6 +137,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
     {error && <p role="alert">{error}</p>}
     {!report && !error && <p role="status">Loading dashboard…</p>}
     {report && forecast && month && view === 'overview' && <>
+      <Explain horizon={horizon} items={report.items}/>
       <div className="grid">
       <article className="hero">
         <small>{gap ? 'First projected shortfall' : 'Cash forecast · ' + horizon + ' days'}</small>
@@ -224,6 +226,7 @@ export function Dashboard({ onSessionExpired, navigate, reports }: { navigate: (
           { label: 'Outflows', values: report.monthly_cash_flow.map(row => row.recorded_count ? row.outflows_paise : null) }]} />
     </article></>}
     {report && view !== 'overview' && <>
+      <News key={view} category={view}/>
       <h3>{view === 'investment' ? 'Investments' : 'Liabilities'}</h3>
       <label>Filter by type<select value={kind} onChange={event => setKind(event.target.value)}>
         <option value="">All types</option>

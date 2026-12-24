@@ -166,7 +166,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
     {doc && item && <article className="panel" key={doc.id+doc.target_revision+doc.state}>
       <div className="heading"><h3 id="review-title" tabIndex={-1}>{doc.name} · {item.label}</h3>
         <a href={'/api/v1'+path+'/content'} download={doc.name}>Download original</a></div>
-      <DocumentQuestions key={version+String(doc.index_revision)} path={path} revision={doc.index_revision}
+      <DocumentQuestions loan={!!isLoan} key={version+String(doc.index_revision)} path={path} revision={doc.index_revision}
         pages={doc.unreadable_pages} csrf={session.csrf_token} refresh={()=>refresh(n=>n+1)}
         settings={()=>navigate('account')} expired={onSessionExpired}/>
       {['Statement','Other'].includes(doc.kind) && <Payslip items={items} csrf={session.csrf_token} saved={salarySaved} documentId={doc.id} expired={onSessionExpired}/>}

@@ -98,6 +98,36 @@ test('ask about one file offline with page evidence and a missing fee',async ({p
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   await click('Clear answer')
   await expect(page.getByLabel('Your question')).toHaveValue('')
+  const compare=async()=>{
+    await page.getByText('Can I prepay and keep my cash buffer?').click()
+    await page.getByLabel('Prepayment in INR').fill('10000')
+    await click('Allow once and compare')
+  }
+  await compare()
+  await expect(page.getByText(/Cannot compare yet/)).toBeVisible()
+  const day=new Date().toISOString().slice(0,10)
+  const cash=await (await page.request.post('/api/v1/instruments',{headers,
+    data:{category:'account',kind:'Cash',label:'Savings'}})).json()
+  for(const item of [loan,cash]){
+    await page.request.post('/api/v1/instruments/'+item.id+'/valuations',{headers,
+      data:{amount_paise:6000000,observed_on:day}})
+  }
+  await page.request.post('/api/v1/instruments/'+cash.id+'/events',{headers,
+    data:{label:'Pay',kind:'earned_income',gross_paise:100000,due_on:new Date(Date.now()+86400000).toISOString().slice(0,10)}})
+  await page.getByLabel('Choose file').setInputFiles({name:'review.txt',mimeType:'text/plain',
+    buffer:Buffer.from('Terms\fLoan\fPrepayment fee: INR 500')})
+  await click('Upload and review')
+  await expect(page.getByRole('heading',{name:/review.txt/})).toBeVisible()
+  await compare()
+  await expect(page.getByText('Page 3 · Prepayment fee: INR 500')).toBeVisible()
+  await expect(page.getByText(/Prepay · Lowest ₹49,500.00 · Below buffer/)).toBeVisible()
+  await click('Home')
+  await page.getByText('Ask about my forecast').click()
+  await click('Will I have a shortfall?')
+  await expect(page.getByText(/Starting cash ₹60,000/)).toBeVisible()
+  await click('Liabilities')
+  await page.getByText('News for my liabilities').click()
+  await expect(page.getByText('News feed unavailable.')).toBeVisible()
 })
 
 test('payslip review posts one salary and separate contributions',async ({page})=>{

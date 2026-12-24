@@ -200,3 +200,19 @@ class FamilyDashboardAcceptanceTest(TestCase):
             self.assertEqual(self.report()["positions"], [])
             self.api(self.member, "DELETE", "/auth/session", status=204)
             self.api(self.member, "GET", "/me", status=401)
+
+    def test_family_explanation(self):
+        self.accept()
+        self.item("Private salary",123456,"income")
+        payer = self.api(self.member,"GET","/me")["id"]
+        bill = self.api(self.owner,"POST",self.group+"/planning/records",{
+            "kind":"bill","label":"Rent","amount_paise":500000,"due_on":"2027-01-10","payer_id":payer},201)["id"]
+        self.api(self.member,"PUT",self.group+f"/planning/records/{bill}/contributions/{uuid4()}",
+                 {"amount_paise":200000,"pledged_on":"2027-01-06"},204)
+        path = "/assistant/explain?family_id="+self.family
+        self.api(self.outsider,"GET",path,status=404)
+        result = self.api(self.member,"GET",path)
+        self.assertEqual(result["gap_paise"],300000)
+        self.assertEqual(result["inputs"][0]["eligible_pledged_paise"],200000)
+        self.assertNotIn("salary",str(result))
+        self.assertNotIn("123456",str(result))
