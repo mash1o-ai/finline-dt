@@ -1,6 +1,6 @@
 # M2 Swagger review guide
 
-**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus nineteen document, two scenario, five profile, four pricing, seven assistant, two asset grouping, five support and three personal ledger operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
+**Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus nineteen document, two scenario, five profile, four pricing, seven assistant, two asset grouping, five support and four personal ledger operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot
 
@@ -254,7 +254,7 @@ Configure OpenAI or Claude in **Account and data → AI models and privacy**. **
 
 ## One asset with linked records · BR-01 and BR-02
 
-Run the normal backend migration to revision 0018 before starting the updated application. In **My money → Add an item**, choose **Other assets → Property** or **Vehicle**, enter its current value and save. A property held for investment needs just one record. Use **Manage** on Home or select the record in My money.
+Run the normal backend migration to revision 0019 before starting the updated application. In **My money → Add an item**, choose **Other assets → Property** or **Vehicle**, enter its current value and save. A property held for investment needs just one record. Use **Manage** on Home or select the record in My money.
 
 | Action | Result |
 | --- | --- |
@@ -283,12 +283,23 @@ On an empty personal dashboard, select **Try demo data → Load demo data**. The
 
 The examples are persistent, editable private records labelled “Demo”. They include four calendar months of activity through today, salary and rental income, rent paid, subscriptions, NPS, equity, savings, a deposit, insurance, a vehicle and a rental property with a floating mortgage. The standard loan engine creates a 120-month schedule. Painting and servicing appear as future estimates. No family membership, provider request or live market binding is created.
 
-**Reset personal finances** clears real and sample personal finances together. Save needed files separately before resetting. The existing JSON export covers selected financial records and does not include uploaded files or provide a full restore. Review the counts, type RESET and enter your passphrase. There is no in-app undo.
+**Reset personal finances** clears real and sample personal finances together. Save needed files separately before resetting. The existing JSON export covers selected financial records and does not include uploaded files or provide a full restore. Review the counts, type RESET and enter your passphrase. Each reset stores a private recovery version for 30 days.
 
 | Endpoint under /api/v1/me | Behavior |
 |---|---|
-| GET /finances | Returns owned instrument, document and rule counts and a snapshot for confirmation. |
+| GET /finances | Returns owned instrument, document and rule counts, a snapshot for confirmation and unexpired recovery versions. |
 | POST /finances/demo | Adds private samples in one transaction. Returns 204 or 409 if the ledger is populated. |
 | POST /finances/reset | Requires password, confirmation and snapshot. Returns 204 after clearing the active ledger. A changed snapshot returns 409. Refresh and review the records again. |
+| POST /finances/versions/{version_id}/restore | Requires password and confirmation RESTORE. Returns 204 on success, 409 if the current ledger contains instruments or rules, and 404 for expired or inaccessible versions. |
 
-Both writes require the signed-in session, origin checks and CSRF token. Reset reuses the account passphrase check and rate limit. The reset removes financial records, uploaded documents, linked schedules, personal grants, individual export requests and rules. It preserves login, family membership, household plans, contribution history, support tickets, model settings and other users’ data. Removed personal records are no longer shared. This is an active-database reset. Existing backups and downloaded files are outside its scope and restoring a pre-reset backup may bring records back. Account deletion remains a separate workflow.
+All writes require the signed-in session, origin checks and CSRF token. Reset reuses the account passphrase check and rate limit. The reset removes financial records, uploaded documents, linked schedules, personal grants, individual export requests and rules. It preserves login, family membership, household plans, contribution history, support tickets, model settings and other users’ data. Removed personal records are no longer shared. This is an active-database reset. Existing backups and downloaded files are outside its scope and restoring a pre-reset backup may bring records back. Account deletion remains a separate workflow.
+
+### Mind map and recovery contract
+
+The individual dashboard returns `map_records` for active instruments. Each row contains its owner-visible identifier, category, kind, optional asset parent, value or target, last recorded activity in the report period and next known forecast movement. The client groups these records using the same category rules as the entry forms. Existing dated events stay on their instrument. A linked mortgage has a single node under its property and remains a liability in net worth. Premiums, goals and payments do not increase asset value.
+
+The family dashboard returns `branches` for active members and shared household records. It projects the same explicitly granted balance fields already used for shared items. A grant reveals its member attribution in this view. No personal record identifier, private asset link, payment history, policy file or unshared amount travels with a branch. Joint records replace linked personal duplicates. Revoked grants disappear on refresh. Family exports do not include the map.
+
+Revision 0019 adds finance_version and finance_version_row. A reset saves a version and clears the personal ledger in one write transaction. Recovery versions include private attachments, linked instruments, schedules, ledger history, calculation rules and financial metadata. They do not contain sign-in credentials, export requests, family permissions or links to shared household plans. Restoring remaps generated numeric keys while preserving instrument IDs and relationships. Earlier resets cannot be recovered retroactively.
+
+A version is available to its owner for exactly 30 × 24 hours after reset. Restoring does not restart that clock. The server denies access at expiry, removes expired rows on startup and runs cleanup hourly while online. Deleting an account cascades to its recovery versions. External backups have their own retention. Protect the database and backups as financial data, including the copies of uploaded files. Provision enough disk space for each reset.

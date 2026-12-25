@@ -216,3 +216,48 @@ class FamilyDashboardAcceptanceTest(TestCase):
         self.assertEqual(result["inputs"][0]["eligible_pledged_paise"],200000)
         self.assertNotIn("salary",str(result))
         self.assertNotIn("123456",str(result))
+
+    def test_map_and_recovery_versions(self):
+        self.accept()
+        path = "/me/finances"
+        self.api(self.owner,"POST",path+"/demo",status=204)
+        original = self.api(self.owner,"GET","/dashboard")
+        nodes = {n["label"]:n for n in original["map_records"]}
+        home = nodes["Demo · Rental flat"]["id"]
+        self.assertEqual(nodes["Demo · Rent received"]["parent"],home)
+        self.assertIsNone(nodes["Demo · Rent paid"]["parent"])
+        self.share(home)
+        branches = self.report()["branches"]
+        self.assertEqual({b["name"] for b in branches},{"owner","member","Shared household"})
+        self.assertNotIn("Mortgage",str(branches))
+        self.assertNotIn(home,str(branches))
+        self.assertIn("Rental flat",str(branches))
+        doc = self.owner.post("/api/v1/documents",data={"instrument_id":home,"kind":"Statement"},
+                              files={"file":("fixture.txt",b"Balance: 1000","application/octet-stream")})
+        self.assertEqual(doc.status_code,201)
+        def reset():
+            state = self.api(self.owner,"GET",path)
+            self.api(self.owner,"POST",path+"/reset",dict(password=self.password,confirmation="RESET",
+                     snapshot=state["snapshot"]),204)
+        reset()
+        version, = self.api(self.owner,"GET",path)["versions"]
+        self.assertEqual(version["expires"]-version["created"],30*86400)
+        route = path + "/versions/" + version["id"] + "/restore"
+        body = dict(password=self.password,confirmation="RESTORE")
+        self.assertEqual(self.api(self.member,"GET",path)["versions"],[])
+        self.api(self.member,"POST",route,body,404)
+        self.item("New cash",1000)
+        self.api(self.owner,"POST",route,body,409)
+        reset()
+        self.assertEqual(len(self.api(self.owner,"GET",path)["versions"]),2)
+        self.api(self.owner,"POST",route,body,204)
+        recovered = self.api(self.owner,"GET","/dashboard")
+        for field in ("monthly_cash_flow","current","components","map_records"):
+            self.assertEqual(recovered[field],original[field])
+        self.assertEqual(self.report()["positions"],[])
+        self.assertEqual(self.api(self.owner,"GET","/documents")[0]["id"],doc.json()["id"])
+        reset()
+        self.now = version["expires"]
+        self.owner = self.sign_in("owner")
+        self.assertEqual(self.api(self.owner,"GET",path)["versions"],[])
+        self.api(self.owner,"POST",route,body,404)

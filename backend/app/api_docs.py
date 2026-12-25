@@ -122,8 +122,8 @@ def _m1_responses():
     plan = "families/{family_id}/planning"
     return {
         "get dashboard": obj(scope=text, currency=text, as_of=date, current=record, history=rows,
-                             monthly_cash_flow=rows, components=rows, recurring=rows, forecast=forecast, items=rows, recent=rows),
-        "get families/{family_id}/dashboard": obj(scope=text, family=record, positions=rows,
+                             monthly_cash_flow=rows, map_records=rows, components=rows, recurring=rows, forecast=forecast, items=rows, recent=rows),
+        "get families/{family_id}/dashboard": obj(scope=text, family=record, branches=rows, positions=rows,
                                                  current=record, history=rows, bills=rows,
                                                  goals=rows, projection=rows, reminders=rows),
         "post me/exports": obj(id=text, expires_at=count),

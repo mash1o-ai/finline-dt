@@ -115,9 +115,25 @@ def assemble_dashboard(connection, owner, day, horizon):
         item["annual_percent"] = terms.get("annual_percent")
         preview = terms.get("repayment") or {}
         item["estimated_emi_paise"] = preview.get("emi_paise") if preview.get("status") == "illustrative" else None
-    return {"scope": "individual", "currency": "INR", "as_of": as_of, "current": current,
+    components = groups(connection, owner, records)
+    parents = {part: group["asset_id"] for group in components for part in group["part_ids"]}
+    nodes = []
+    for row in records:
+        key = row["id"]
+        last = recorded_by_item[key][-1] if recorded_by_item[key] else None
+        upcoming = movement_by_item[key]
+        nodes.append({
+            "id": key, "label": row["label"], "category": row["category"], "kind": row["kind"],
+            "parent": parents.get(key), "amount_paise": row["amount_paise"], "observed_on": row["observed_on"],
+            "target_paise": row["target_paise"], "target_date": row["target_date"],
+            "last": {"date": last["settled_on"], "label": last["label"],
+                     "cash": last["amount_paise"] * (1 if last["kind"] in INFLOWS else -1)} if last else None,
+            "next": {"date": upcoming[0]["due_on"], "label": upcoming[0]["label"],
+                     "cash": upcoming[0]["cash_paise"], "certainty": upcoming[0]["certainty"]} if upcoming else None,
+        })
+    return {"map_records": nodes, "scope": "individual", "currency": "INR", "as_of": as_of, "current": current,
             "history": history, "monthly_cash_flow": monthly_flows(cash_rows, months),
-            "components": groups(connection, owner, records), "items": items, "forecast": forecast, "recurring": recurring(connection, owner, forecast),
+            "components": components, "items": items, "forecast": forecast, "recurring": recurring(connection, owner, forecast),
             "recent": [{"label": row["label"], "date": row["settled_on"], "id": row["id"],
                         "cash_paise": row["amount_paise"] * (1 if row["kind"] in INFLOWS else -1)}
                        for row in reversed(cash_rows[-6:])]}

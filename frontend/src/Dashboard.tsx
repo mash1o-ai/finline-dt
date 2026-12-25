@@ -1,3 +1,4 @@
+import {LifeMap,type MapRecord} from './LifeMap'
 import {FinanceTools} from "./FinanceTools"
 import {PersonalReview, type Recurring} from './PersonalReview'
 import {Explain,News} from './Assistant'
@@ -19,6 +20,7 @@ export type CashFlow = {
   recorded_count: number; unknown_payout_splits: number; outflow_breakdown: Record<string, number>
 }
 type Report = {
+  map_records:MapRecord[]
   components:{asset_id:string;part_ids:string[];equity_paise:Amount}[]
   recurring:Recurring[]
   as_of: string; current: Position; history: (Position & { month: string; observed_on: string | null })[]
@@ -77,9 +79,9 @@ export function Chart({ title, labels, series }: {
   </figure>
 }
 
-export function Dashboard({ onSessionExpired, navigate, reports, csrf }: { csrf:string; navigate: (next: string) => void; reports?: boolean; onSessionExpired: () => void }) {
+export function Dashboard({ onSessionExpired, navigate, reports, csrf, initialMap }: { initialMap?:boolean; csrf:string; navigate: (next: string) => void; reports?: boolean; onSessionExpired: () => void }) {
   const [horizon, setHorizon] = useState('30')
-  const [view, setView] = useState('overview')
+  const [view, setView] = useState(initialMap?'map':'overview')
   const [kind, setKind] = useState('')
   const [revision,refresh] = useState(0)
   useEffect(() => {
@@ -87,13 +89,14 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf }: { csrf:
     window.addEventListener('records-changed',reload)
     return () => window.removeEventListener('records-changed',reload)
   },[])
+  const days=view==='map'?'90':horizon
   const [report, setReport] = useState<Report>()
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
     setReport(undefined)
     setError('')
-    request<Report>('/dashboard?horizon_days=' + horizon).then(data => {
+    request<Report>('/dashboard?horizon_days=' + days).then(data => {
       if (active) setReport(data)
     }).catch(failure => {
       if (!active) return
@@ -101,7 +104,7 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf }: { csrf:
       else setError(failure instanceof Error ? failure.message : 'Dashboard unavailable')
     })
     return () => { active = false }
-  }, [horizon,revision])
+  }, [days,revision])
   const items = report?.items.filter(item => item.category === view) ?? []
   const month = report?.monthly_cash_flow.at(-1)
   const forecast = report?.forecast
@@ -134,13 +137,22 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf }: { csrf:
       <p><span>Individual dashboard</span>{report && ' · As of ' + report.as_of}</p></div>
       <button onClick={() => navigate('add')}>＋ Add a record</button></div>
     <div className="actions" aria-label="Dashboard views">
-      {[['overview', 'Overview'], ['investment', 'Investments'], ['liability', 'Liabilities']].map(([value, label]) =>
+      {[['overview', 'Overview'], ['map','Mind map'], ['investment', 'Investments'], ['liability', 'Liabilities']].map(([value, label]) =>
         <button key={value} type="button" aria-pressed={view === value} onClick={() => { setView(value); setKind('') }}>{label}</button>)}
     </div>
     {error && <p role="alert">{error}</p>}
     {!report && !error && <p role="status">Loading dashboard…</p>}
+    {report&&view==='map'&&<>
+      {!report.map_records.length&&<FinanceTools csrf={csrf} navigate={navigate} expired={onSessionExpired}/>}
+      <div className="flow-strip">
+        <div>Known net worth<strong>{money(report.current.net_worth_paise)}</strong></div>
+        <div>Income this month<strong>{month?.recorded_count?money(month.income_paise):'—'}</strong></div>
+        <div>Outflow this month<strong>{month?.recorded_count?money(month.outflows_paise):'—'}</strong></div>
+      </div>
+      <LifeMap records={report.map_records} navigate={navigate}/>
+    </>}
     {report && forecast && month && view === 'overview' && <>
-      {!report.items.length&&!report.recurring.length&&!report.recent.length&&!movements.length&&<FinanceTools csrf={csrf} navigate={navigate} expired={onSessionExpired}/>}
+      {!report.map_records.length&&<FinanceTools csrf={csrf} navigate={navigate} expired={onSessionExpired}/>}
       {report.items.some(item=>item.label.startsWith("Demo · "))&&<p className="demo-notice">Demo records are included in your balances and forecasts. <button className="link" onClick={()=>navigate("account")}>Manage demo and reset</button></p>}
       <PersonalReview months={report.monthly_cash_flow} today={report.as_of} horizon={horizon}
         plans={report.recurring} csrf={csrf} navigate={navigate} expired={onSessionExpired} reload={()=>refresh(v=>v+1)}/>
@@ -236,7 +248,7 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf }: { csrf:
         series={[{ label: 'Income', values: report.monthly_cash_flow.map(row => row.recorded_count ? row.income_paise : null) },
           { label: 'Outflows', values: report.monthly_cash_flow.map(row => row.recorded_count ? row.outflows_paise : null) }]} />
     </article></>}
-    {report && view !== 'overview' && <>
+    {report && view !== 'overview' && view !== 'map' && <>
       <News key={view} category={view}/>
       <h3>{view === 'investment' ? 'Investments' : 'Liabilities'}</h3>
       <label>Filter by type<select value={kind} onChange={event => setKind(event.target.value)}>

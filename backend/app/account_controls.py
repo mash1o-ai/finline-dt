@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from .families import family_scope, locked_write, mutation_identity
 from .family_dashboard import family_report
 from .demo_finance import load_examples
+from . import finance_versions
 from .local_retention import clear_personal_finances, AdministratorTransferRequired, erase_local_account
 from .storage import PASSWORDS, begin_snapshot
 
@@ -27,7 +28,12 @@ class FinanceReset(ConfirmPassword, extra="forbid"):
     snapshot: str = Field(min_length=64, max_length=64)
 
 
+class RestoreFinance(ConfirmPassword, extra="forbid"):
+    confirmation: Literal["RESTORE"]
+
+
 class LedgerSummary(BaseModel):
+    versions: list[finance_versions.Version] = Field(default_factory=list)
     records: int
     documents: int
     rules: int
@@ -118,7 +124,9 @@ def account_controls_router(engine, identity, clock, preview_origin, path, clear
     def review_finances(user=Depends(identity)):
         with engine.connect() as db:
             begin_snapshot(db)
-            return ledger_summary(db, user["id"])
+            summary = ledger_summary(db, user["id"])
+            summary.versions = finance_versions.available(db, user["id"], int(clock()))
+            return summary
 
     @router.post("/finances/demo", status_code=204)
     def demo(user=Depends(writer)):
@@ -135,10 +143,23 @@ def account_controls_router(engine, identity, clock, preview_origin, path, clear
         """Clear the reviewed personal ledger and its documents. Preserve account and group history."""
         confirm(user, body.password)
         with locked_write(engine) as db:
-            if ledger_summary(db, user["id"]).snapshot != body.snapshot:
+            state = ledger_summary(db, user["id"])
+            if state.snapshot != body.snapshot or not (state.records or state.rules):
                 raise HTTPException(409)
+            finance_versions.archive(db, user["id"], int(clock()), state)
             clear_personal_finances(db, user["id"])
             db.exec_driver_sql("DELETE FROM export_request WHERE account_id=? AND family_id IS NULL", (user["id"],))
+        return Response(status_code=204)
+
+    @router.post("/finances/versions/{version_id}/restore", status_code=204)
+    def restore_version(version_id: str, body: RestoreFinance, user=Depends(writer)):
+        """Restore an unexpired personal version into an empty ledger without any family grants."""
+        confirm(user, body.password)
+        with locked_write(engine) as db:
+            state = ledger_summary(db, user["id"])
+            if state.records or state.rules:
+                raise HTTPException(409)
+            finance_versions.restore(db, user["id"], version_id, int(clock()))
         return Response(status_code=204)
 
     @router.post("/exports", status_code=201)

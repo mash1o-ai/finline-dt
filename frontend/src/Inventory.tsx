@@ -1,3 +1,4 @@
+import {hierarchy} from './LifeMap'
 import { TaskDialog } from './TaskDialog'
 import { Pricing } from './Pricing'
 import { optionalPaise as moneyValue } from './amount'
@@ -8,14 +9,14 @@ import { ApiError, request, SessionError, type Session } from './api'
 
 const categories = {
   account: ['Bank account', 'Salary account', 'Current account', 'Savings account', 'Wallet', 'Cash'],
-  investment: ['Stock', 'Bond', 'ETF', 'REIT', 'InvIT', 'Mutual fund', 'SIP holding', 'Fixed deposit', 'Recurring deposit', 'PPF', 'EPF', 'NPS', 'Gold', 'Crypto', 'Chit fund'],
-  asset: ['Property', 'Vehicle'],
+  investment: ['Stock', 'Bond', 'ETF', 'REIT', 'InvIT', 'Mutual fund', 'SIP holding', 'Fixed deposit', 'Recurring deposit', 'PPF', 'EPF', 'NPS', 'Gold', 'Crypto', 'Chit fund', 'Pension scheme', 'Digital asset'],
+  asset: ['Property', 'Vehicle', 'Land', 'Equipment', 'Digital property'],
   liability: ['Credit card', 'Home loan', 'Car loan', 'Personal loan', 'Gold loan', 'Insurance policy loan','EMI purchase'],
   insurance: ['Insurance', 'Life insurance', 'Term insurance', 'Health insurance', 'Vehicle insurance', 'Home insurance'],
-  bill: ['Subscription', 'OTT subscription', 'Mobile recharge', 'Gadget recharge', 'Broadband', 'Utility', 'Household expense', 'Shopping', 'Maintenance', 'Planned work', 'Other cost'],
+  bill: ['Subscription', 'OTT subscription', 'Mobile recharge', 'Gadget recharge', 'Broadband', 'Utility', 'Household expense', 'Rent paid', 'Income tax', 'Property tax', 'Shopping', 'Maintenance', 'Planned work', 'Other cost'],
   income: ['Salary', 'Bonus', 'Commission', 'Overtime', 'Invoice', 'Gig work', 'Business earnings', 'Rent',
     'Pension', 'Annuity', 'Benefits', 'Maintenance', 'Recurring gift or remittance', 'Refund', 'Dividend', 'Interest'],
-  goal: ['Personal goal'],
+  goal: ['Personal goal', 'Marriage', 'Travel', 'Education', 'Retirement', 'Emergency fund'],
   custom: ['Custom'],
 } as const
 
@@ -132,6 +133,7 @@ function ItemForm({ item, items, busy, submit, navigate }: { navigate?: (page:st
     }
     submit(values)
   }}>
+    <p>Map category · {hierarchy(category,kind).join(' › ')}</p>
     <label>Item label<input name="label" required maxLength={80} defaultValue={item?.label} /></label>
     <label>Category<select name="category" value={category} onChange={event => {
       const value = event.target.value as Category
@@ -472,6 +474,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
           reload()
         })} />
       </TaskDialog>
+      <button className="link" onClick={()=>navigate('mindmap')}>View mind map</button>
       <label>Filter inventory<select value={category} onChange={e => setCategory(e.target.value)}>
         <option value="">All categories</option>
         {Object.entries(categoryLabels).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
@@ -493,6 +496,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       </div>
       {item && <section id="asset-detail" aria-label="Selected inventory item">
         {parent&&<button className="link" onClick={()=>openItem(parent.asset_id)}>← Back to {data.items.find(i=>i.id===parent.asset_id)?.label}</button>}
+        <button className="link" onClick={()=>navigate('mindmap')}>Mind map › {parent?'Assets › '+labels.get(parent.asset_id):hierarchy(item.category,item.kind).join(' › ')}</button>
         <h3>{item.label}</h3>
         {group&&<AssetPanel key={item.id} group={group} data={data} asset={item} open={openItem}
           navigate={navigate} busy={busy} error={error} save={(path,body)=>void action(async()=>{
@@ -794,6 +798,8 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
   const [date, setDate] = useState(isoToday)
   const [label, setLabel] = useState('')
   const [category, setCategory] = useState<Category>(shopping ? 'bill' : 'account')
+  const [entryType,setEntryType]=useState(shopping?'Shopping':'')
+  const [entryParent,setEntryParent]=useState('')
   const [itemId, setItemId] = useState(!shopping && data.items.some(item => !item.archived) ? 'choose' : '')
   const [created, setCreated] = useState<Instrument>()
   const [matchId, setMatchId] = useState('')
@@ -806,6 +812,9 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
   const items = data.items.filter(item => !item.archived)
   if (created && !data.items.some(item => item.id === created.id)) items.push(created)
   const item = items.find(row => row.id === itemId)
+  const parentId=item?data.summary.components.find(g=>g.part_ids.includes(item.id))?.asset_id:entryParent
+  const mapParent=items.find(i=>i.id===parentId)
+  const branch=hierarchy(item?.category??category,item?.kind??(entryType||categories[category][0]))
   const options = data.events.filter(row => row.instrument_id === itemId && row.direction === direction &&
     !['settled','cancelled'].includes(row.status))
   const match = mode === 'actual' ? options.find(row => row.id === matchId) : undefined
@@ -827,7 +836,7 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
     if (!name || (itemId && !item)) throw new Error('Choose an active record or enter a new name.')
     let target = item
     if (!target) {
-      target = await write<Instrument>('/instruments', 'POST', { label: name, category, kind: text(form,'type') })
+      target = await write<Instrument>('/instruments', 'POST', { label: name, category, kind: text(form,'type'), asset_id:text(form,'asset_id')||null })
       setCreated(target)
       setItemId(target.id)
       reload()
@@ -867,6 +876,7 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
   }} onChange={() => setSaved('')}>
     <fieldset disabled={busy}>
       <legend>What are you recording?</legend>
+      {itemId!=='choose'&&<p>Map category · {mapParent?'Assets › '+mapParent.label+' › '+branch[1]:branch.join(' › ')}</p>}
       <div className="actions">
         {Object.entries({actual:'Received or paid', plan:'Event / forecast', balance:'Balance'}).map(([id,title]) =>
           <button type="button" key={id} aria-pressed={mode === id} onClick={() => {
@@ -883,7 +893,7 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
         <label>{planned ? 'First due date' : balance ? 'As of' : 'Transaction date'}
           <input required type="date" min={planned ? isoToday() : undefined} max={planned ? undefined : isoToday()}
             value={date} onChange={e => setDate(e.target.value)}/></label>
-        <label>Link to<select value={itemId} onChange={e => { setItemId(e.target.value); setMatchId('') }}>
+        <label>Link to<select value={itemId} onChange={e => { setItemId(e.target.value); setMatchId(''); setEntryType(''); setEntryParent('') }}>
           <option value="choose" disabled>Choose a record</option>
           <option value="">＋ Create a private record</option>
           {items.map(row => <option key={row.id} value={row.id}>{row.label} · {row.kind}</option>)}
@@ -892,17 +902,23 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
           <label>Record name<input name="newName" required maxLength={80} placeholder="e.g. Savings account"/></label>
           <label>Category<select value={category} onChange={e => {
             const next = e.target.value as Category
-            setCategory(next)
+            setCategory(next);setEntryType('');setEntryParent('')
             if (['bill','liability','insurance'].includes(next)) {
               setDirection('out'); setKind(next === 'liability' ? 'debt_payment' : 'bill')
             } else if (next === 'income') { setDirection('in'); setKind('earned_income') }
           }}>
             {Object.entries(categoryLabels).map(([id,title]) => <option value={id} key={id}>{title}</option>)}
           </select></label>
+          {['income','liability','bill','insurance','goal'].includes(category)&&items.some(i=>['asset','investment'].includes(i.category))&&
+            <label>Linked asset (optional)<select name="asset_id" value={entryParent} onChange={e=>setEntryParent(e.target.value)}><option value="">No asset</option>
+              {items.filter(i=>['asset','investment'].includes(i.category)).map(i=><option key={i.id} value={i.id}>{i.label} · {i.kind}</option>)}
+            </select></label>}
           <label>Record type<select key={category} name="type" defaultValue={shopping && category === 'bill' ? 'Shopping' : undefined} onChange={e=>{
+            setEntryType(e.target.value)
+            if(category==='income')setKind(['Rent','Dividend','Interest','Pension','Annuity'].includes(e.target.value)?'passive_income':'earned_income')
             if (category === 'liability' && products.includes(e.target.value)) {
               const form = new FormData(e.currentTarget.form!)
-              navigate('loans::'+e.target.value+':'+encodeURIComponent(text(form,'newName'))+':'+(value ?? ''))
+              navigate('loans::'+e.target.value+':'+encodeURIComponent(text(form,'newName')) +':'+(value ?? '')+':'+text(form,'asset_id'))
             }
           }}>{categories[category].map(type => <option key={type}>{type}</option>)}</select></label>
         </>}
@@ -943,7 +959,7 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
         <button className="link" type="button" onClick={() => navigate('dashboard')}>Back to Home</button>
       </div>
       {saved && <div className="preview"><p role="status">{saved}</p>
-        <div className="actions">{[['inventory','View records'],['calendar','Open calendar'],['forecast','See forecast'],['reports','View report']].map(([page,title])=>
+        <div className="actions">{[['mindmap','See mind map'],['inventory','View records'],['calendar','Open calendar'],['forecast','See forecast'],['reports','View report']].map(([page,title])=>
           <button type="button" className="link" key={page} onClick={()=>navigate(page)}>{title}</button>)}</div></div>}
     </fieldset>
   </form>

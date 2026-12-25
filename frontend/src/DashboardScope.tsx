@@ -1,3 +1,4 @@
+import {LifeMap,type Branch} from './LifeMap'
 import {Explain} from './Assistant'
 import {Warranties} from './DocumentPlan'
 import { createPortal } from 'react-dom'
@@ -12,6 +13,7 @@ type Coverage = { id: string; label: string; due_on: string; amount_paise: numbe
 type Bill = Coverage & { payer: string | null; paid_paise: number }
 type Totals = { net_worth_paise: number | null; assets_paise: number | null; liabilities_paise: number | null; missing_count: number }
 type Report = {
+  branches:Branch[]
   family: Family; as_of: string; current: Totals; positions: Position[]; history: (Totals & { month: string })[]
   recorded_activity: { month: string; received_paise: number | null; payments_paise: number | null }[]
   bills: Bill[]; goals: Coverage[]; reminders: Bill[]
@@ -37,12 +39,13 @@ export function DashboardScope({ onSessionExpired, navigate, page, session }: { 
     </select>, document.getElementById('scope')!)}
     {scope && <div className="heading"><div><h2>Our family plan</h2><p>Shared items and contributions only</p></div><button onClick={() => navigate('family')}>{families.find(row=>row.id===scope)?.role === 'admin' ? 'Manage members' : 'View family'}</button></div>}
     {!scope && <Warranties navigate={navigate}/>}
-    {scope ? <FamilyReport key={scope} familyId={scope} onSessionExpired={onSessionExpired} /> :
-      <Dashboard csrf={session.csrf_token} navigate={navigate} onSessionExpired={onSessionExpired} />}
+    {scope ? <FamilyReport navigate={navigate} key={scope} familyId={scope} onSessionExpired={onSessionExpired} /> :
+      <Dashboard initialMap={page==='mindmap'} csrf={session.csrf_token} navigate={navigate} onSessionExpired={onSessionExpired} />}
   </>
 }
 
-function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSessionExpired: () => void }) {
+function FamilyReport({ familyId, onSessionExpired,navigate }: { navigate:(page:string)=>void; familyId: string; onSessionExpired: () => void }) {
+  const [map,setMap]=useState(false)
   const [report, setReport] = useState<Report>()
   const [failure, setFailure] = useState('')
   const [horizon, setHorizon] = useState('30')
@@ -76,6 +79,8 @@ function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSess
   return <section className="inventory dashboard" aria-label="Family dashboard">
     <h2>Family dashboard{report && ' · ' + report.family.name}</h2>
     <div className="actions">
+      <button aria-pressed={!map} onClick={()=>setMap(false)}>Overview</button>
+      <button aria-pressed={map} onClick={()=>setMap(true)}>Mind map</button>
       <button type="button" onClick={refresh}>Refresh family dashboard</button>
     </div>
     <label>Family projection window<select value={horizon} onChange={event => {
@@ -86,7 +91,8 @@ function FamilyReport({ familyId, onSessionExpired }: { familyId: string; onSess
     </select></label>
     {failure && <p role="alert">{failure}</p>}
     {!report && !failure && <p role="status">Loading family dashboard…</p>}
-    {report && <>
+    {report&&map&&<LifeMap branches={report.branches} navigate={navigate}/>}
+    {report && !map && <>
       <Explain family={familyId} horizon={horizon}/>
       <div className="grid"><article className="panel">
         <h3>Shared bills</h3>

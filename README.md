@@ -1,8 +1,10 @@
 # FinLife
 
-**Current stage · M2 document questions, What-if simulator and offline model settings.** [Build order](docs/04-develop/m2-implementation-plan.md) · [Architecture](docs/03-design/HLD.md#m2-architecture) · [Module design](docs/03-design/foundation-lld.md#m2-module-design) · [Test matrix](docs/05-test/TDD.md#m2-story-acceptance-matrix) · [Live API and Swagger draft](docs/04-develop/m2-api.md)
+**Current stage · M2 personal and family mind maps, training data and 30-day recovery.** [Build order](docs/04-develop/m2-implementation-plan.md) · [Architecture](docs/03-design/HLD.md#m2-architecture) · [Module design](docs/03-design/foundation-lld.md#m2-module-design) · [Test matrix](docs/05-test/TDD.md#m2-story-acceptance-matrix) · [Live API and Swagger draft](docs/04-develop/m2-api.md)
 
 FinLife is an India-first personal finance platform for tracking net worth, upcoming commitments, and how income covers obligations.
+
+Select **Home → Mind map** for the personal or family view. [Try the training walkthrough](docs/05-test/mind-map-training.md) to load a sample portfolio, explore linked costs and recover a saved version. Apply backend migration 0019 before starting the updated service.
 
 The design baseline is frozen. The [M0 foundation](docs/06-deliver/m0-signoff.md) was signed off on 16 December 2026 at `199ebd6` on `phase-0-foundation` for local development with synthetic data. [M1 is complete](docs/06-deliver/m1-ui-approval.md) for local use as of 22 December 2026. Hosted deletion remains a separate release gate. See the [M1 implementation plan](docs/04-develop/m1-implementation-plan.md).
 

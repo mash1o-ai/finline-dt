@@ -20,6 +20,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from swagger_ui_bundle import swagger_ui_path
 from starlette.exceptions import HTTPException as StarletteError
 
+from .finance_versions import prune_versions
 from .account_controls import account_controls_router
 from .api_docs import install_docs
 from .documents import documents_router
@@ -91,7 +92,9 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
                 await asyncio.wait_for(stop.wait(), timeout=3600)
             except TimeoutError:
                 try:
-                    await asyncio.to_thread(maintain, path, int(clock()))
+                    await asyncio.to_thread(prune_versions, engine, int(clock()))
+                    if local_retention:
+                        await asyncio.to_thread(maintain, path, int(clock()))
                 except (OSError, SQLAlchemyError):
                     LOGGER.warning("Local retention maintenance failed and will retry")
 
@@ -100,8 +103,9 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
         with (nullcontext() if hosted else database_lock(path)):
             if local_retention:
                 await asyncio.to_thread(maintain, path, int(clock()))
+            await asyncio.to_thread(prune_versions, engine, int(clock()))
             stop = asyncio.Event()
-            task = asyncio.create_task(maintain_periodically(stop)) if local_retention else None
+            task = asyncio.create_task(maintain_periodically(stop))
             try:
                 yield
             finally:

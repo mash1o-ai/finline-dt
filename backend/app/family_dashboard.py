@@ -13,7 +13,7 @@ from .family_planning import JOINT, assemble_plan
 from .inventory import ACTIVE_GRANT_FILTER, ACTIVE_GRANT_JOINS, authorized_shared_items
 
 
-def family_report(connection, family, actor, day, horizon):
+def family_report(connection, family, actor, day, horizon, include_map=False):
     family_id, as_of = family["id"], day.isoformat()
     plan = assemble_plan(connection, family_id, actor, as_of)
     linked = set(connection.exec_driver_sql(
@@ -95,12 +95,23 @@ def family_report(connection, family, actor, day, horizon):
         payments_by_month[row["day"][:7]] += row["amount_paise"]
     recorded_activity = [{"month": month, "received_paise": received_by_month.get(month),
                           "payments_paise": payments_by_month.get(month)} for month in months]
-    return {"scope": "family", "family": {"id": family_id, "name": family["name"]}, "currency": "INR",
+    report = {"scope": "family", "family": {"id": family_id, "name": family["name"]}, "currency": "INR",
             "as_of": as_of, "horizon_days": horizon, "positions": current,
             "current": {**totals, "missing_count": len(valued) - totals["known_count"]}, "history": historical,
             "bills": bills, "goals": goals, "projection": projection, "recorded_activity": recorded_activity,
             "first_gap": next((row for row in projection if row["projected_gap_paise"]), None),
             "reminders": [row for row in bills if row["due_on"] <= reminder_end]}
+
+    if include_map:
+        # Only existing grant projection fields. Never expose personal IDs, links, schedules or notes.
+        branches = {m["account_id"]: {"name": m["username"], "records": []} for m in plan["members"]}
+        for row in grants:
+            branches[row["owner_id"]]["records"].append({
+                key: row[key] for key in ("label", "category", "amount_paise", "observed_on")})
+        household = [{"label": r["label"], "category": r["kind"], "amount_paise": r["amount_paise"],
+                      "observed_on": r.get("observed_on"), "due_on": r.get("due_on")} for r in plan["records"]]
+        report["branches"] = [*branches.values(), {"name": "Shared household", "records": household, "joint": True}]
+    return report
 
 
 def family_dashboard_router(engine, identity, clock):
@@ -112,6 +123,6 @@ def family_dashboard_router(engine, identity, clock):
             begin_snapshot(connection)
             family = family_scope(connection, family_id, user["id"])
             day = datetime.fromtimestamp(clock(), UTC).date()
-            return family_report(connection, family, user["id"], day, int(horizon_days))
+            return family_report(connection, family, user["id"], day, int(horizon_days), include_map=True)
 
     return router

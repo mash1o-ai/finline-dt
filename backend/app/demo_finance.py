@@ -43,10 +43,14 @@ def load_examples(db, owner, today, clock):
     item("Term deposit", "investment", "Fixed deposit", 200000)
     monthly("Salary", "income", "Salary", "earned_income", 75000)
     monthly("Rent received", "income", "Rent", "passive_income", 20000, home)
-    monthly("Rent paid", "bill", "Household expense", "bill", 18000)
+    monthly("Rent paid", "bill", "Rent paid", "bill", 18000)
     monthly("Groceries", "bill", "Household expense", "bill", 8500)
     monthly("Streaming", "bill", "OTT subscription", "bill", 499)
     monthly("Phone", "bill", "Mobile recharge", "bill", 399)
+    monthly("Tax instalment", "bill", "Income tax", "bill", 4000)
+    goal = item("Trip to Kerala", "goal", "Travel")
+    db.exec_driver_sql("UPDATE instrument SET target_paise=?,target_date=? WHERE id=?",
+                       (8000000, (today + timedelta(days=180)).isoformat(), goal))
     monthly("Upkeep", "bill", "Maintenance", "bill", 2500, home)
     for label, kind, price, days, parent in [
         ("Car policy", "Vehicle insurance", 18000, 22, car),
