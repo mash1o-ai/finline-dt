@@ -122,6 +122,24 @@ class FamilyPlanningAcceptanceTest(TestCase):
         self.assertNotIn(private, str(result))
         self.assertNotIn("Private gig earnings", str(result))
 
+    def test_goal_review(self):
+        private = self.instrument(self.member,"income","Private salary")
+        goal = self.create("goal",5000000,due_on="2027-01-10")["id"]
+        received = self.pledge(self.member,goal,2000000)
+        pending = self.pledge(self.member,goal,1500000)
+        root = f"{self.base}/records/{goal}/contributions/{self.member_id}"
+        self.call(self.admin,"POST",f"{root}/{received}/receive",status=204)
+        path = "/planning/report?family="+self.family
+        report = self.call(self.admin,"GET",path)
+        row, = report["data"]["goals"]
+        self.assertEqual([row[k] for k in ("received_paise","eligible_pledged_paise","received_gap_paise",
+                                            "projected_gap_paise")],[2000000,1500000,3000000,1500000])
+        self.assertNotIn(private,str(report))
+        self.assertNotIn("Private salary",str(report))
+        self.call(self.member,"POST",f"{root}/{pending}/withdraw",status=204)
+        self.call(self.admin,"GET",path+"&preview="+report["preview"],status=409)
+        self.assertEqual(self.call(self.admin,"GET",path)["data"]["goals"][0]["eligible_pledged_paise"],0)
+
     def test_shared_bill_funding_and_membership_continuity(self):
         bill = self.create("bill", 4_500_000, due_on="2027-01-10", payer_id=self.member_id)["id"]
         savings = self.instrument(self.admin, "account", "Visibility only savings")

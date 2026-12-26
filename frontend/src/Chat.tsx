@@ -67,6 +67,16 @@ export function Chat({session,navigate,onSessionExpired}:Props){
     const q=input.trim()
     if(!q)return
     preview(undefined)
+    if(!hosted&&/guaranteed?.*(return|profit)|risk.free investment/i.test(q)){
+      tell(q,'Investment returns can vary. Illustrative example only · ₹10,000 growing at an assumed 5% over one year would reach ₹10,500 before taxes and fees. A 5% loss would leave ₹9,500. Neither outcome is guaranteed.')
+      type('')
+      return
+    }
+    if(!hosted&&/explain emi|what is (an )?emi|emi example/i.test(q)){
+      tell(q,'Illustrative example · An EMI is a regular loan payment. On ₹10,000 at 12% annual interest, the first month costs ₹100 in interest (₹10,000 × 12% ÷ 12). From a ₹1,000 instalment, ₹900 repays principal, leaving ₹9,100. Next month interest falls to ₹91 assuming the same rate.')
+      type('')
+      return
+    }
     void run(async()=>{
       if(hosted&&config){
         const result=await review<{answer:string;sources:Source[]}>('/assistant/chat-preview',{
@@ -132,7 +142,7 @@ export function Chat({session,navigate,onSessionExpired}:Props){
       update([]);reset()
     }}>Clear chat</button></div>
     <p>Ask about your own records or try “Set Home value to 75,00,000”. Only confirmed corrections are saved. This conversation clears when you leave.</p>
-    <div className="actions">{['Why did cash change?','Net worth','Upcoming bills','Income','Forecast','My money'].map(q=>
+    <div className="actions">{['Explain EMI','Guaranteed investment return?','Why did cash change?','Net worth','Upcoming bills','Income','Forecast','My money'].map(q=>
       <button key={q} disabled={busy||!!pending} onClick={()=>ask(q)}>{q}</button>)}</div>
     <div ref={log} role="log" aria-label="Conversation" aria-live="polite">
       {turns.map((t,i)=><article key={i}><strong>{t.question}</strong><p>{t.reply}</p>{t.entries?.map((r,i)=><button key={i} className="link" onClick={()=>navigate('inventory:'+r.instrument)}>

@@ -103,6 +103,34 @@ def documents_router(engine, identity, clock, origin):
             raise HTTPException(422) from None
         return fields
 
+    @router.post("/classify", response_model=dict)
+    def classify(file: UploadFile, user=Depends(writer)):
+        """Preview one file in a local batch. The browser retains pending files."""
+        data, name, raw = parse(file)
+        extraction = json.loads(raw)
+        rules = [
+            ("Form 16","Other",r"form\s*16\b","income"),
+            ("eCAS","Statement",r"portfolio composition|consolidated account statement|\becas\b","investment"),
+            ("Payslip","Other",r"net pay|pay\s*slip|gross earnings","income"),
+            ("Card bill","Card statement",r"credit card|minimum amount due","liability"),
+            ("Property","Other",r"sale deed|property tax|title deed","asset"),
+            ("Policy","Policy",r"premium|policy number|sum insured","insurance"),
+            ("Loan","Statement",r"\bemi\b|loan statement|outstanding principal","liability"),
+            ("Bank","Statement",r"bank statement|opening balance|account statement","account"),
+            ("Receipt","Receipt",r"invoice|receipt|total paid","bill")]
+        lines = [(page,line) for page,group in enumerate(extraction["pages"],1) for line in group]
+        hits = [(label,kind,category,page,line[:240]) for label,kind,pattern,category in rules
+                for page,line in next(([(n,t)] for n,t in lines if re.search(pattern,t,re.I)),[])]
+        label,kind,category,page,line = hits[0] if hits else ("Unclassified","Other","",None,"")
+        with engine.connect() as db:
+            items = db.exec_driver_sql("SELECT id,label,category FROM instrument WHERE owner_id=? AND NOT archived",
+                                       (user["id"],)).all()
+        matches = [key for key,title,cat in items if cat==category and
+                   any(title.casefold() in text.casefold() for _,text in lines)]
+        return dict(label=label,kind=kind,page=page,evidence=line,matches=matches,
+                    confidence="High" if len(hits)==1 else "Review",
+                    fields=extraction["fields"],unreadable=extraction["incomplete"])
+
     @router.get("/payroll", response_model=list[payroll.Entry])
     def payroll_history(user=Depends(identity)):
         with engine.connect() as db:

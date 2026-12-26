@@ -1,3 +1,4 @@
+import {Findings,ConvertPurchase} from './Planning'
 import React,{useEffect,useState} from 'react'
 import {request} from './api'
 import {money} from './Dashboard'
@@ -23,6 +24,7 @@ export function Weekly({csrf,navigate}:Props){
   const [planning,plan]=useState(false)
   const [reserve,setReserve]=useState('0')
   const [essentials,setEssentials]=useState('')
+  const [terms,setTerms]=useState<{price:number;first:string;months:number}>()
   const [result,compare]=useState<Result>()
   const [busy,wait]=useState(false)
   async function load(){
@@ -38,6 +40,7 @@ export function Weekly({csrf,navigate}:Props){
     wait(true);fail('');compare(undefined)
     try{
       const field=(name:string)=>String(form.get(name)??'')
+      setTerms({price:paise(field('price')),first:field('first_due'),months:Number(field('months'))})
       compare(await post<Result>('purchase',csrf,{baseline:report?.baseline,reserve:paise(reserve),
         price:paise(field('price')),card_due:field('card_due'),card_fee:optionalPaise(field('card_fee')),
         cashback:optionalPaise(field('cashback'))??0,reward_on:field('reward_on')||null,verified:form.has('verified'),
@@ -57,6 +60,7 @@ export function Weekly({csrf,navigate}:Props){
       <p>{report.months===null?'Add current account balances and monthly essentials above zero to calculate cover.':report.months+' months of essentials covered'}</p>
       {report.opening_observations.map(a=><p key={a.id}>{source(a.id,a.label)} · {a.date} · {money(a.paise)}</p>)}
       <p>Settled since observations · {money(report.recorded_change_paise)}</p>
+      <Findings csrf={csrf} navigate={navigate}/>
       <h3>Last seven days</h3>
       {!report.recent.length&&<p>No recorded movements.</p>}
       {report.recent.map((r,i)=><p key={i}>{r.day} · {source(r.instrument,r.label)} · {money(r.amount)}</p>)}
@@ -96,6 +100,7 @@ export function Weekly({csrf,navigate}:Props){
             {r.payments.map(([day,value],i)=><p key={i}>{day} · {money(value)}</p>)}
           </article>)}
         </section>}
+        {result&&terms&&<ConvertPurchase {...terms} csrf={csrf} navigate={navigate}/>}
         <button disabled={busy} onClick={()=>{plan(false);compare(undefined);fail('')}}>Discard comparison</button>
       </>}
     </>}

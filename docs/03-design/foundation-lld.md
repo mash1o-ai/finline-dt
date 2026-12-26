@@ -299,3 +299,7 @@ The [P1 contracts](../04-develop/m3-p1.md#api-and-tests) use a transaction savep
 Use existing money units and date conventions. Make journals and provenance refer to existing source IDs and revisions. Prefer additive columns or owner-scoped tables and test upgrade from the current release plus restoration from a backup. Include drafts and derived artifacts in approved retention rules. Keep credentials protected under the existing encryption-key configuration. Maintain keyboard focus after dialogs, announce validation errors, show labels and numeric units, and provide table equivalents for charts. Confirm schema names, timeouts, file limits, job execution and retention before accepting implementation.
 
 See [planned M3 tests](../05-test/TDD.md#m3-acceptance-test-matrix) for compatibility, access-control and transaction checks.
+
+### [M3 P2](../04-develop/m3-p2.md) contracts
+
+POST /api/v1/documents/classify reads one file per call. Under /api/v1/planning, GET /report rechecks scope and hashes the session, scope and current projection before download. Rebuild on 409. GET /review lists policy periods and duplicate candidates. POST /snooze checks the current revision under a write lock. POST /simulate reads a consistent snapshot.

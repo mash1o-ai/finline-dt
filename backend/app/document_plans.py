@@ -8,6 +8,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
+from .asset_groups import attach
 from .calendar_planning import scheduled_dates
 from .forecast import LoanPlan, Rate, loan_operations
 from .inventory import Label, Money, PositiveMoney, guided_cash_exists, owned_instrument
@@ -15,6 +16,11 @@ from .inventory import Label, Money, PositiveMoney, guided_cash_exists, owned_in
 
 class Terms(BaseModel, extra="forbid"):
     target_revision: str
+    insured: Label | None = None
+    clause: str | None = Field(None,min_length=4,max_length=400)
+    page: int | None = Field(None,ge=1,le=30)
+    match: str | None = None
+    create_asset: Label | None = None
     bank: Label | None = None
     product: Label | None = None
     network: Label | None = None
@@ -41,6 +47,8 @@ class Plan(BaseModel):
     instalment: int = 0
     last_due: date | None = None
     replaces: int = 0
+    matches: list[dict] = Field(default_factory=list)
+    asset: str | None = None
 
 
 def history(db, actor):
@@ -72,6 +80,15 @@ def apply(db, user, row, terms, today, clock, confirm):
         "SELECT 1 FROM document_plan WHERE instrument_id=? AND digest=?", (iid, row["digest"])).first():
         raise HTTPException(409)
     if t.start.year > 9948 or (t.expiry and t.expiry < t.start):
+        raise HTTPException(422)
+    if t.clause or t.page or t.insured:
+        if plan.kind!="Policy" or not all((t.clause,t.page,t.insured)):
+            raise HTTPException(422)
+        passage = db.exec_driver_sql("SELECT sections FROM document_passage WHERE document_id=? AND page=?",
+                                     (row["id"], t.page)).scalar()
+        if not passage or t.clause not in " ".join(json.loads(passage)):
+            raise HTTPException(422)
+    if (t.match or t.create_asset) and plan.kind!="Receipt":
         raise HTTPException(422)
     if plan.kind == "Card statement":
         if (item["category"] != "liability" or item["kind"] != "Credit card"
@@ -114,6 +131,16 @@ def apply(db, user, row, terms, today, clock, confirm):
     elif plan.kind == "Receipt":
         if not t.amount or t.start > today or guided_cash_exists(db, iid, "bill", t.start.isoformat()):
             raise HTTPException(409)
+        if t.create_asset:
+            if item["kind"]!="EMI purchase" or t.match:
+                raise HTTPException(422)
+            if confirm:
+                plan.asset = uuid4().hex
+                db.exec_driver_sql("INSERT INTO instrument(id,owner_id,label,category,kind,notes) "
+                                   "VALUES (?,?,?,'asset','Purchase','')",(plan.asset,user["id"],t.create_asset))
+                db.exec_driver_sql("INSERT INTO valuation(instrument_id,observed_on,amount_paise) VALUES (?,?,?)",
+                                   (plan.asset,str(t.start),t.amount))
+                attach(db,user["id"],plan.asset,iid)
         if item["category"] == "liability" and item["kind"] == "EMI purchase":
             if (not t.first_due or not t.months or t.percent is None or t.down >= t.amount
                     or db.exec_driver_sql("SELECT 1 FROM loan_schedule_revision WHERE instrument_id=?", (iid,)).first()):
@@ -136,7 +163,17 @@ def apply(db, user, row, terms, today, clock, confirm):
                     bill(db, plan, t.start, t.down, True)
         elif item["category"] == "bill" and not (t.months or t.down or t.first_due or t.percent is not None):
             plan.total = t.amount
-            if confirm:
+            plan.matches = [dict(r) for r in db.exec_driver_sql(
+                "SELECT DISTINCT e.id,e.label,i.label AS card FROM cash_event e JOIN instrument i ON i.id=e.instrument_id "
+                "JOIN cash_settlement s ON e.id=s.event_id WHERE i.owner_id=? AND i.kind='Credit card' "
+                "AND e.kind='bill' AND s.settled_on=? AND s.amount_paise=? AND e.cancelled_at IS NULL ORDER BY e.id",
+                (user["id"],str(t.start),t.amount)).mappings()]
+            if t.match and t.match not in {r["id"] for r in plan.matches}:
+                raise HTTPException(409)
+            if confirm and plan.matches:
+                if not t.match or any(p.terms.match==t.match for p in history(db,user["id"])):
+                    raise HTTPException(409)
+            elif confirm:
                 bill(db, plan, t.start, t.amount, True)
         else:
             raise HTTPException(422)

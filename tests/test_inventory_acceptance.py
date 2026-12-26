@@ -1158,3 +1158,91 @@ INE000000001 Example 1.00 1 10.00 10.00"""]
         slip(dict(digest=slip()["digest"],paid_on="2026-12-15",amounts={"Net pay":8000000},targets={}))
         self.assertEqual(len(self.events()),1)
         self.assertTrue(self.call("POST",path,body)[0]["matches"][0]["payroll"])
+
+    def test_review_tools(self):
+        bank = self.item("Cash","account")
+        self.value(bank,6000000)
+        for _ in range(2):
+            item = self.item("Stream","bill","Subscription")
+            self.event(item,"bill",10000,"2026-12-23")
+        review = "/planning/review"
+        alert, = self.call("GET",review)["duplicates"]
+        self.call("POST","/planning/snooze",dict(revision=alert["revision"]),409,user="admin")
+        self.call("POST","/planning/snooze",dict(revision=alert["revision"]))
+        self.assertEqual(self.call("GET",review)["duplicates"],[])
+        self.event(item,"bill",10000,"2026-12-24")
+        self.assertEqual(len(self.call("GET",review)["duplicates"]),1)
+        self.settle(self.event(bank,"transfer_out",50000),50000,"transfer")
+        self.settle(self.event(bank,"earned_income",50000),50000,"earn")
+        data = self.call("GET","/planning/report")["data"]
+        self.assertEqual(data["annual"]["expense"],0)
+        self.assertEqual(data["annual"]["income"],50000)
+        self.assertEqual(data["annual"]["transfers"],-50000)
+        self.assertEqual(len(data["health"]),7)
+        fund = self.item("Index fund","investment","Mutual fund")
+        self.value(fund,10000,"2026-01-01")
+        stale = self.call("GET","/planning/report")["data"]["health"]
+        self.value(fund,20000,"2026-12-16")
+        refreshed = self.call("GET","/planning/report")["data"]["health"]
+        self.assertEqual({k for k in stale if stale[k]!=refreshed[k]}, {"Diversification","Completeness"})
+        test = dict(prepay=1000000,fee=50000,reserve=5000000)
+        result = self.call("POST","/planning/simulate",test)
+        self.assertEqual(result["after"],4950000)
+        self.assertIsNone(result["best"])
+        self.call("POST","/planning/simulate",dict(test,loan=bank["id"]),404,user="admin")
+
+    def test_inbox(self):
+        for text,label in [("Net Pay","Payslip"),("Bank statement","Bank"),("NSDL eCAS","eCAS"),
+                ("Credit card","Card bill"),("Premium","Policy"),("Loan statement","Loan"),
+                ("Invoice","Receipt"),("Form 16","Form 16"),("Sale deed","Property")]:
+            result = self.clients["owner"].post("/api/v1/documents/classify",
+                headers={"X-CSRF-Token":self.users["owner"]["csrf_token"]},
+                files={"file":("sample.txt",(text+" 1000").encode(),"text/plain")})
+            self.assertEqual(result.status_code,200,result.text)
+            self.assertEqual(result.json()["label"],label)
+        self.assertEqual(self.call("GET","/documents"),[])
+        for name in ("A","B"):
+            policy = self.item(name,"insurance")
+            doc = self.upload_statement(policy, b"Premium: 1500\nExcludes dental",kind="Policy")
+            terms = dict(start="2027-01-01",first_due="2027-01-01",frequency="quarterly",months=240,
+                         payment_months=120,amount=150000,insured="Alex",clause="Excludes dental",page=1,
+                         target_revision=doc["target_revision"])
+            result = self.call("POST","/documents/"+doc["id"]+"/plan?confirm=true",terms)
+            self.assertEqual((result["count"],result["total"]),(40,6000000))
+        review = self.call("GET","/planning/review")
+        self.assertEqual(review["policies"][0]["end"],"2047-01-01")
+        self.assertIn("Potential overlap",review["comparisons"][0])
+
+    def test_convert_and_compare(self):
+        loan = self.item("Laptop","liability","EMI purchase")
+        doc = self.upload_statement(loan,b"Invoice: 120000",kind="Receipt")
+        terms = dict(start="2026-12-16",amount=12000000,down=2000000,first_due="2027-01-01",months=12,
+                     percent="8",create_asset="Laptop",expiry="2027-12-16",target_revision=doc["target_revision"])
+        path = "/documents/"+doc["id"]+"/plan"
+        self.call("POST",path,terms)
+        self.assertEqual(len(self.events()),0)
+        for _ in range(2):
+            self.call("POST",path+"?confirm=true",terms)
+        self.assertEqual(len(self.call("GET","/documents/plans")),1)
+        self.assertEqual(self.call("GET","/instruments/"+loan["id"])["amount_paise"],10000000)
+        self.assertEqual(sum(e["settled_paise"] for e in self.events().values()),2000000)
+        before = self.events()
+        body = dict(loan=loan["id"],reset="2027-03-01",rate="8.5",pause=6,
+                    events=[dict(kind="Education",amount=500000,day="2027-02-01")])
+        result = self.call("POST","/planning/simulate",body)
+        self.assertEqual([r["name"] for r in result["loans"]],["Contract","Change EMI","Change tenure"])
+        self.assertNotEqual(result["loans"][0]["interest"],result["loans"][1]["interest"])
+        self.assertEqual(result,self.call("POST","/planning/simulate",body))
+        self.assertEqual(before,self.events())
+        card = self.item("Card","liability","Credit card")
+        for key in ("1","2"):
+            self.settle(self.event(card,"bill",10000),10000,key)
+        bill = self.item("Store","bill","Shopping")
+        receipt = self.upload_statement(bill,b"Invoice: 100",kind="Receipt")
+        path = "/documents/"+receipt["id"]+"/plan"
+        terms = dict(start="2026-12-08",amount=10000,target_revision=receipt["target_revision"])
+        choices = self.call("POST",path,terms)["matches"]
+        self.assertEqual(len(choices),2)
+        self.call("POST",path+"?confirm=true",terms,409)
+        self.call("POST",path+"?confirm=true",dict(terms,match=choices[0]["id"]))
+        self.assertEqual(len(self.events()),len(before)+2)

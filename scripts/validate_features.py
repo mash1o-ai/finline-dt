@@ -102,6 +102,10 @@ def validate():
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_entry_review"] = "US-M3-01-01"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_credit_review"] = "US-M3-13-03"
     automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_guidance"] = "US-M3-05-01"
+    automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_review_tools"] = "US-M3-08-01"
+    automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_inbox"] = "US-M3-02-01"
+    automated["tests.test_inventory_acceptance.InventoryAcceptanceTest.test_convert_and_compare"] = "US-M3-06-02"
+    automated["tests.test_family_planning_acceptance.FamilyPlanningAcceptanceTest.test_goal_review"] = "US-M3-12-01"
     for selector, story in automated.items():
         tests = unittest.defaultTestLoader.loadTestsFromName(selector)
         require(tests.countTestCases() == 1, f"{story}: selector must identify one test method")

@@ -1,3 +1,4 @@
+import {ExportReport} from './Planning'
 import {LifeMap,type Branch} from './LifeMap'
 import {Explain} from './Assistant'
 import {Warranties} from './DocumentPlan'
@@ -31,7 +32,7 @@ export function DashboardScope({ onSessionExpired, navigate, page, session }: { 
       .catch(error => { if (!controller.signal.aborted && error instanceof SessionError) onSessionExpired() })
     return () => controller.abort()
   }, [])
-  if (page === 'reports') return <Dashboard csrf={session.csrf_token} reports navigate={navigate} onSessionExpired={onSessionExpired}/>
+  if (page === 'reports') return <><ExportReport families={families}/><Dashboard csrf={session.csrf_token} reports navigate={navigate} onSessionExpired={onSessionExpired}/></>
   return <>
     {document.getElementById('scope') && createPortal(<select aria-label="Dashboard scope" value={scope} onChange={event => setScope(event.target.value)}>
       <option value="">Individual</option>

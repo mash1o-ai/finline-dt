@@ -26,6 +26,7 @@ SOURCES = {
     "payroll_component": f"event_id IN ({EVENTS})",
     "bank_credit": f"account_id IN ({ITEMS})",
     "entry_batch": f"instrument_id IN ({ITEMS})",
+    "finding_snooze": f"instrument_id IN ({ITEMS})",
     "income_assignment": f"bill_id IN ({EVENTS})",
 }
 

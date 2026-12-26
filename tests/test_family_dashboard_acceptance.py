@@ -151,10 +151,14 @@ class FamilyDashboardAcceptanceTest(TestCase):
         self.accept()
         self.item("Private deposit", 123_000)
         grant = self.share(self.item("Shared account", 5_000_000), history=True)
+        url = "/planning/report?family="+self.family
+        preview = self.api(self.member,"GET",url)
+        self.assertNotIn("Private deposit",str(preview))
         request_id = self.request_export(self.member, self.family)
         route = f"/me/exports/{request_id}"
         self.api(self.outsider, "GET", route, status=404)
         self.api(self.owner, "DELETE", grant, status=204)
+        self.api(self.member,"GET",url+"&preview="+preview["preview"],status=409)
         regenerated = self.api(self.member, "GET", route)
         self.assertEqual(regenerated["positions"], [])
         self.assertNotIn("Private deposit", str(regenerated))

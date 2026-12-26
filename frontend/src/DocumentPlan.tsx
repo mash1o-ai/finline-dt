@@ -4,6 +4,7 @@ import {optionalPaise,paise} from './amount'
 import {money} from './Dashboard'
 
 export type Plan = {
+  matches?:{id:string;card:string;label:string}[]
   label:string; instrument_id:string; kind:string; count:number; total:number; instalment:number; last_due:string|null; replaces:number
   terms:{start:string; expiry:string|null; bank:string|null; product:string|null; network:string|null; reference:string|null
     months:number|null; payment_months:number|null; frequency:string|null; cover:number|null; amount:number|null}
@@ -53,6 +54,8 @@ export function DocumentPlan({kind,item,unique,revision,path,csrf,saved,expired}
     setBusy(true);fail('')
     try {
       const body={target_revision:revision,start:read('start'),reference:read('reference')||null,
+        insured:read('insured')||null,clause:read('clause')||null,page:Number(read('page'))||null,
+        match:read('match')||null,create_asset:read('asset')||null,
         expiry:read('expiry')||null,amount:optionalPaise(read('amount')),
         ...(card && {bank:read('bank'),product:read('product'),network:read('network')||null}),
         ...((policy||emi) && {months:Number(read('months')),first_due:read('first')}),
@@ -68,7 +71,7 @@ export function DocumentPlan({kind,item,unique,revision,path,csrf,saved,expired}
       fail(e instanceof ApiError ? e.status===409?'Check for existing payments or an earlier import. Refresh before retrying.':'Check dates, payment amounts and terms against the original.' : String(e))
     } finally {setBusy(false)}
   }
-  return <form onChange={()=>show(undefined)} onSubmit={e=>{e.preventDefault();void submit(new FormData(e.currentTarget))}}>
+  return <form onChange={e=>{if(e.target.getAttribute("name")!=="match")show(undefined)}} onSubmit={e=>{e.preventDefault();void submit(new FormData(e.currentTarget))}}>
     <h3>{policy?'Premium schedule':card?'Card details':emi?'Finance this purchase':receipt?'Record a paid expense':'Track warranty'}</h3>
     <p>Check against the original. Only confirmed amounts affect your finances and any shared totals.</p>
     <fieldset disabled={busy}>
@@ -82,6 +85,10 @@ export function DocumentPlan({kind,item,unique,revision,path,csrf,saved,expired}
       {(receipt||policy||card) && <label>{policy?'Premium per payment':card?'Outstanding balance (optional)':'Purchase price'} in INR
         <input name="amount" inputMode="decimal" required={!card} defaultValue={amount(policy?'Premium':card?'Balance':'Total')|| (policy?amount('EMI'):'')}/></label>}
       {policy && <>
+        <p>For overlap checks, enter all three optional evidence fields.</p>
+        <label>Insured person<input name="insured"/></label>
+        <label>Coverage or exclusion clause from file<input name="clause" maxLength={400}/></label>
+        <label>Clause page<input type="number" min="1" max="30" name="page"/></label>
         <label>Premium frequency<select required name="frequency" defaultValue={frequency}>
           <option value="">Choose frequency</option><option value="monthly">Monthly</option>
           <option value="quarterly">Quarterly</option><option value="annually">Annually</option>
@@ -91,6 +98,7 @@ export function DocumentPlan({kind,item,unique,revision,path,csrf,saved,expired}
       </>}
       {emi && <>
         <p>Only the down payment is spent now. Check the calculated EMI against your lender’s offer.</p>
+        <label>Create linked asset (optional name)<input name="asset" maxLength={80}/></label>
         <label>Down payment in INR<input name="down" defaultValue={amount('Down payment')||'0'}/></label>
         <label>Annual interest (%)<input type="number" required min="0" max="100" step="0.00001" name="rate" defaultValue={unique('Interest rate').replace('%','').trim()}/></label>
       </>}
@@ -101,6 +109,10 @@ export function DocumentPlan({kind,item,unique,revision,path,csrf,saved,expired}
       {(receipt||kind==='Warranty') && <label>Warranty expiry {receipt?'(optional)':''}
         <input type="date" name="expiry" required={!receipt} defaultValue={unique('Warranty expiry')||endDate(start,duration(unique('Warranty term')))}/></label>}
       {error && <p role="alert">{error}</p>}
+      {!!preview?.matches?.length&&<label>Existing card payment<select name="match" required>
+        <option value="">Choose a payment or leave pending</option>
+        {preview.matches.map(m=><option value={m.id} key={m.id}>{m.card} · {m.label} · {m.id.slice(-6)}</option>)}
+      </select></label>}
       {preview && <Summary plan={preview}/>}
       <button>{preview?'Confirm plan':'Preview plan'}</button>
     </fieldset>

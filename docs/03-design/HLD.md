@@ -258,3 +258,7 @@ flowchart LR
 - Demonstrate the first release using synthetic payslip, bank credit and purchase evidence, then repeat under two household accounts. Require baseline M0–M2 regression results along with M3 cases before rollout.
 
 See the [M3 module design](foundation-lld.md#m3-module-design) and [ranked acceptance matrix](../05-test/TDD.md#m3-acceptance-test-matrix).
+
+### [M3 P2](../04-develop/m3-p2.md) architecture
+
+Local classification feeds the existing document confirmation workflow. Reports reuse personal dashboard and family grant projections. Simulations overlay events on the baseline forecast without writing to the ledger.
