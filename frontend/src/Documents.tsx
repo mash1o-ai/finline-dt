@@ -1,3 +1,4 @@
+import {BankCredits} from './GuidedEntry'
 import {DocumentAI} from "./DocumentAI"
 import { TaskDialog } from './TaskDialog'
 import {CardPlanner} from './CardPlanner'
@@ -96,6 +97,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
       <button onClick={()=>navigate('inventory')}>My money</button></div>
     {error && <p role="alert">{error}</p>}
     <p role="status">{busy?'Saving…':message}</p>
+    <TaskDialog title="Import bank credits"><BankCredits items={items} csrf={session.csrf_token} saved={()=>refresh(n=>n+1)}/></TaskDialog>
     <CardPlanner plans={plans} csrf={session.csrf_token} expired={onSessionExpired}/>
     <Payslip items={items} csrf={session.csrf_token} saved={salarySaved} expired={onSessionExpired}/>
     <PortfolioImport csrf={session.csrf_token} saved={()=>refresh(n=>n+1)} expired={onSessionExpired}/>

@@ -661,6 +661,7 @@ INE000000001 Example 1.00 1 10.00 10.00"""]
         url, card = upload(purchase, "Warranty", b"Warranty expiry: 2027-01-01")
         self.call("POST",url+"?confirm=true",dict(card,expiry="2026-01-01"),422)
         self.call("POST",url+"?confirm=true",dict(card,expiry="2027-01-01"))
+        self.assertEqual(self.call("GET","/guidance/weekly")["warranty"][0]["terms"]["expiry"],"2027-01-01")
         self.call("DELETE",url[:-5],expected=204)
         self.assertIn("2027-01-01",[r["terms"]["expiry"] for r in self.call("GET","/documents/plans")])
         self.assertEqual(self.call("GET","/documents/plans",user="outsider"),[])
@@ -809,6 +810,14 @@ INE000000001 Example 1.00 1 10.00 10.00"""]
         self.assertEqual(self.call("GET","/instruments/"+pf["id"]+"/valuations"),[])
         self.assertEqual(self.call("GET","/documents",user="outsider"),[])
         submit(dict(approval,paid_on="2026-12-14"),409)
+        account = self.item("Savings","account","Cash")
+        credit = dict(account=account["id"],csv="Date,Description,Credit,Reference\n2026-12-15,Pay,80000,TX")
+        row, = self.call("POST","/guidance/credits",credit)
+        match, = row["matches"]
+        self.assertTrue(match["payroll"])
+        self.call("POST","/guidance/credits",dict(credit,row=2,classification="Salary",
+                  approval=row["approval"],match=match["id"]))
+        self.assertEqual(self.call("GET","/dashboard")["monthly_cash_flow"][-1]["income_paise"],8000000)
 
     def test_saved_payslip(self):
         import json
@@ -1061,3 +1070,91 @@ INE000000001 Example 1.00 1 10.00 10.00"""]
         self.assertEqual(set(ref),{"request_id","operation","status"})
         self.assertNotIn(item["id"],str(result))
         self.call("GET","/instruments/"+item["id"],user="admin",expected=404)
+
+    def test_guidance(self):
+        account = self.item("Savings", "account", "Cash")
+        self.value(account, 15000000)
+        weekly = "/guidance/weekly?essentials=5000000"
+        base = self.call("GET", weekly)
+        self.assertEqual(base["months"], 3)
+        self.assertIsNone(self.call("GET", "/guidance/weekly?essentials=0")["months"])
+        purchase = dict(price=12000000, reserve=5000000, card_due="2027-01-01", cashback=500000,
+                        verified=True, reward_on="2027-02-01", first_due="2027-01-01", emi=1080000,
+                        months=12, saving=2000000, baseline=base["baseline"])
+        result = self.call("POST", "/guidance/purchase", purchase)
+        self.assertIsNone(result["best"])
+        options = self.call("POST", "/guidance/purchase", dict(purchase, card_fee=0, emi_fee=0))["options"]
+        self.assertEqual([r["cost"] for r in options], [12000000,11500000,12960000,12000000])
+        self.assertEqual(options[3]["payments"][0][0], "2027-06-16")
+        self.assertEqual(options[0]["breach"], "2026-12-16")
+        self.assertEqual(base, self.call("GET", weekly))
+        for kind, amount in (("bill",500000),("other_receipt",200000)):
+            self.settle(self.event(account, kind, amount),amount,kind)
+        self.value(account, 14700000, "2026-12-15")
+        path = "/guidance/changes?account="+account["id"]
+        self.call("GET", path, expected=404, user="admin")
+        change = self.call("GET",path)
+        self.assertEqual((change["recorded"],change["remainder"]),(-300000,0))
+        self.call("POST","/guidance/purchase",purchase,409)
+        self.event(account,"bill",15940000,"2026-12-21")
+        self.item("Deposit","investment","Fixed deposit",matures_on="2027-01-01")
+        report = self.call("GET",weekly)
+        self.assertEqual(report["first_gap"],{"date":"2026-12-21","amount_paise":1240000})
+        self.assertEqual(report["maturities"][0]["label"],"Deposit")
+
+    def test_entry_review(self):
+        path = "/guidance/entries"
+        rows = [dict(kind=k,label=k,amount=a,start="2027-01-01",frequency=f) for k,a,f in (
+            ("Salary",9500000,"monthly"), ("SIP",1000000,"monthly"), ("Insurance",2400000,"yearly"),
+            ("Home loan",350000000,"monthly"))]
+        rows[-1].update(percent="8.25",months=240,effective="2026-12-16")
+        body = dict(rows=rows,key="batch")
+        preview = self.call("POST",path,body)
+        self.assertEqual(len(preview["loans"][0]["schedule"]),240)
+        self.assertEqual(self.call("GET","/instruments"),[])
+        for _ in range(2):
+            self.call("POST",path,dict(body,approval=preview["approval"]))
+        items = self.call("GET","/instruments")
+        self.assertEqual(len(items),4)
+        loan = next(i for i in items if i["kind"]=="Home loan")
+        revision = dict(rows=[dict(rows[-1],loan_id=loan["id"],percent="8.5")],key="revision")
+        stale = self.call("POST",path,revision)["approval"]
+        family = "/families/" + self.call("POST", "/families", {"name":"Home"}, 201, user="admin")["id"]
+        self.join(family)
+        grant = family+"/grants/"+loan["id"]
+        self.call("PUT", grant, self.call("GET",grant))
+        self.call("POST",path,dict(revision,approval=stale),409)
+        review = self.call("POST",path,revision)
+        self.assertEqual(review["loans"][0]["families"], ["Home"])
+        approval = review["approval"]
+        self.call("POST",path,dict(revision,approval=approval))
+        self.call("POST",path,dict(revision,approval=approval))
+        self.call("POST",path,dict(revision,key="stale",approval=approval),409)
+        self.assertEqual(len(self.call("GET","/instruments/"+loan["id"]+"/loan-revisions")),2)
+
+    def test_credit_review(self):
+        account = self.item("Bank","account","Cash")
+        path = "/guidance/credits"
+        body = dict(account=account["id"],csv="Date,Description,Credit,Reference\n2026-12-15,Salary,80000,A\n"
+                    "2026-12-14,Transfer,200,B\nbad,row")
+        self.call("POST",path,body,404,user="admin")
+        rows = self.call("POST",path,body)
+        self.assertIn("error", rows[-1])
+        for row,kind in zip(rows,["Salary","Transfer"]):
+            for _ in range(2):
+                self.call("POST",path,dict(body,row=row["row"],classification=kind,approval=row["approval"]))
+        self.assertEqual(self.call("POST",path,body)[0]["saved"],"Salary")
+        self.assertEqual(len(self.call("GET","/inventory/events")),1)
+        self.assertEqual(self.call("GET","/guidance/changes")["recorded"],8000000)
+        import json
+        data = b"Net Pay: 80,000\nPay Date: 15/12/2026"
+        def slip(approval=None):
+            response = self.clients["owner"].post("/api/v1/documents/payroll",
+                headers={"X-CSRF-Token":self.users["owner"]["csrf_token"]},
+                data={"approval":json.dumps(approval)} if approval else {},
+                files={"file":("salary.txt",data,"text/plain")})
+            self.assertEqual(response.status_code,200,response.text)
+            return response.json()
+        slip(dict(digest=slip()["digest"],paid_on="2026-12-15",amounts={"Net pay":8000000},targets={}))
+        self.assertEqual(len(self.events()),1)
+        self.assertTrue(self.call("POST",path,body)[0]["matches"][0]["payroll"])

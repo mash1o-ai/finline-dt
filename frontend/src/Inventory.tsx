@@ -1,3 +1,4 @@
+import {GuidedEntry} from './GuidedEntry'
 import {mapPath} from './LifeMap'
 import { TaskDialog } from './TaskDialog'
 import { Pricing } from './Pricing'
@@ -450,6 +451,9 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       <button onClick={()=>navigate('loans')}>Loan / EMI purchase</button>
     </div></div>
     {error && <p role="alert">{error}</p>}
+    {data&&page==='add'&&<TaskDialog title="Plan several entries">
+      <GuidedEntry items={data.items} csrf={session.csrf_token} saved={()=>{reload();navigate('calendar')}}/>
+    </TaskDialog>}
     {data ? <RecordEntry data={data} busy={busy} action={action} write={write} reload={reload}
       navigate={navigate} initial={page === 'add' ? 'actual' : page}/> : !error && <p role="status">Loading records…</p>}
   </section>

@@ -125,9 +125,17 @@ def apply(db, actor, preview, body, today):
             raise HTTPException(409)
         return None
     targets = {}
+    bank = db.exec_driver_sql(
+        "SELECT i.id FROM bank_credit b JOIN cash_event e ON e.id=b.event_id JOIN instrument i ON i.id=e.instrument_id "
+        "WHERE i.owner_id=? AND e.due_on=? AND e.gross_paise=? AND e.kind='earned_income' AND e.cancelled_at IS NULL",
+        (actor, day, net)).all()
+    if len(bank) > 1:
+        raise HTTPException(409)
     for kind in sorted({destination(k) for k in amounts}):
         category = DESTINATIONS[kind]
         key = body.targets.get(kind)
+        if kind == "Salary" and bank and not key:
+            key = bank[0][0]
         if key:
             item = owned_instrument(db, actor, key)
             if item["archived"] or item["category"] != category or (item["kind"] != kind and kind!="Insurance"):

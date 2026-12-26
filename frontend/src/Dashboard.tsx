@@ -1,3 +1,5 @@
+import {Weekly} from './Weekly'
+import {TaskDialog as ReviewDialog} from './TaskDialog'
 import {LifeMap,type MapRecord} from './LifeMap'
 import {FinanceTools} from "./FinanceTools"
 import {PersonalReview, type Recurring} from './PersonalReview'
@@ -187,6 +189,7 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf, initialMa
         </>}
       </dl><p>Net worth includes assets you can’t spend today.</p></article>
       </div>
+      <ReviewDialog title="Weekly review and purchase planning"><Weekly csrf={csrf} navigate={navigate}/></ReviewDialog>
       <PersonalReview months={report.monthly_cash_flow} today={report.as_of} horizon={horizon}
         plans={report.recurring} csrf={csrf} navigate={navigate} expired={onSessionExpired} reload={()=>refresh(v=>v+1)}/>
       {report.components.some(g=>g.part_ids.length||report.items.find(i=>i.id===g.asset_id)?.category==='asset')&&

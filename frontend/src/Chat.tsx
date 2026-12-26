@@ -1,3 +1,5 @@
+type Movement={id:string;instrument:string;source:string;label:string;amount:number;day:string;product:string}
+type Breakdown={observations:{day:string;amount:number}[];start:string;end:string;recorded:number;change:number|null;remainder:number|null;entries:Movement[]}
 import React,{useContext,useEffect,useState,useRef} from 'react'
 import {AI} from './DocumentAI'
 import {ApiError,SessionError,request,type Session} from './api'
@@ -6,7 +8,7 @@ import {answer,describe,isItem,keyOf,options,propose,type Snapshot,type Edit} fr
 
 type Props={session:Session;navigate:(next:string)=>void;onSessionExpired:()=>void}
 type Source={document_id:string;name:string;page:number;text:string}
-type Turn={question:string;reply:string;sources?:Source[]}
+type Turn={question:string;reply:string;sources?:Source[];entries?:Movement[]}
 type Projection={gap_date:string|null;gap_paise:number|null;missing:string[];duplicates:string[]}
 export function Chat({session,navigate,onSessionExpired}:Props){
   const {config,review}=useContext(AI)
@@ -16,6 +18,7 @@ export function Chat({session,navigate,onSessionExpired}:Props){
   useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight},[turns])
   const [selection,select]=useState('')
   const [question,type]=useState('')
+  const scope=useRef<{selection:string;ids:string[]}|undefined>(undefined)
   const [field,choose]=useState('')
   const [pending,preview]=useState<Edit>()
   const [busy,wait]=useState(false)
@@ -57,6 +60,7 @@ export function Chat({session,navigate,onSessionExpired}:Props){
   }
   useEffect(()=>{void run(refresh)},[])
   function reset(){
+    scope.current=undefined
     preview(undefined);choose('');type('');fail('');select('')
   }
   function ask(input:string,hosted=false){
@@ -94,6 +98,23 @@ export function Chat({session,navigate,onSessionExpired}:Props){
           preview(propose(row,field,command[2],snapshot.summary.as_of))
           select(keyOf(row));choose('')
           tell(q,'Review the proposed correction below.')
+        }else if(/why.*(cash|balance)|(?:cash|balance).*chang|which policy|largest cause/i.test(q)){
+          if(selection&&!selected)throw Error('Choose a current account to compare balances.')
+          const account=selected&&isItem(selected)&&selected.category==='account'?selected.id:''
+          const report=await request<Breakdown>('/guidance/changes'+(account?'?account='+account:''))
+          const follow=/which policy|largest cause/i.test(q)
+          const previous=scope.current
+          if(follow&&(!previous||previous.selection!==selection))throw Error('Ask why cash changed for this selection first.')
+          const eligible=follow?report.entries.filter(r=>previous?.ids.includes(r.id)):report.entries
+          if(!follow)scope.current={selection,ids:eligible.map(r=>r.id)}
+          const entries=/which policy/i.test(q)?eligible.filter(r=>/insurance|policy|premium/i.test(r.product+' '+r.label)).slice(0,1):
+            follow?eligible.slice(0,1):eligible
+          const balances=report.observations.map(r=>r.day+' · '+money(r.amount)).join(' → ')
+          const reply=(balances?balances+'\n':'')+report.start+' to '+report.end+' · Recorded cash flow '+money(report.recorded)+
+            (report.change===null?' · Select an account with two dated balances to compare observations.':
+              ' · Balance change '+money(report.change)+' · Unexplained '+money(report.remainder))+
+            (entries.length?'':' · No matching settled entries.')
+          update(old=>[...old.slice(-19),{question:q,reply,entries}])
         }else if(/history|previous values/i.test(q)&&selected&&isItem(selected)){
           const values=await request<{observed_on:string;amount_paise:number|null}[]>('/instruments/'+selected.id+'/valuations')
           tell(q,selected.label+' · valuation history\n'+(values.map(v=>v.observed_on+' · '+money(v.amount_paise)).join('\n')||'No dated values.'))
@@ -111,10 +132,11 @@ export function Chat({session,navigate,onSessionExpired}:Props){
       update([]);reset()
     }}>Clear chat</button></div>
     <p>Ask about your own records or try “Set Home value to 75,00,000”. Only confirmed corrections are saved. This conversation clears when you leave.</p>
-    <div className="actions">{['Net worth','Upcoming bills','Income','Forecast','My money'].map(q=>
+    <div className="actions">{['Why did cash change?','Net worth','Upcoming bills','Income','Forecast','My money'].map(q=>
       <button key={q} disabled={busy||!!pending} onClick={()=>ask(q)}>{q}</button>)}</div>
     <div ref={log} role="log" aria-label="Conversation" aria-live="polite">
-      {turns.map((t,i)=><article key={i}><strong>{t.question}</strong><p>{t.reply}</p>{!!t.sources?.length&&<ul aria-label="Document sources">
+      {turns.map((t,i)=><article key={i}><strong>{t.question}</strong><p>{t.reply}</p>{t.entries?.map((r,i)=><button key={i} className="link" onClick={()=>navigate('inventory:'+r.instrument)}>
+          {r.day} · {r.source} · {r.label} · {money(r.amount)}</button>)}{!!t.sources?.length&&<ul aria-label="Document sources">
         {t.sources.map((source,index)=><li key={source.document_id+'-'+index}>
           <strong>{source.name} · page {source.page}</strong><br/>{source.text}
         </li>)}
@@ -134,7 +156,7 @@ export function Chat({session,navigate,onSessionExpired}:Props){
       })}>Confirm correction</button>
       <button disabled={busy} className="link" onClick={()=>{preview(undefined);tell('Cancelled','No changes made.')}}>Cancel</button></div>
     </article>:<>
-      <label>Personal record<select value={selection} disabled={busy} onChange={e=>{select(e.target.value);choose('');fail('');type('')}}>
+      <label>Personal record<select value={selection} disabled={busy} onChange={e=>{scope.current=undefined;select(e.target.value);choose('');fail('');type('')}}>
         <option value="">No selection</option>
         {rows.map(row=><option key={keyOf(row)} value={keyOf(row)}>{describe(row)} · {row.id.slice(-6)}</option>)}
       </select></label>

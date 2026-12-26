@@ -287,6 +287,8 @@ These proposed contracts extend the existing implementation. The paths and recor
 
 ### Critical sequences
 
+The [P1 contracts](../04-develop/m3-p1.md#api-and-tests) use a transaction savepoint for entry previews and account-scoped reference fingerprints for bank rows. Bank evidence and payroll components point to the same cash event. Weekly review and purchase comparison share a 366-day forecast fingerprint.
+
 1. **Import and reconcile.** Parse and validate a linked source. Normalize amounts and dates. Stage the suggested event and evidence. Compare source/account/date/amount against current candidates. Confirm only the chosen match or reviewed new event. Use one transaction to preserve lineage and prevent duplicate receipts under retries. If data or permissions changed, return a conflict and refresh the review.
 2. **Ask using approved context.** Resolve session, scope and approved profile server-side. Assemble the smallest relevant evidence set, freeze its revisions for the preview, then request explicit approval. A local answer makes no host call. A hosted answer receives the approved payload once. Recheck access before returning citations. A change to source, provider or scope invalidates the preview.
 3. **Compare from a weekly finding.** Open the referenced forecast baseline with its as-of date, reserve and missing inputs. Apply alternative-only events. Return cash dates, peak or first reserve breach, cost and uncertainty. Discard removes the scenario draft while leaving the baseline and scheduled debits intact.

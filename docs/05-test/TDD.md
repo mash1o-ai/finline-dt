@@ -132,7 +132,7 @@ Use synthetic owners, a separate account and isolated databases. The [acceptance
 
 ## M3 acceptance test matrix
 
-Ranks 1–4 have [automated P0 checks and release follow-ups](../04-develop/m3-p0.md#repeatable-checks). Ranks 5–38 remain planned. Keep M0–M2 suites and their recorded evidence. Run the ranked cases against synthetic fixtures under the [M3 architecture](../03-design/HLD.md#m3-architecture) and [module contracts](../03-design/foundation-lld.md#m3-module-design). Use a fixed clock, INR paise, separate owner and household members, and mocked provider replies. For an implementation candidate, retain test results and versions, with private data excluded from logs.
+Ranks 1–4 have [automated P0 checks and release follow-ups](../04-develop/m3-p0.md#repeatable-checks). Ranks 5–14 have [P1 API and browser checks](../04-develop/m3-p1.md#api-and-tests). Ranks 15–38 remain planned. Keep M0–M2 suites and their recorded evidence. Run the ranked cases against synthetic fixtures under the [M3 architecture](../03-design/HLD.md#m3-architecture) and [module contracts](../03-design/foundation-lld.md#m3-module-design). Use a fixed clock, INR paise, separate owner and household members, and mocked provider replies. For an implementation candidate, retain test results and versions, with private data excluded from logs.
 
 | Rank | Story and case | Fixture, actions and expected result | Additional verification |
 | ---: | --- | --- | --- |

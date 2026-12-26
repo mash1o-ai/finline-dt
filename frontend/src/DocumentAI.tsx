@@ -121,6 +121,14 @@ export function DocumentAI({id,revision,csrf,expired,refresh}:{
   const [question,edit]=useState('')
   const [saved,mark]=useState<string[]>([])
   const headers={'Content-Type':'application/json','X-CSRF-Token':csrf}
+  const trigger=React.useRef<HTMLButtonElement>(null)
+  const cancelled=React.useRef(false)
+  useEffect(()=>{
+    if(!busy&&cancelled.current){
+      cancelled.current=false
+      trigger.current?.focus()
+    }
+  },[busy])
   async function run(item?:Item){
     if(!config)return
     wait(true);set('')
@@ -133,7 +141,9 @@ export function DocumentAI({id,revision,csrf,expired,refresh}:{
         mark(prev=>[...prev,item.label]);refresh()
       }else{
         show(undefined)
-        show(await review<Review>('/documents/'+id+'/ai-preview',{revision,question:question.trim()},config))
+        const answer=await review<Review>('/documents/'+id+'/ai-preview',{revision,question:question.trim()},config)
+        cancelled.current=!answer
+        show(answer)
       }
     }catch(e){
       if(e instanceof SessionError)return expired()
@@ -147,7 +157,7 @@ export function DocumentAI({id,revision,csrf,expired,refresh}:{
     <label>Question for provider (leave blank to extract items)
       <input disabled={busy} maxLength={500} value={question} onChange={e=>{edit(e.target.value);show(undefined);set('')}}/>
     </label>
-    <button disabled={busy} onClick={()=>run()}>{busy?'Working…':question.trim()?'Share once and ask':'Share once and extract items'}</button>
+    <button ref={trigger} disabled={busy} onClick={()=>run()}>{busy?'Working…':question.trim()?'Share once and ask':'Share once and extract items'}</button>
     {message && <p role="alert">{message}</p>}
     {result && <>
       <p>Verify against the original. AI may make mistakes. Nothing is added until you approve each item.</p>

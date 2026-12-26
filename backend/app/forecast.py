@@ -140,9 +140,9 @@ def make_forecast(connection, owner, as_of, horizon, streams=None):
     replay = 0
     if cutoffs:
         actuals = connection.exec_driver_sql(
-            "SELECT e.instrument_id, e.kind, s.settled_on, s.amount_paise "
+            "SELECT e.instrument_id, e.kind, s.settled_on, s.amount_paise, b.account_id "
             "FROM cash_settlement s JOIN cash_event e ON s.event_id = e.id "
-            "JOIN instrument i ON e.instrument_id = i.id "
+            "JOIN instrument i ON e.instrument_id = i.id LEFT JOIN bank_credit b ON b.event_id=e.id "
             "WHERE i.owner_id = ? AND s.settled_on > ? AND s.settled_on <= ?",
             (owner, min(cutoffs), day),
         ).mappings()
@@ -150,7 +150,7 @@ def make_forecast(connection, owner, as_of, horizon, streams=None):
         for actual in actuals:
             instrument = instruments[actual["instrument_id"]]
             account_id = instrument["id"] if instrument["category"] == "account" else instrument["related_id"]
-            linked = instruments.get(account_id)
+            linked = instruments.get(actual["account_id"] or account_id)
             if linked is not None and linked["category"] == "account":
                 balance = balances.get(account_id)
                 cutoff = balance["observed_on"] if balance else None
