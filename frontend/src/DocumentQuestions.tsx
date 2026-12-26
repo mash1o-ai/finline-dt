@@ -1,3 +1,4 @@
+import {AI} from "./DocumentAI"
 import {Advisor} from './Assistant'
 import React, {useEffect,useState} from 'react'
 import {request,SessionError} from './api'
@@ -11,6 +12,7 @@ type Props = {
 }
 
 export function DocumentQuestions({loan,path,revision,pages,csrf,refresh,settings,expired}:Props) {
+  const {mode}=React.useContext(AI)
   const [profile,setProfile] = useState<Profile|null>()
   const [answer,setAnswer] = useState<Answer>()
   const [source,setSource] = useState<Citation>()
@@ -36,6 +38,7 @@ export function DocumentQuestions({loan,path,revision,pages,csrf,refresh,setting
     setBusy(true);setError('');setSource(undefined)
     try {await action()} catch(reason) {fail(reason)} finally {setBusy(false)}
   }
+  if(mode!=="local")return <p>Offline questions are unavailable. Select Local only in AI models and privacy to use them.</p>
   return <section className="panel" aria-label="Document questions">
     <h3>Ask about this file</h3>
     {error && <p role="alert">{error}</p>}

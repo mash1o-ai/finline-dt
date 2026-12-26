@@ -1,6 +1,6 @@
 # FinLife delivery plan
 
-**M3 proposal** — [Business scope](../01-requirements-gathering/BRD.md#m3-planning-addendum) and [34 proposed stories](m3-user-stories.md) are separate from the approved M0–M2 totals. Implementation requires a separate decision.
+**M3** · [Four P0 stories](../04-develop/m3-p0.md) implemented locally on `phase-3-financial-guidance`. The remaining [34 ranked stories](m3-user-stories.md) are proposed. M0–M2 tracker totals remain unchanged.
 
 **M2 handoff** — `phase-2-intelligence` now includes the accepted M1 closure `f8f7959`. Use the [seven-slice plan](../04-develop/m2-implementation-plan.md), [M2 user stories](m2-user-stories.md) and [24 story tests](../05-test/TDD.md#m2-story-acceptance-matrix). Previous target dates remain estimates.
 

@@ -17,7 +17,7 @@ def test_migration_is_repeatable_and_backup_restores_ownership(tmp_path):
     migrate(restored)
     with sqlite3.connect(restored) as copy:
         assert copy.execute("SELECT id FROM account").fetchall() == expected
-        assert copy.execute("SELECT version_num FROM alembic_version").fetchone() == ("0020",)
+        assert copy.execute("SELECT version_num FROM alembic_version").fetchone() == ("0021",)
         copy.execute("PRAGMA foreign_keys=ON")
         with pytest.raises(sqlite3.IntegrityError):
             copy.execute("INSERT INTO session VALUES ('digest', 'missing', 'csrf', 0)")
@@ -36,7 +36,7 @@ def test_m1_additive_upgrade_preserves_m0_account_and_session(tmp_path):
     with sqlite3.connect(path) as upgraded:
         assert upgraded.execute("SELECT * FROM account").fetchone() == account
         assert upgraded.execute("SELECT * FROM session").fetchone() == session
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0020",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0021",)
         assert upgraded.execute("PRAGMA foreign_key_check").fetchall() == []
         assert upgraded.execute("SELECT count(*) FROM family_membership").fetchone() == (0,)
 
@@ -53,7 +53,7 @@ def test_inventory_upgrade_preserves_existing_family_membership(tmp_path):
                        "VALUES ('family', ?, 'admin', 123)", (account,))
     migrate(path)
     with sqlite3.connect(path) as upgraded:
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0020",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0021",)
         assert upgraded.execute("SELECT account_id, role FROM family_membership").fetchone() == (account, "admin")
         assert upgraded.execute("SELECT count(*) FROM instrument").fetchone() == (0,)
         assert upgraded.execute("PRAGMA foreign_key_check").fetchall() == []
@@ -74,7 +74,7 @@ def test_calendar_upgrade_preserves_manual_cash_activity(tmp_path):
                        "VALUES ('payment', 'bill', 'legacy-key', '2026-12-18', 300000)")
     migrate(path)
     with sqlite3.connect(path) as upgraded:
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0020",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0021",)
         assert upgraded.execute("SELECT id, commitment_id, certainty FROM cash_event").fetchone() == (
             "bill", None, "estimated",
         )
@@ -100,7 +100,7 @@ def test_forecast_upgrade_preserves_calendar_and_accepts_new_payout_fields(tmp_p
     with sqlite3.connect(path) as upgraded:
         assert upgraded.execute("SELECT commitment_id, scheduled_on, expected_interest_paise "
                                 "FROM cash_event").fetchone() == ("series", "2027-01-05", None)
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0020",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0021",)
         assert upgraded.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
@@ -117,7 +117,7 @@ def test_family_planning_upgrade_keeps_existing_membership_and_instruments(tmp_p
                        "VALUES ('item', ?, 'Personal account', 'account', 'Bank', '')", (account,))
     migrate(path)
     with sqlite3.connect(path) as upgraded:
-        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0020",)
+        assert upgraded.execute("SELECT version_num FROM alembic_version").fetchone() == ("0021",)
         assert upgraded.execute("SELECT account_id FROM family_membership WHERE family_id = 'family'").fetchone() == (account,)
         assert upgraded.execute("SELECT owner_id FROM instrument WHERE id = 'item'").fetchone() == (account,)
         assert upgraded.execute("SELECT count(*) FROM family_plan_record").fetchone() == (0,)
@@ -244,3 +244,25 @@ def test_recovery_rows_expire_and_cascade_on_account_erasure(tmp_path):
             assert db.exec_driver_sql("SELECT count(*) FROM finance_version_row").scalar() == 0
     finally:
         engine.dispose()
+
+
+def test_ai_control_upgrade_keeps_saved_profile_local_until_opt_in(tmp_path):
+    from app.disclosure import mode
+    from app.storage import engine_for
+
+    path = tmp_path / "m2.sqlite"
+    migrate(path, "0020")
+    provision(path, "fixture", "synthetic fixture passphrase")
+    with sqlite3.connect(path) as db:
+        owner, = db.execute("SELECT id FROM account").fetchone()
+        db.execute("INSERT INTO hosted_model VALUES (?,?,?,?)", (owner, "claude", "fixture", b"opaque"))
+    migrate(path)
+    engine = engine_for(path)
+    with engine.begin() as db:
+        assert mode(db, owner) == "local"
+        assert db.exec_driver_sql("SELECT credential FROM hosted_model").scalar() == b"opaque"
+        db.exec_driver_sql("INSERT INTO ai_control(owner_id,mode,version) VALUES (?,?,?)",
+                           (owner, "disabled", "v1"))
+        db.exec_driver_sql("DELETE FROM account WHERE id=?", (owner,))
+        assert db.exec_driver_sql("SELECT COUNT(*) FROM ai_control").scalar() == 0
+    engine.dispose()

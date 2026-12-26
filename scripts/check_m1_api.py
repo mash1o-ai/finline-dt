@@ -64,6 +64,8 @@ def main():
 
     with (ROOT / "docs/02-plan/completion-tracker.csv").open() as tracker:
         names = [r["automation_test"] for r in csv.DictReader(tracker) if r["automation_test"]]
+    names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_model_replay")
+    names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_processing_choice")
     names.append("tests.test_m1_api_contract")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_portfolio_import")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_nsdl_layout")

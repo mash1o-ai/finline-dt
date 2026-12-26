@@ -488,3 +488,21 @@ body:has(dialog[open]) { overflow:hidden }
 .workspace footer { margin:0 auto; width:min(1240px,93%); padding:1rem 0 }
 .finance-tools .reset-finances { background:#9b3025; color:white }
 .demo-notice { background:#fff5dc; padding:.8rem 1rem; border-radius:.75rem }
+
+.disclosure pre { white-space:pre-wrap; font:inherit; margin-block:.25rem 1rem }
+.disclosure h3::first-letter { text-transform:uppercase }
+.disclosure-data {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  line-height: 1.6;
+  max-height: 42vh;
+  overflow: auto;
+  padding: .75rem;
+  background: #eff6f4;
+  color: #103632;
+}
+:focus-visible { outline: 3px solid #005991; outline-offset: 3px; }
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  button, input, select, textarea { border: 1px solid ButtonText; }
+}

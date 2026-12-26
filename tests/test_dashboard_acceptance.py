@@ -198,7 +198,12 @@ class DashboardAcceptanceTest(TestCase):
             provider = dict(provider="openai",model="example",api_key="test-only",allow_once=False)
             self.assertEqual(self.client.post(path+"impact-preview",json=dict(topic="audit",provider=provider)).status_code,403)
             ask.assert_not_called()
-            result = preview(topic="news",headline="RBI rate and tax",provider=dict(provider,allow_once=True))
+            self.assertEqual(self.client.put("/api/v1/hosted-model/mode",json={"mode":"hosted"}).status_code,200)
+            pending = preview(topic="news",headline="RBI rate and tax",provider=dict(provider,preview_only=True))
+            ask.assert_not_called()
+            result = preview(topic="news",headline="RBI rate and tax",
+                             provider=dict(provider,allow_once=True,approval=pending["approval"]))
+            self.assertEqual(result["facts"],pending["evidence"])
             self.assertEqual(result["facts"]["rate_sensitive_loans"],1)
             self.assertEqual(result["facts"]["illustrative_25bp_annual_interest_paise"],1000)
             self.assertIn("2028-02-12"," ".join(result["tips"]))

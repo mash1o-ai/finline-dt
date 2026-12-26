@@ -3,6 +3,7 @@ import json
 import re
 from uuid import uuid4
 
+from . import disclosure
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -43,6 +44,7 @@ def index(db, key, extraction):
 
 
 def access(db, actor, key):
+    disclosure.require_local(db, actor)
     row = db.exec_driver_sql(
         "SELECT d.name,d.index_revision,d.unreadable_pages,p.id,p.model,p.access_version "
         "FROM instrument_document d JOIN instrument i ON i.id=d.instrument_id "

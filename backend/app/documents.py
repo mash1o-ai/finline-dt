@@ -9,6 +9,7 @@ import sys
 from typing import Literal
 from uuid import uuid4
 
+from . import disclosure
 from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
@@ -289,18 +290,25 @@ def documents_router(engine, identity, clock, origin):
             retrieval.index(db, document_id, extraction)
             return present(find(db, actor, document_id))
 
-    @router.post("/{document_id}/ai-preview", response_model=document_ai.Result)
+    @router.post("/{document_id}/ai-preview", response_model=document_ai.Result | disclosure.Preview)
     def ai_preview(document_id: str, body: document_ai.Analysis, user=Depends(writer)):
         """Send one owned file's indexed text to the chosen provider with one-time consent."""
-        with engine.connect() as db:
+        with locked_write(engine) as db:
             doc = find(db, user["id"], document_id)
             if doc["index_revision"] != body.revision or doc["archived"] or json.loads(doc["unreadable_pages"]):
                 raise HTTPException(409)
             pages = {p: " ".join(json.loads(lines)) for p, lines in db.exec_driver_sql(
                 "SELECT page,sections FROM document_passage WHERE document_id=? ORDER BY page", (document_id,))}
             provider = resolve(db, user["id"], body)
+            if not pages or sum(map(len, pages.values())) > 100000:
+                raise HTTPException(422)
+            approved = disclosure.authorize(db, user, provider, "Analyse document text",
+                                            document_ai.evidence(provider, pages), document_id, clock)
+        if isinstance(approved, disclosure.Preview):
+            return approved
         result = document_ai.analyze(provider, pages)
         with engine.connect() as db:
+            disclosure.recheck(db, user["id"], approved)
             if find(db, user["id"], document_id)["index_revision"] != body.revision:
                 raise HTTPException(409)
             seen = {" ".join(label.casefold().split()) for label, in db.exec_driver_sql(

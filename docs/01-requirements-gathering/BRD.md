@@ -178,7 +178,7 @@ The [implementation plan](../04-develop/m2-implementation-plan.md) sequences all
 
 ## M3 planning addendum
 
-**Financial intelligence and personalization · 24 December 2026 · Proposed for review.** This addendum preserves the frozen v0.6 baseline, BR-16, and the 66 existing M1/M2 stories. M3 has no delivery date, budget or implementation approval. The [M3 stories and acceptance cases](../02-plan/m3-user-stories.md) use the proposal IDs below. The [delivery plan](../02-plan/README.md#current-milestone-progress) tracks the previous milestones.
+**Financial intelligence and personalization · 24 December 2026 · Proposed for review.** This addendum preserves the frozen v0.6 baseline, BR-16, and the 66 existing M1/M2 stories. Only [P0 implementation](../04-develop/m3-p0.md) has been authorized. Delivery dates, budget and remaining M3 scope are open. The [M3 stories and acceptance cases](../02-plan/m3-user-stories.md) use the proposal IDs below. The [delivery plan](../02-plan/README.md#current-milestone-progress) tracks the previous milestones.
 
 ### Business outcome
 

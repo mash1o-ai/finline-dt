@@ -212,7 +212,7 @@ Keep a single application and local durable job table for the offline SQLite POC
 
 ## M3 architecture
 
-M3 is an additive design proposal for the [ranked financial guidance backlog](../02-plan/m3-user-stories.md#ranked-delivery-backlog). M0, M1, and M2 above remain the compatibility baseline. The implementation prerequisite is an M2 exit review covering pending tracker evidence, the hosted-deletion exception, and Docker startup and sign-in verification. M3 approval remains separate.
+M3 is an additive design proposal for the [ranked financial guidance backlog](../02-plan/m3-user-stories.md#ranked-delivery-backlog). M0, M1, and M2 above remain the compatibility baseline. The implementation prerequisite is an M2 exit review covering pending tracker evidence, the hosted-deletion exception, and Docker startup and sign-in verification. P0 implementation was authorized separately. [P0 controls](../04-develop/m3-p0.md) gate both offline inference and hosted disclosure at the API. M2 exit checks remain open for release.
 
 ### System boundaries
 

@@ -69,7 +69,7 @@ export function Chart({ title, labels, series }: {
     </li>)}</ul>}
     {labels.length > 0 && <p className="chart-period">{labels[0]}{labels.length > 1 && ' to ' + labels.at(-1)}</p>}
     <div className="data-block"><h4>View {title.toLowerCase()} data</h4>
-      <div className="forecast-table"><table><caption>{title} in INR</caption>
+      <div className="forecast-table" tabIndex={0} role="region" aria-label={title+" data"}><table><caption>{title} in INR</caption>
         <thead><tr><th scope="col">Period</th>{series.map(line => <th scope="col" key={line.label}>{line.label}</th>)}</tr></thead>
         <tbody>{labels.map((label, index) => <tr key={index}><th scope="row">{label}</th>
           {series.map(line => <td key={line.label}>{line.values[index] === null ? 'Missing' : money(line.values[index])}</td>)}

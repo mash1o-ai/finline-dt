@@ -6,8 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, SecretStr
 from typing import Literal
 
-from . import document_ai
-from .families import mutation_identity
+from . import document_ai, disclosure
+from secrets import token_hex
+from .families import locked_write, mutation_identity
 
 
 class PublicProfile(BaseModel):
@@ -51,6 +52,31 @@ def router(engine, identity, origin):
     api = APIRouter(prefix="/api/v1/hosted-model", tags=["Model settings"])
     writer = mutation_identity(identity, origin)
 
+    @api.get("/mode", response_model=disclosure.Mode)
+    def read_mode(user=Depends(identity)):
+        with engine.connect() as db:
+            return {"mode": disclosure.mode(db, user["id"])}
+
+    @api.put("/mode", response_model=disclosure.Mode)
+    def set_mode(body: disclosure.Mode, user=Depends(writer)):
+        """Change processing preference and revoke any outstanding approval."""
+        with locked_write(engine) as db:
+            db.exec_driver_sql(
+                "INSERT INTO ai_control(owner_id,mode,version) VALUES (?,?,?) ON CONFLICT(owner_id) "
+                "DO UPDATE SET mode=excluded.mode,version=excluded.version,pending=NULL,expires=NULL",
+                (user["id"], body.mode, token_hex(16)))
+            db.exec_driver_sql("DELETE FROM model_consent WHERE profile_id IN "
+                               "(SELECT id FROM model_profile WHERE owner_id=?)", (user["id"],))
+            db.exec_driver_sql("UPDATE model_profile SET access_version=access_version+1 WHERE owner_id=?",
+                               (user["id"],))
+        return body
+
+    @api.delete("/preview", status_code=204)
+    def cancel_preview(user=Depends(writer)):
+        """Withdraw the outstanding disclosure for this account."""
+        with locked_write(engine) as db:
+            db.exec_driver_sql("UPDATE ai_control SET pending=NULL,expires=NULL WHERE owner_id=?", (user["id"],))
+
     @api.get("", response_model=ProfileState)
     def read(user=Depends(identity)):
         with engine.connect() as db:
@@ -62,7 +88,8 @@ def router(engine, identity, origin):
         if body.api_key is None:
             raise HTTPException(422, "Enter the provider API key")
         encrypted = cipher().encrypt((user["id"] + "\n" + body.api_key.get_secret_value()).encode())
-        with engine.begin() as db:
+        with locked_write(engine) as db:
+            disclosure.invalidate(db, user["id"])
             db.exec_driver_sql(
                 "INSERT INTO hosted_model (owner_id,provider,model,credential) VALUES (?,?,?,?) "
                 "ON CONFLICT (owner_id) DO UPDATE SET provider=excluded.provider,model=excluded.model,"
@@ -72,7 +99,8 @@ def router(engine, identity, origin):
 
     @api.delete("", status_code=204)
     def clear(user=Depends(writer)):
-        with engine.begin() as db:
+        with locked_write(engine) as db:
+            disclosure.invalidate(db, user["id"])
             db.exec_driver_sql("DELETE FROM hosted_model WHERE owner_id=?", (user["id"],))
 
     return api

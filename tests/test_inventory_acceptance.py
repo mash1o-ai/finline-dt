@@ -20,9 +20,9 @@ class InventoryAcceptanceTest(TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         path = Path(stack.enter_context(TemporaryDirectory())) / "inventory.sqlite"
-        now = datetime(2026, 12, 16, tzinfo=UTC).timestamp()
+        self.now = datetime(2026, 12, 16, tzinfo=UTC).timestamp()
         migrate(path)
-        self.app = create_app(path, clock=lambda: now)
+        self.app = create_app(path, clock=lambda: self.now)
         self.clients, self.users = {}, {}
         for username in ("owner", "admin", "outsider"):
             provision(path, username, PASSWORD)
@@ -328,6 +328,89 @@ class InventoryAcceptanceTest(TestCase):
         result = self.call("POST", "/documents/"+pdf["id"]+"/questions", query)
         self.assertEqual(result["citations"][0]["page"], 2)
 
+    def preview(self, url, body):
+        return self.call("POST", url, dict(body, allow_once=False, preview_only=True))
+
+    def approved(self, url, body, expected=200):
+        preview = self.preview(url, body)
+        return self.call("POST", url, dict(body, approval=preview["approval"]), expected)
+
+    def test_processing_choice(self):
+        from unittest.mock import patch
+        mode = "/hosted-model/mode"
+        url = "/assistant/chat-preview"
+        body = dict(provider="claude", model="sample", api_key="example-key", allow_once=True, question="Help")
+        self.assertEqual(self.call("GET", mode)["mode"], "local")
+        doc = self.upload_statement(self.item("Home", "liability", "Home loan"))
+        question = self.question_setup(doc)
+        with patch("backend.app.document_ai.provider_json", return_value={"answer":"Hello"}) as send:
+            self.call("POST", url, body, 403)
+            self.call("PUT", mode, {"mode":"hosted"})
+            self.assertEqual(self.call("GET", mode, user="admin")["mode"], "local")
+            self.call("POST", url, body, 403)
+            pending = self.preview(url, body)
+            self.assertNotIn(body["api_key"], str(pending))
+            confirm = dict(body, approval=pending["approval"])
+            self.call("POST", url, dict(confirm, question="Changed"), 409)
+            self.call("DELETE", "/hosted-model/preview", expected=204)
+            self.call("POST", url, confirm, 409)
+            confirm = dict(body, approval=self.preview(url, body)["approval"])
+            self.now += 301
+            self.call("POST", url, confirm, 409)
+            confirm = dict(body, approval=self.preview(url, body)["approval"])
+            self.call("PUT", mode, {"mode":"disabled"})
+            self.call("POST", url, confirm, 403)
+            self.call("POST", "/documents/"+doc["id"]+"/questions", question, 403)
+            cash = self.item("Reserve", "account", "Cash")
+            self.value(cash, 12345)
+            self.assertEqual(self.call("GET", "/instruments/"+cash["id"])["amount_paise"], 12345)
+            self.call("GET", "/assistant/explain")
+            self.call("PUT", mode, {"mode":"hosted"})
+            self.call("POST", url, confirm, 409)
+            send.assert_not_called()
+            confirm = dict(body, approval=self.preview(url, body)["approval"])
+            self.call("POST", url, confirm)
+            self.call("POST", url, confirm, 409)
+            send.assert_called_once()
+            confirm = dict(body, approval=self.preview(url, body)["approval"])
+            def revoke(*args):
+                self.call("PUT", mode, {"mode":"disabled"})
+                return {"answer":"Do not return this"}
+            send.side_effect = revoke
+            self.call("POST", url, confirm, 409)
+
+    def test_model_replay(self):
+        """IN-loan-v1 · retrieval-v1 · brief and detailed, synthetic only."""
+        family = "/families/" + self.call("POST", "/families", {"name":"Family"}, 201, user="admin")["id"]
+        self.join(family)
+        loan = self.item("Home", "liability", "Home loan")
+        self.value(loan, 1200000)
+        cash = self.item("Reserve", "account", "Cash")
+        self.value(cash, 750000)
+        self.event(cash, "bill", 500000, due="2026-12-25")
+        grant = family+"/grants/"+loan["id"]
+        self.call("PUT", grant, self.call("GET", grant))
+        doc = self.upload_statement(loan, b"Terms\fEMI: INR 5,000")
+        path = "/documents/"+doc["id"]
+        for model in ("brief", "detailed"):
+            with self.subTest(profile=model):
+                body = self.question_setup(doc, model)
+                answer = self.call("POST", path+"/questions", body)
+                self.assertEqual(answer["model"], model)
+                self.assertEqual(answer["missing"], ["Early closure fee"])
+                cite, = answer["citations"]
+                self.assertEqual((cite["page"], cite["text"]), (2, "EMI: INR 5,000"))
+                other = self.question_setup(doc, model, user="admin")
+                self.call("POST", path+"/questions", other, 404, user="admin")
+                self.call("GET", path+"/citations/"+cite["id"], expected=404, user="admin")
+                result = self.call("POST", "/model-profiles/"+body["profile_id"]+"/consents",
+                                   dict(decision="allow_once", scope="record", resource_id=loan["id"]))
+                self.assertEqual(result["facts"], {"value_paise":1200000})
+                forecast = self.call("POST", "/model-profiles/"+body["profile_id"]+"/consents",
+                                     dict(decision="allow_once", scope="forecast"))["facts"]
+                self.assertEqual((forecast["opening_paise"], forecast["closing_paise"]), (750000, 250000))
+                print(f"IN-loan-v1 {model}-v1 retrieval-v1 amounts/citations/omissions/isolation passed")
+
     def test_private_chat(self):
         from unittest.mock import patch
         item = self.item("Home", "asset", "Property", notes="Do not send")
@@ -340,6 +423,7 @@ class InventoryAcceptanceTest(TestCase):
         old = dict(observed_on=payload["observed_on"], amount_paise=750000)
         self.call("POST", path, dict(payload, expected=old, amount_paise=800000), 201)
         self.call("POST", path, dict(payload, expected=old, amount_paise=900000), 409)
+        self.call("PUT", "/hosted-model/mode", {"mode":"hosted"})
         url = "/assistant/chat-preview"
         config = dict(provider="claude", model="sample", api_key="example-key", allow_once=True,
                       question="What is the value?", instrument_id=item["id"])
@@ -347,12 +431,12 @@ class InventoryAcceptanceTest(TestCase):
             self.call("POST", url, config, 404, user="outsider")
             self.call("POST", url, dict(config, allow_once=False), 403)
             provider.assert_not_called()
-            self.assertEqual(self.call("POST", url, config), {"answer":"Example", "sources":[]})
+            self.assertEqual(self.approved(url, config), {"answer":"Example", "sources":[]})
             prompt = provider.call_args.args[2]
             self.assertIn("800000", prompt)
             self.assertNotIn("Do not send", prompt)
             self.assertNotIn("example-key", prompt)
-            self.call("POST", url, dict(config, instrument_id=None))
+            self.approved(url, dict(config, instrument_id=None))
             self.assertNotIn("800000", provider.call_args.args[2])
         self.assertEqual(len(self.call("GET", path)), 2)
 
@@ -361,6 +445,7 @@ class InventoryAcceptanceTest(TestCase):
         from unittest.mock import patch
         from cryptography.fernet import Fernet
 
+        self.call("PUT", "/hosted-model/mode", {"mode":"hosted"})
         url = "/hosted-model"
         config = dict(provider="claude", model="example", api_key="example-test-key", allow_once=False)
         import json
@@ -392,7 +477,7 @@ class InventoryAcceptanceTest(TestCase):
             with patch("backend.app.document_ai.provider_json", return_value={"answer": "It is ₹4,500.", "refs": [1]}) as provider:
                 self.call("POST", "/assistant/chat-preview", dict(request, allow_once=False), 403)
                 provider.assert_not_called()
-                answer = self.call("POST", "/assistant/chat-preview", request)
+                answer = self.approved("/assistant/chat-preview", request)
                 self.assertEqual(answer["sources"][0]["document_id"], doc["id"])
                 self.assertEqual(answer["sources"][0]["page"], 1)
                 args = provider.call_args.args
@@ -403,7 +488,7 @@ class InventoryAcceptanceTest(TestCase):
                 mixed = dict(request, question="What is my renewal premium and Salary reserve?",
                              include_finances=True)
                 self.call("POST", "/assistant/chat-preview", dict(mixed, instrument_id=shared["id"]), 404)
-                self.call("POST", "/assistant/chat-preview", mixed)
+                self.approved("/assistant/chat-preview", mixed)
                 prompt = provider.call_args.args[2]
                 snapshot = json.loads(prompt)["finances"]
                 self.assertEqual(snapshot["position"]["net_worth_paise"], 288000)
@@ -412,8 +497,12 @@ class InventoryAcceptanceTest(TestCase):
                 self.assertNotIn("Shared admin fund", prompt)
                 self.assertNotIn("hidden-ledger-note", prompt)
                 self.assertNotIn("9999", prompt)
+                pending = self.preview("/assistant/chat-preview", mixed)
+                self.assertEqual(pending["evidence"], json.loads(prompt))
                 self.value(cash, 300000, day="2026-12-16")
-                self.call("POST", "/assistant/chat-preview", mixed)
+                self.call("POST", "/assistant/chat-preview", dict(mixed, approval=pending["approval"]), 409)
+                self.assertEqual(provider.call_count, 2)
+                self.approved("/assistant/chat-preview", mixed)
                 self.assertEqual(json.loads(provider.call_args.args[2])["finances"]["position"]["net_worth_paise"], 300000)
             self.call("DELETE", url, expected=204)
             self.call("POST", "/assistant/chat-preview", request, 409)
@@ -422,6 +511,7 @@ class InventoryAcceptanceTest(TestCase):
         import json
         from unittest.mock import patch
         doc = self.upload_statement(self.item("Primary", "account"), b"EPF balance 120.00 on 2025-01-01")
+        self.call("PUT", "/hosted-model/mode", {"mode":"hosted"})
         path = "/documents/" + doc["id"] + "/ai-preview"
         config = dict(api_key="fake-test-key", provider="openai", model="example",
                       revision=doc["index_revision"], allow_once=True)
@@ -436,7 +526,7 @@ class InventoryAcceptanceTest(TestCase):
             response = connect.return_value.getresponse.return_value
             response.status = 200
             response.read.return_value = json.dumps({"choices":[{"message":{"content":payload}}]}).encode()
-            result = self.call("POST", path, config)
+            result = self.approved(path, config)
             self.assertEqual(connect.call_args.args[0], "api.openai.com")
             self.assertEqual(connect.return_value.request.call_args.args[3]["Authorization"], "Bearer fake-test-key")
             self.assertNotIn(config["api_key"], str(result))
@@ -447,15 +537,15 @@ class InventoryAcceptanceTest(TestCase):
                         initial_valuation=dict(amount_paise=12000, observed_on="2025-01-01"))
             self.call("POST", "/instruments", item, 201)
             self.call("POST", "/instruments", dict(item, label=" epf "), 409)
-            self.assertTrue(self.call("POST", path, config)["items"][0]["duplicate"])
+            self.assertTrue(self.approved(path, config)["items"][0]["duplicate"])
             response.read.return_value = json.dumps({"content":[{"type":"text","text":payload}]}).encode()
-            result = self.call("POST", path, dict(config, provider="claude", question="What is my EPF balance?"))
+            result = self.approved(path, dict(config, provider="claude", question="What is my EPF balance?"))
             self.assertEqual(connect.call_args.args[0], "api.anthropic.com")
             self.assertEqual(connect.return_value.request.call_args.args[3]["x-api-key"], config["api_key"])
             self.assertEqual(result["answer"], "120.00")
             self.assertEqual(result["items"], [])
             response.read.return_value = b'{}'
-            self.call("POST", path, config, 503)
+            self.approved(path, config, 503)
 
     def test_nsdl_layout(self):
         from backend.app.statement import nsdl_positions

@@ -4,6 +4,7 @@ import json
 from typing import Literal
 from uuid import uuid4
 
+from . import disclosure
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict
 
@@ -130,6 +131,8 @@ def profiles_router(engine, identity, clock, origin):
         actor = user["id"]
         with locked_write(engine) as db:
             profile = owned(db, actor, profile_id)
+            if body.action in ("test", "activate"):
+                disclosure.require_local(db, actor)
             if body.action == "test":
                 try:
                     explain(profile.model, dict(opening_paise=100, closing_paise=200))
@@ -171,6 +174,7 @@ def profiles_router(engine, identity, clock, origin):
             facts = {}
             message = "Access revoked." if body.decision == "revoke" else "Sharing declined."
             if body.decision == "allow_once":
+                disclosure.require_local(db, actor)
                 if profile.model == "hosted-demo":
                     raise HTTPException(403)
                 facts = snapshot(db, actor, body, datetime.fromtimestamp(clock(), UTC).date())

@@ -12,6 +12,7 @@ from urllib.parse import urlencode, urlsplit
 from uuid import uuid4
 from xml.etree import ElementTree
 
+from . import disclosure
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, HttpUrl
 
@@ -21,7 +22,6 @@ from .calendar_planning import HORIZON_DAYS, materialize, scheduled_dates
 from .families import locked_write, mutation_identity
 from .forecast import make_forecast
 from .inventory import Label, PositiveMoney, INSTRUMENTS
-from .storage import begin_snapshot
 
 
 class Subscription(BaseModel, extra="forbid"):
@@ -264,13 +264,21 @@ def impact_router(engine,identity,clock,origin):
     def news(offers: bool = False, user=Depends(writer)):
         return india_news(datetime.fromtimestamp(clock(),UTC).date(), offers)
 
-    @router.post("/impact-preview",response_model=Review)
+    @router.post("/impact-preview",response_model=Review | disclosure.Preview)
     def impact(body:Plan,user=Depends(writer)):
-        if body.provider and not body.provider.allow_once:
-            raise HTTPException(403)
-        with engine.connect() as db:
-            begin_snapshot(db)
+        with locked_write(engine) as db:
             facts,tips=compare(db,user["id"],datetime.fromtimestamp(clock(),UTC).date(),body)
             provider = resolve(db, user["id"], body.provider) if body.provider else None
-        return Review(facts=facts,tips=tips,perspectives=perspectives(provider,facts) if provider else {})
+            if not provider:
+                return Review(facts=facts, tips=tips, perspectives={})
+            approved = disclosure.authorize(db, user, provider, "Review impact (two requests)", facts,
+                                            body.model_dump(exclude={"provider"}), clock)
+        if isinstance(approved, disclosure.Preview):
+            return approved
+        answers = perspectives(provider, facts)
+        with engine.connect() as db:
+            disclosure.recheck(db, user["id"], approved)
+            if compare(db, user["id"], datetime.fromtimestamp(clock(), UTC).date(), body)[0] != facts:
+                raise HTTPException(409)
+        return Review(facts=facts, tips=tips, perspectives=answers)
     return router

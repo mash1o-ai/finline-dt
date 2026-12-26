@@ -1,5 +1,7 @@
 # M2 Swagger review guide
 
+**M3 branch update.** [Processing mode and mandatory disclosure preview](m3-p0.md#api-and-storage) supersede the one-step hosted requests below.
+
 **Design draft · 22 December 2026.** [OpenAPI 3.0.3 YAML](../03-design/m2-openapi.yaml) describes 28 proposed operations on 24 paths. Use a local Swagger viewer in read-only mode with external validation disabled. The placeholder server uses the reserved `.invalid` domain. The 70 [M1 operations](m1-api.md) plus nineteen document, two scenario, five profile, four pricing, seven assistant, two asset grouping, five support and four personal ledger operations are served locally at `/api/docs` with JSON at `/api/openapi.json`.
 
 ## Local BR-05 pilot

@@ -9,7 +9,7 @@ type Source={document_id:string;name:string;page:number;text:string}
 type Turn={question:string;reply:string;sources?:Source[]}
 type Projection={gap_date:string|null;gap_paise:number|null;missing:string[];duplicates:string[]}
 export function Chat({session,navigate,onSessionExpired}:Props){
-  const {config}=useContext(AI)
+  const {config,review}=useContext(AI)
   const [data,load]=useState<Snapshot>()
   const [turns,update]=useState<Turn[]>([])
   const log=useRef<HTMLDivElement>(null)
@@ -18,8 +18,17 @@ export function Chat({session,navigate,onSessionExpired}:Props){
   const [question,type]=useState('')
   const [field,choose]=useState('')
   const [pending,preview]=useState<Edit>()
-  const [error,fail]=useState('')
   const [busy,wait]=useState(false)
+  const heading=useRef<HTMLHeadingElement>(null)
+  const message=useRef<HTMLInputElement>(null)
+  const reviewing=useRef(false)
+  useEffect(()=>{
+    if(busy)return
+    if(pending)heading.current?.focus()
+    else if(reviewing.current)message.current?.focus()
+    reviewing.current=!!pending
+  },[pending,busy])
+  const [error,fail]=useState('')
   const [includeFinances,setIncludeFinances]=useState(false)
   const [searchDocuments,setSearchDocuments]=useState(false)
   const headers={'Content-Type':'application/json','X-CSRF-Token':session.csrf_token}
@@ -56,8 +65,10 @@ export function Chat({session,navigate,onSessionExpired}:Props){
     preview(undefined)
     void run(async()=>{
       if(hosted&&config){
-        const result=await request<{answer:string;sources:Source[]}>('/assistant/chat-preview',{method:'POST',headers,
-          body:JSON.stringify({...config,question:q,include_finances:includeFinances,search_documents:searchDocuments,allow_once:true,instrument_id:current&&isItem(current)?current.id:null})})
+        const result=await review<{answer:string;sources:Source[]}>('/assistant/chat-preview',{
+          question:q,include_finances:includeFinances,search_documents:searchDocuments,
+          instrument_id:current&&isItem(current)?current.id:null},config)
+        if(!result)return
         tell(q,'AI answer · '+result.answer+'\nNo changes made.',result.sources)
       }else{
         const snapshot=await refresh()
@@ -112,7 +123,7 @@ export function Chat({session,navigate,onSessionExpired}:Props){
     {error&&<div><p role="alert">{error}</p><button disabled={busy} onClick={()=>void run(refresh)}>Refresh records</button></div>}
     {busy&&<p role="status">Checking…</p>}
     {pending?<article className="panel">
-      <h3>Review correction</h3><p>{pending.description}</p>
+      <h3 ref={heading} tabIndex={-1}>Review correction</h3><p>{pending.description}</p>
       <p>Changes may affect forecasts and existing shared views. A new valuation keeps earlier observations.</p>
       <div className="actions"><button disabled={busy} onClick={()=>void run(async()=>{
         await request(pending.path,{method:pending.method,headers,body:JSON.stringify(pending.body)})
@@ -144,7 +155,7 @@ export function Chat({session,navigate,onSessionExpired}:Props){
         <button disabled={busy}>Preview correction</button>
       </form>}
       <form onSubmit={e=>{e.preventDefault();ask(question)}}>
-        <label>Your message<input value={question} onChange={e=>type(e.target.value)} disabled={busy} maxLength={1000} required placeholder="What is my net worth?"/></label>
+        <label>Your message<input ref={message} value={question} onChange={e=>type(e.target.value)} disabled={busy} maxLength={1000} required placeholder="What is my net worth?"/></label>
         <button disabled={busy||!question.trim()}>Send locally</button>
         {config?<><label><input type="checkbox" checked={includeFinances}
           onChange={e=>setIncludeFinances(e.target.checked)}/>Include my current finances</label>

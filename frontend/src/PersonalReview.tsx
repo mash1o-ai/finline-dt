@@ -92,7 +92,7 @@ export function PersonalReview(props:Props){
 }
 
 function Planner({topic,plans,today,csrf,expired}:Props&{topic:Topic}){
-  const {config}=useContext(AI)
+  const {config,review:share}=useContext(AI)
   const [result,show]=useState<Result>()
   const [last,remember]=useState<object>()
   const [busy,wait]=useState(false)
@@ -111,8 +111,10 @@ function Planner({topic,plans,today,csrf,expired}:Props&{topic:Topic}){
   }
   function review(body:object,hosted=false){
     void run(async()=>{
-      const data=await request<Result>('/assistant/impact-preview',{method:'POST',headers,body:JSON.stringify({
-        ...body,provider:hosted?{...config,allow_once:true}:null})})
+      const path='/assistant/impact-preview'
+      const data=hosted&&config?await share<Result>(path,body,config,true):
+        await request<Result>(path,{method:'POST',headers,body:JSON.stringify({...body,provider:null})})
+      if(!data)return
       remember(body);show(data)
     })
   }

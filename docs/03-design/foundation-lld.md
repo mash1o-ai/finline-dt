@@ -273,7 +273,7 @@ Add schema in dependency order with one Alembic head. Test empty and populated S
 
 ## M3 module design
 
-These proposed contracts extend the existing implementation. The paths and records below are design names for review. Existing API paths, response fields, identifiers, sessions and write rules retain their published behavior. Use [ranked M3 stories](../02-plan/m3-user-stories.md#ranked-delivery-backlog) for implementation order.
+These proposed contracts extend the existing implementation. The paths and records below are design names for review. The [P0 contract](../04-develop/m3-p0.md#api-and-storage) adds account processing settings and a mandatory preview before any hosted call. Existing manual paths retain their published behavior. Use [ranked M3 stories](../02-plan/m3-user-stories.md#ranked-delivery-backlog) for implementation order.
 
 | Ranks | Proposed module and screen | Request and storage behavior |
 | --- | --- | --- |

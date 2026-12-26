@@ -3,18 +3,33 @@ import {ApiError,request,SessionError,type Session} from './api'
 import {TaskDialog} from './TaskDialog'
 import {money} from './Dashboard'
 
+import {Disclosure,reviewer,type Pending,type ReviewRequest} from './Disclosure'
+
+type Mode='disabled'|'local'|'hosted'
 type Config = {provider:string; model:string; api_key?:string}
 type Source = {page:number;quote:string}
 type Item = Source & {label:string;category:string;kind:string;duplicate:boolean;amount_paise:number|null;observed_on:string|null}
 type Review = {answer:string;sources:Source[];items:Item[]}
 export const AI = createContext<{
-  config?:Config; set:(value?:Config)=>void; persist:(value?:Config)=>Promise<void>
-}>({set:()=>{},persist:async()=>{}})
+  unavailable?:boolean; mode?:Mode; choose:(value:Mode)=>Promise<void>; review:ReviewRequest
+  stored?:Config; config?:Config; set:(value?:Config)=>void; persist:(value?:Config)=>Promise<void>
+}>({choose:async()=>{},review:async()=>undefined,set:()=>{},persist:async()=>{}})
 
 export function AIProvider({children,session}:{children:React.ReactNode;session:Session}){
+  const [unavailable,setUnavailable]=useState(false)
+  const [mode,select]=useState<Mode>()
+  const [pending,open]=useState<Pending>()
+  async function choose(mode:Mode){
+    await request('/hosted-model/mode',{method:'PUT',body:JSON.stringify({mode}),
+      headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf_token}})
+    select(mode)
+  }
   const [config,set] = useState<Config>()
   useEffect(()=>{
     const controller=new AbortController()
+    request<{mode:Mode}>('/hosted-model/mode',{signal:controller.signal})
+      .then(data=>{if(!controller.signal.aborted)select(data.mode)})
+      .catch(()=>{if(!controller.signal.aborted)setUnavailable(true)})
     request<{profile:Config|null}>('/hosted-model',{signal:controller.signal})
       .then(({profile})=>{if(!controller.signal.aborted)set(profile??undefined)})
       .catch(()=>{})
@@ -32,11 +47,18 @@ export function AIProvider({children,session}:{children:React.ReactNode;session:
       set(undefined)
     }
   }
-  return <AI.Provider value={{config,set,persist}}>{children}</AI.Provider>
+  return <AI.Provider value={{unavailable,mode,choose,stored:config,config:mode==='hosted'?config:undefined,
+    set,persist,review:reviewer(session.csrf_token,open)}}>
+    {children}
+    {pending&&<Disclosure preview={pending.preview} finish={accepted=>{
+      open(undefined)
+      pending.finish(accepted)
+    }}/>}
+  </AI.Provider>
 }
 
 export function ProviderSettings(){
-  const {config,set,persist}=useContext(AI)
+  const {stored:config,set,persist,mode,choose,unavailable}=useContext(AI)
   const [busy,wait]=useState(false)
   const [error,fail]=useState('')
   async function change(value?:Config){
@@ -45,7 +67,23 @@ export function ProviderSettings(){
     catch{fail('Unable to save AI settings. For a local install, check FINLIFE_AI_ENCRYPTION_KEY on the backend.')}
     finally{wait(false)}
   }
+  if(unavailable)return <p role="alert">AI settings could not be verified. Reload before using AI. Manual entry and reports remain available.</p>
   return <section>
+    <label>AI processing
+      <select disabled={busy||!mode} value={mode??''} onChange={event=>{
+        wait(true);fail('')
+        choose(event.target.value as Mode).catch(()=>fail('Could not save your choice. Try again.')).finally(()=>wait(false))
+      }}>
+        {!mode&&<option value="">Checking settings…</option>}
+        <option value="local">Local only</option>
+        <option value="hosted">Hosted with approval</option>
+        <option value="disabled">AI off</option>
+      </select>
+    </label>
+    <p role="status">{mode==='disabled'?'AI is off. Manual entry and reports remain available.':
+      mode==='local'?'Offline summaries only. No data goes to a provider.':
+      mode==='hosted'?'Review the data before each request. Offline summaries are paused.':''}</p>
+    {(mode==='hosted'||config)&&<>
     <h3>Document AI · optional</h3>
     <p>A saved model is available in Chat and Documents after sign-in. The server encrypts the key. You approve each request before any data is sent to the provider.</p>
     {config ? <>
@@ -68,6 +106,7 @@ export function ProviderSettings(){
       <button disabled={busy}>Save to my account</button>
       <button value="tab" disabled={busy}>Use in this tab</button>
     </form>}
+    </>}
     {error&&<p role="alert">{error}</p>}
   </section>
 }
@@ -75,7 +114,7 @@ export function ProviderSettings(){
 export function DocumentAI({id,revision,csrf,expired,refresh}:{
   id:string;revision:string;csrf:string;expired:()=>void;refresh:()=>void
 }){
-  const {config}=useContext(AI)
+  const {config,review}=useContext(AI)
   const [result,show]=useState<Review>()
   const [busy,wait]=useState(false)
   const [message,set]=useState('')
@@ -94,8 +133,7 @@ export function DocumentAI({id,revision,csrf,expired,refresh}:{
         mark(prev=>[...prev,item.label]);refresh()
       }else{
         show(undefined)
-        show(await request<Review>('/documents/'+id+'/ai-preview',{method:'POST',headers,
-          body:JSON.stringify({...config,revision,question:question.trim(),allow_once:true})}))
+        show(await review<Review>('/documents/'+id+'/ai-preview',{revision,question:question.trim()},config))
       }
     }catch(e){
       if(e instanceof SessionError)return expired()

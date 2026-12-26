@@ -1,4 +1,4 @@
-import {ProviderSettings} from "./DocumentAI"
+import {AI,ProviderSettings} from "./DocumentAI"
 import { TaskDialog } from './TaskDialog'
 import React, {useEffect,useState} from 'react'
 import {request,SessionError} from './api'
@@ -17,6 +17,7 @@ const labels:Record<string,string> = {
 const base = '/model-profiles'
 
 export function ModelSettings({csrf,expired}:{csrf:string;expired:()=>void}) {
+  const {mode}=React.useContext(AI)
   const [version,refresh] = useState(0)
   const [profiles,setProfiles] = useState<Profile[]>([])
   const [open,setOpen] = useState(false)
@@ -72,6 +73,7 @@ export function ModelSettings({csrf,expired}:{csrf:string;expired:()=>void}) {
   }
   return <TaskDialog onActive={active =>{setOpen(active);setAnswer(undefined);setMessage('');setError('')}} title="AI models and privacy">
     <ProviderSettings/>
+    {mode==='local'&&<>
     <h3>Offline summaries</h3>
     <p role="status">{message}</p>
     {error && <p role="alert">{error}</p>}
@@ -120,5 +122,6 @@ export function ModelSettings({csrf,expired}:{csrf:string;expired:()=>void}) {
       <strong>{names[answer.model]}</strong><p>{answer.summary}</p>
       {Object.entries(answer.facts).map(([key,n])=><p key={key}>{labels[key]} · {key.endsWith('_paise')?money(n):n}</p>)}
     </article>}
+    </>}
   </TaskDialog>
 }

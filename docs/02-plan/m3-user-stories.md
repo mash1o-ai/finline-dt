@@ -1,12 +1,12 @@
 # M3 user stories
 
-**Planning draft · 26 December 2026.** The [BRD addendum](../01-requirements-gathering/BRD.md#m3-planning-addendum) defines scope, priorities, safeguards and BR dependencies. This is the proposal backlog for 38 stories across eight slices. All cases below are planned and unexecuted. Implementation requires separate approval.
+**Planning draft · 26 December 2026.** The [BRD addendum](../01-requirements-gathering/BRD.md#m3-planning-addendum) defines scope, priorities, safeguards and BR dependencies. This is the proposal backlog for 38 stories across eight slices. Ranks 1–4 were authorized for implementation. See [P0 implementation and tests](../04-develop/m3-p0.md). Ranks 5–38 remain planned.
 
 Each story has a matching test case. In US-M3-06-02, 06 means capability M3-06 and 02 means its second story. The Rank column defines the proposed implementation order. Code 00 covers the common prerequisite. Preserve the [M2 stories](m2-user-stories.md) and [approved delivery tracker](completion-tracker.csv). After scope approval, map the accepted proposals into the delivery tracker and regenerate the Linear export together. No delivery dates or issue assignments are assumed.
 
 ## Branch and baseline
 
-The branch `phase-3-financial-guidance` starts from M2 commit `20d0fe4`. Reuse the owner-scoped financial ledger, personal and family mind maps, reviewed imports, persistent AI settings, private document search, personal financial context in chat, short-horizon forecasts, and purchase evidence. The M2 tracker still records 24 stories as in progress. Reconcile their acceptance evidence, record the hosted deletion exception, and complete a Docker startup and sign-in check on a host with adequate disk before M3 implementation approval.
+The branch `phase-3-financial-guidance` starts from M2 commit `20d0fe4`. Reuse the owner-scoped financial ledger, personal and family mind maps, reviewed imports, persistent AI settings, private document search, personal financial context in chat, short-horizon forecasts, and purchase evidence. The M2 tracker still records 24 stories as in progress. Reconcile their acceptance evidence, record the hosted deletion exception, and complete a Docker startup and sign-in check on a host with adequate disk before release sign-off.
 
 ## Ranked delivery backlog
 
