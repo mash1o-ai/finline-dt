@@ -1,4 +1,4 @@
-import {Batch} from './Batch'
+import {Batch,Scan} from './Batch'
 import {BankCredits} from './GuidedEntry'
 import {DocumentAI} from "./DocumentAI"
 import { TaskDialog } from './TaskDialog'
@@ -99,6 +99,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
     {error && <p role="alert">{error}</p>}
     <p role="status">{busy?'Saving…':message}</p>
     <TaskDialog title="Import bank credits"><BankCredits items={items} csrf={session.csrf_token} saved={()=>refresh(n=>n+1)}/></TaskDialog>
+    <Scan items={items} csrf={session.csrf_token} reload={()=>refresh(n=>n+1)}/>
     <Batch items={items} csrf={session.csrf_token} reload={()=>refresh(n=>n+1)}/>
     <CardPlanner plans={plans} csrf={session.csrf_token} expired={onSessionExpired}/>
     <Payslip items={items} csrf={session.csrf_token} saved={salarySaved} expired={onSessionExpired}/>
@@ -150,7 +151,7 @@ export function Documents({page,session,navigate,onSessionExpired}:Props) {
                 <li>Plain text (.txt) saved as UTF-8</li>
               </ul>
               <p>Up to 2 MB and 30 pages per file. Use one record per file.</p>
-              <p>Password-protected PDFs, image-only scans, photos, spreadsheets and Word documents are unsupported.</p>
+              <p>Password-protected PDFs and image-only scans require “Read a scan or protected PDF” (5 pages, 2 MB). Photos, spreadsheets and Word documents are unsupported.</p>
             </div>
             <label>Choose file<input type="file" name="file" accept=".txt,.pdf" aria-describedby="file-requirements" required/></label>
             <button>Upload and review</button>

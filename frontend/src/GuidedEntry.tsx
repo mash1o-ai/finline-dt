@@ -13,7 +13,49 @@ export function post<T>(path:string,csrf:string,body:object){
   return request<T>('/guidance/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body)})
 }
 
+type Recognition={
+  lang:string;processLocally:boolean;start:()=>void;abort:()=>void
+  onresult:(e:{results:{transcript:string;confidence:number}[][]})=>void
+  onerror:()=>void;onend:()=>void
+}
+function Voice({accept}:{accept:(text:string)=>void}){
+  const [lang,choose]=useState('en-IN')
+  const [message,say]=useState('')
+  const current=React.useRef<Recognition|null>(null)
+  React.useEffect(()=>()=>{current.current?.abort()},[])
+  function listen(){
+    const device=window as Window & {SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition}
+    const Speech=device.SpeechRecognition||device.webkitSpeechRecognition
+    const unavailable=()=>say('Local dictation unavailable. Type your entry below.')
+    try{
+      if(!Speech)return unavailable()
+      const mic=new Speech()
+      if(!('processLocally' in mic))return unavailable()
+      current.current?.abort()
+      current.current=mic
+      mic.processLocally=true
+      mic.lang=lang
+      mic.onerror=unavailable
+      mic.onend=()=>say(old=>old==='Listening…'?'Please repeat or type your entry.':old)
+      mic.onresult=e=>{
+        const result=e.results[0][0]
+        if(result.confidence<0.65){say('Unclear amount or frequency. Please repeat or type it.');return}
+        accept(result.transcript)
+        say('Check the transcript, amount and frequency before continuing.')
+      }
+      mic.start()
+      say('Listening…')
+    }catch{unavailable()}
+  }
+  return <>
+    <label>Dictation language<select value={lang} onChange={e=>choose(e.target.value)}><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी</option></select></label>
+    <button type="button" onClick={listen}>Dictate on device</button>
+    <p role="status">{message||'Include the item, amount and frequency. Example · वेतन डेढ़ लाख सालाना'}</p>
+  </>
+}
 function parse(line:string):Draft {
+  line=line.replace(/[०-९]/g,d=>String(d.charCodeAt(0)-2406)).replace(/डेढ़|डेढ|one (?:and a half|point five)/gi,"1.5").replace(/लाख/g," lakh").replace(/सालाना|वार्षिक/g," annual").replace(/मासिक/g," monthly").replace(/वेतन|सैलरी/g,"Salary").replace(/बीमा/g,"Insurance").replace(/एसआईपी/g,"SIP")
+  if(/crore|करोड़|weekly|daily|quarterly/i.test(line)||(/annual|yearly/i.test(line)&&/monthly/i.test(line)))throw Error("Clarify the amount and choose monthly or annual frequency.")
   const kind=['Salary','Home loan','SIP','Insurance'].find(k=>line.toLowerCase().includes(k.toLowerCase()))
   const value=line.match(/(?:₹|INR)?\s*([\d,]+(?:\.\d+)?)\s*(lakh|lac)?/i)
   if(!kind||!value||/-\s*(?:₹|INR)?\s*\d/.test(line))throw Error('Use a supported item and an INR amount on each line.')
@@ -56,10 +98,12 @@ export function GuidedEntry({items,csrf,saved}:Props){
     }finally{wait(false)}
   }
   return <form onChange={()=>show(undefined)} onSubmit={e=>{e.preventDefault();void submit(new FormData(e.currentTarget))}}>
+    {!rows.length&&<Voice accept={text=>describe(old=>old?old+"\n"+text:text)}/>}
     {!rows.length&&<label>One item per line · salary, home loan, SIP or insurance
       <textarea name="description" value={description} onChange={e=>describe(e.target.value)} required rows={6} placeholder={'₹95,000 monthly salary\n₹35 lakh home loan at 8.25% for 20 years\n₹10,000 monthly SIP\n₹24,000 annual insurance'}/></label>}
     {rows.map((r,i)=><fieldset key={i} disabled={busy}>
       <legend>{r.kind}</legend>
+      <p>Draft · {money(paise(r.amount))} · {r.frequency==="yearly"?"Annual":"Monthly"}</p>
       <label>Name<input name={'label'+i} defaultValue={r.label} required/></label>
       <label>Amount in INR<input name={'amount'+i} required defaultValue={r.amount} inputMode="decimal"/></label>
       <label>Frequency<select name={'frequency'+i} defaultValue={r.frequency}><option value="monthly">Monthly</option>

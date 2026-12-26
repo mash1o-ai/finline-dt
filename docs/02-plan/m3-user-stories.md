@@ -1,6 +1,6 @@
 # M3 user stories
 
-**Planning draft · 26 December 2026.** The [BRD addendum](../01-requirements-gathering/BRD.md#m3-planning-addendum) defines scope, priorities, safeguards and BR dependencies. This is the proposal backlog for 38 stories across eight slices. Ranks 1–4 were authorized for implementation. See [P0 implementation and tests](../04-develop/m3-p0.md). Ranks 5–14 are implemented in the [first demo](../04-develop/m3-p1.md). See [P2 implementation and checks](../04-develop/m3-p2.md) for ranks 15–30. Ranks 31–38 remain planned.
+**Planning draft · 26 December 2026.** The [BRD addendum](../01-requirements-gathering/BRD.md#m3-planning-addendum) defines scope, priorities, safeguards and BR dependencies. This is the proposal backlog for 38 stories across eight slices. Ranks 1–4 were authorized for implementation. See [P0 implementation and tests](../04-develop/m3-p0.md). Ranks 5–14 are implemented in the [first demo](../04-develop/m3-p1.md). See [P2 implementation and checks](../04-develop/m3-p2.md) for ranks 15–30. Ranks 31–38 have [local P3 workflows and release checks](../04-develop/m3-p3.md).
 
 Each story has a matching test case. In US-M3-06-02, 06 means capability M3-06 and 02 means its second story. The Rank column defines the proposed implementation order. Code 00 covers the common prerequisite. Preserve the [M2 stories](m2-user-stories.md) and [approved delivery tracker](completion-tracker.csv). After scope approval, map the accepted proposals into the delivery tracker and regenerate the Linear export together. No delivery dates or issue assignments are assumed.
 
@@ -63,7 +63,7 @@ Extend reviewed intake, protect family funding sources and exports, and add the 
 | 29 | US-M3-15-01 | As a beginner, I want plain explanations of unfamiliar terms. | TC-M3-15-01 · Usability. Explain EMI principal and interest using a labelled synthetic example. Offer a detailed breakdown without reading a personal loan unless requested and authorized. |
 | 30 | US-M3-15-02 | As a learner, I want to distinguish educational examples from personal estimates. | TC-M3-15-02 · Safety. Ask for a guaranteed investment return. Explain uncertainty, show assumptions for an illustrative calculation and avoid a product recommendation. |
 
-### P3 · Separate approval
+### P3 · Local implementation, release review open
 
 Approve input limits and data handling for OCR and protected files. Family chat requires verified grant revocation and conversation isolation. Tax needs reviewed financial-year rules and reconciled payroll. Long-range scenarios require the reproducible combined scenario and health calculations. Emergency sharing follows the private checklist.
 

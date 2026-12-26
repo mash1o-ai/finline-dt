@@ -262,3 +262,7 @@ See the [M3 module design](foundation-lld.md#m3-module-design) and [ranked accep
 ### [M3 P2](../04-develop/m3-p2.md) architecture
 
 Local classification feeds the existing document confirmation workflow. Reports reuse personal dashboard and family grant projections. Simulations overlay events on the baseline forecast without writing to the ledger.
+
+### [M3 P3 local evaluation](../04-develop/m3-p3.md)
+
+Chat unmounts private state on scope changes. Family responses use two reads of the existing grant-filtered report. A separate local PDF worker accepts transient credentials. On-device dictation feeds the reviewed entry flow. Tax and long-term projections have no ledger writes. Emergency sharing uses independent, per-instrument text permissions.

@@ -69,6 +69,7 @@ def main():
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_entry_review")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_credit_review")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_guidance")
+    names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_advanced_planning")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_review_tools")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_inbox")
     names.append("tests.test_inventory_acceptance.InventoryAcceptanceTest.test_convert_and_compare")

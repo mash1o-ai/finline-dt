@@ -346,6 +346,7 @@ def inventory_router(engine, identity, clock, preview_origin):
                 (*item_values(body), body.archived, instrument_id),
             )
             if body.archived or body.category != item["category"] or body.kind != item["kind"]:
+                connection.exec_driver_sql("DELETE FROM instruction_grant WHERE instrument_id=?", (instrument_id,))
                 connection.exec_driver_sql("DELETE FROM listing_binding WHERE instrument_id=?", (instrument_id,))
             if body.archived or body.category != item["category"]:
                 if body.archived or body.category not in {"asset", "investment"}:

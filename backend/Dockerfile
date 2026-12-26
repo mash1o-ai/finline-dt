@@ -1,5 +1,6 @@
 FROM ghcr.io/astral-sh/uv:0.13.9 AS uv
 FROM python:3.12-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr-eng tesseract-ocr-hin tesseract-ocr && rm -rf /var/lib/apt/lists/*
 # Mount build inputs read-only. Only the locked environment and runtime files
 # are installed, avoiding repeated copies of the Python base on VFS builders.
 RUN --mount=type=bind,from=uv,source=/uv,target=/usr/local/bin/uv \

@@ -1246,3 +1246,44 @@ INE000000001 Example 1.00 1 10.00 10.00"""]
         self.call("POST",path+"?confirm=true",terms,409)
         self.call("POST",path+"?confirm=true",dict(terms,match=choices[0]["id"]))
         self.assertEqual(len(self.events()),len(before)+2)
+
+    def test_advanced_planning(self):
+        from pypdf import PdfWriter
+        item = self.item("Confidential", "account")
+        url = "/planning/emergency"
+        payload = dict(instrument=item["id"], nominee=True, instruction="Call the branch",recipient="admin")
+        self.call("POST",url,payload,404,user="outsider")
+        self.call("POST",url,payload)
+        self.assertEqual(self.call("GET",url,user="admin")["received"],
+                         [dict(username="owner",instruction="Call the branch")])
+        self.assertFalse(self.call("GET",url,user="outsider")["received"])
+        self.call("POST",url,dict(payload,recipient="",revoke_only=True,instruction="stale"))
+        self.assertEqual(self.call("GET",url)["items"][0]["instruction"],"Call the branch")
+        self.assertFalse(self.call("GET",url,user="admin")["received"])
+        tax = dict(year="2025-26",payroll=1500000,form16=1500000,tds=50000,
+                   certificate_tds=50000,deduction=150000,proof=True,eligible=True,
+                   evidence=self.upload_statement(item)["id"])
+        route = "/planning/tax-preview"
+        self.assertEqual([r["tax"] for r in self.call("POST",route,tax)["results"]],[210600,97500])
+        self.assertNotIn("results",self.call("POST",route,tax,user="admin"))
+        for patch in (dict(evidence="missing"),dict(proof=False),dict(year="2024-25"),dict(tds=0)):
+            self.assertNotIn("results",self.call("POST",route,{**tax,**patch}))
+        case = dict(inflation=500,growth=500,returns=500)
+        body = dict(opening=100000,income=12000,expense=12000,low=case,central=case,high=case)
+        rows = self.call("POST","/planning/range-preview",body)
+        self.assertEqual(len(rows),18)
+        self.assertEqual(rows[-1]["real"],"100000")
+        deficit = self.call("POST","/planning/range-preview",dict(body,opening=-1000))
+        self.assertEqual(deficit[-1]["nominal"],"-1000")
+        writer = PdfWriter()
+        writer.add_blank_page(width=100,height=100)
+        writer.encrypt("demo")
+        pdf = BytesIO()
+        writer.write(pdf)
+        for password, status in [("wrong",422),("demo",200)]:
+            result = self.clients["owner"].post("/api/v1/documents/scan-preview",
+                headers={"X-CSRF-Token":self.users["owner"]["csrf_token"]},
+                files={"file":("scan.pdf",pdf.getvalue(),"application/pdf")}, data={"password":password})
+            self.assertEqual(result.status_code,status)
+            if status==200:
+                self.assertTrue(result.json()[0]["uncertain"])

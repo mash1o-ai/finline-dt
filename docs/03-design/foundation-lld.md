@@ -303,3 +303,7 @@ See [planned M3 tests](../05-test/TDD.md#m3-acceptance-test-matrix) for compatib
 ### [M3 P2](../04-develop/m3-p2.md) contracts
 
 POST /api/v1/documents/classify reads one file per call. Under /api/v1/planning, GET /report rechecks scope and hashes the session, scope and current projection before download. Rebuild on 409. GET /review lists policy periods and duplicate candidates. POST /snooze checks the current revision under a write lock. POST /simulate reads a consistent snapshot.
+
+### [M3 P3 local evaluation](../04-develop/m3-p3.md)
+
+Under /api/v1, POST documents/scan-preview runs one bounded worker. POST planning/range-preview takes whole rupees and annual basis points. POST planning/tax-preview reconciles annual values, checks owner evidence and withholds results on missing inputs. GET planning/emergency returns owner checks and incoming instructions. POST planning/emergency replaces a check and its optional recipient atomically. Revision 0024 keeps emergency_check in private snapshots and excludes instruction_grant from restores.

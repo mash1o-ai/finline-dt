@@ -76,6 +76,7 @@ def clear_personal_finances(connection, actor):
                           ("valuation", "instrument_id"), ("instrument_grant", "instrument_id")):
         connection.exec_driver_sql(f"DELETE FROM {table} WHERE {column} IN ({instruments})", (actor,))
     connection.exec_driver_sql(f"UPDATE instrument SET related_id = NULL WHERE related_id IN ({instruments})", (actor,))
+    connection.exec_driver_sql("DELETE FROM instruction_grant WHERE recipient = ?", (actor,))
     connection.exec_driver_sql("DELETE FROM instrument WHERE owner_id = ?", (actor,))
     connection.exec_driver_sql("DELETE FROM calculation_rule WHERE owner_id = ?", (actor,))
 

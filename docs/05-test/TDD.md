@@ -132,7 +132,7 @@ Use synthetic owners, a separate account and isolated databases. The [acceptance
 
 ## M3 acceptance test matrix
 
-Ranks 1–4 have [automated P0 checks and release follow-ups](../04-develop/m3-p0.md#repeatable-checks). Ranks 5–14 have [P1 API and browser checks](../04-develop/m3-p1.md#api-and-tests). See [P2 implementation and checks](../04-develop/m3-p2.md) for ranks 15–30. Ranks 31–38 remain planned. Keep M0–M2 suites and their recorded evidence. Run the ranked cases against synthetic fixtures under the [M3 architecture](../03-design/HLD.md#m3-architecture) and [module contracts](../03-design/foundation-lld.md#m3-module-design). Use a fixed clock, INR paise, separate owner and household members, and mocked provider replies. For an implementation candidate, retain test results and versions, with private data excluded from logs.
+Ranks 1–4 have [automated P0 checks and release follow-ups](../04-develop/m3-p0.md#repeatable-checks). Ranks 5–14 have [P1 API and browser checks](../04-develop/m3-p1.md#api-and-tests). See [P2 implementation and checks](../04-develop/m3-p2.md) for ranks 15–30. Ranks 31–38 have [local P3 workflows and release checks](../04-develop/m3-p3.md). Keep M0–M2 suites and their recorded evidence. Run the ranked cases against synthetic fixtures under the [M3 architecture](../03-design/HLD.md#m3-architecture) and [module contracts](../03-design/foundation-lld.md#m3-module-design). Use a fixed clock, INR paise, separate owner and household members, and mocked provider replies. For an implementation candidate, retain test results and versions, with private data excluded from logs.
 
 | Rank | Story and case | Fixture, actions and expected result | Additional verification |
 | ---: | --- | --- | --- |
@@ -182,3 +182,7 @@ Ranks 1–4 have [automated P0 checks and release follow-ups](../04-develop/m3-p
 - **P2, ranks 15–30.** Run family grant revocation and export tests, duplicate import checks, and deterministic schedule and report fixtures. Preserve M1 and M2 routes, figures and local workflows across an additive database upgrade.
 - **P3, ranks 31–38.** Schedule each suite after its capability is approved. Family scope, OCR limits, rule provenance, supported languages and emergency grants require focused negative tests before release.
 - **Compatibility.** Run the existing verification gate, backend integration tests, browser workflows and OpenAPI contract checks. Exercise the SQLite and PostgreSQL upgrade paths and the Docker launcher with synthetic data. Capture actual results separately from this planned matrix.
+
+### [M3 P3 local evaluation](../04-develop/m3-p3.md)
+
+Run tests.test_inventory_acceptance.InventoryAcceptanceTest.test_advanced_planning for protected PDFs, deduction evidence isolation, mismatched TDS, unsupported year, negative balances, grants and revocation. Repeat test_goal_review for withdrawal during retrieval. The P3 Playwright scenarios in inventory.spec.ts check 18 projection rows, missing proof, Hindi draft values, chat isolation and stale response suppression. Keep manual tax, speech and OCR release reviews open.

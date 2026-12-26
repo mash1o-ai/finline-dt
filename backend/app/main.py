@@ -20,6 +20,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from swagger_ui_bundle import swagger_ui_path
 from starlette.exceptions import HTTPException as StarletteError
 
+from .advanced import router as advanced_tools
 from .planning import router as planning_tools
 from .guidance import router as guidance_router
 from .hosted_profiles import router as hosted_model_router
@@ -281,6 +282,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
     app.include_router(calendar_router(engine, identity, clock, preview_origin))
     app.include_router(forecast_router(engine, identity, clock, preview_origin))
     app.include_router(guidance_router(engine, identity, clock, preview_origin))
+    app.include_router(advanced_tools(engine, identity, clock, preview_origin))
     app.include_router(planning_tools(engine, identity, clock, preview_origin))
     app.include_router(dashboard_router(engine, identity, clock))
     app.include_router(documents_router(engine, identity, clock, preview_origin))

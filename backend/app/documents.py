@@ -103,6 +103,19 @@ def documents_router(engine, identity, clock, origin):
             raise HTTPException(422) from None
         return fields
 
+    @router.post("/scan-preview", response_model=list[dict])
+    def scan(file: UploadFile, password: str = Form("", max_length=256), user=Depends(writer)):
+        data = file.file.read(2_000_001)
+        if len(data)>2_000_000 or not data.startswith(b"%PDF-"):
+            raise HTTPException(422)
+        try:
+            result = subprocess.run([sys.executable, str(Path(__file__).with_name("scan.py"))],
+                input=json.dumps(password).encode()+b"\n"+data, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,timeout=55,check=True)
+            return json.loads(result.stdout)
+        except (subprocess.SubprocessError, ValueError):
+            raise HTTPException(422) from None
+
     @router.post("/classify", response_model=dict)
     def classify(file: UploadFile, user=Depends(writer)):
         """Preview one file in a local batch. The browser retains pending files."""

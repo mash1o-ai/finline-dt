@@ -52,3 +52,46 @@ export function Batch({items,csrf,reload}:{items:Item[];csrf:string;reload:()=>v
     </article>)}
   </TaskDialog>
 }
+
+type Page={text:string;method:string;uncertain:boolean}
+export function Scan({items,csrf,reload}:{items:Item[];csrf:string;reload:()=>void}){
+  return <TaskDialog title="Read a scan or protected PDF"><ScanReview items={items} csrf={csrf} reload={reload}/></TaskDialog>
+}
+function ScanReview({items,csrf,reload}:{items:Item[];csrf:string;reload:()=>void}){
+  const [pages,set]=useState<Page[]>([])
+  const [message,say]=useState('')
+  const [busy,wait]=useState(false)
+  const headers={'X-CSRF-Token':csrf}
+  return <>
+    <p>PDF only · 5 pages · 2 MB. English and Hindi OCR where installed. The server uses your password for this read only. Save only the corrected text, without PDF protection.</p>
+    <form onSubmit={async e=>{
+      e.preventDefault()
+      const data=new FormData(e.currentTarget)
+      const password=e.currentTarget.elements.namedItem('password') as HTMLInputElement
+      password.value=''
+      wait(true);set([]);say('Reading…')
+      try{set(await request<Page[]>('/documents/scan-preview',{method:'POST',headers,body:data}));say('Check each page before saving.')}
+      catch{say('Check the password, page count and PDF format. No record saved.')}finally{wait(false)}
+    }}>
+      <label>PDF file<input type="file" accept=".pdf" required name="file" disabled={busy} onChange={()=>set([])}/></label>
+      <label>PDF password if needed<input type="password" autoComplete="off" name="password" disabled={busy}/></label>
+      <button disabled={busy}>Read pages</button>
+    </form>
+    <p role="status">{message}</p>
+    {!!pages.length&&<form onSubmit={async e=>{
+      e.preventDefault()
+      const data=new FormData(e.currentTarget)
+      const file=new File(data.getAll('page').map(t=>String(t)+'\n'),'reviewed.txt',{type:'text/plain'})
+      data.delete('page');data.set('file',file);data.set('kind','Statement')
+      wait(true)
+      try{await request('/documents',{method:'POST',headers,body:data});set([]);say('Reviewed text saved.');reload()}
+      catch{say('Check the text and linked record.')}finally{wait(false)}
+    }}>
+      {pages.map((p,i)=><label key={i}>Page {i+1} · {p.method} {p.uncertain?'· Check unclear or missing text':''}
+        <textarea rows={6} name="page" required defaultValue={p.text}/></label>)}
+      <label>Link reviewed text to<select required name="instrument_id" defaultValue=""><option value="">Choose record</option>
+        {items.filter(i=>!i.archived).map(i=><option value={i.id} key={i.id}>{i.label}</option>)}</select></label>
+      <button disabled={busy}>Save reviewed text</button>
+    </form>}
+  </>
+}

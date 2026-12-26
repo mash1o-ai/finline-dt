@@ -10,7 +10,46 @@ type Props={session:Session;navigate:(next:string)=>void;onSessionExpired:()=>vo
 type Source={document_id:string;name:string;page:number;text:string}
 type Turn={question:string;reply:string;sources?:Source[];entries?:Movement[]}
 type Projection={gap_date:string|null;gap_paise:number|null;missing:string[];duplicates:string[]}
-export function Chat({session,navigate,onSessionExpired}:Props){
+export function Chat(props:Props){
+  const [scope,choose]=useState('')
+  const [families,set]=useState<{id:string;name:string}[]>([])
+  useEffect(()=>{request<typeof families>('/families').then(set).catch(()=>set([]))},[])
+  return <>
+    <label>Chat scope<select value={scope} onChange={e=>choose(e.target.value)}>
+      <option value="">Personal</option>{families.map(f=><option key={f.id} value={f.id}>Family · {f.name}</option>)}
+    </select></label>
+    {scope?<FamilyChat key={scope} scope={scope}/>:<PrivateChat {...props}/>}
+  </>
+}
+
+type Contribution={label:string;received_paise:number;eligible_pledged_paise:number}
+type Shared={preview:string;data:{goals:Contribution[];bills:Contribution[]}}
+function FamilyChat({scope}:{scope:string}){
+  const [reply,set]=useState<Contribution[]>()
+  const [busy,wait]=useState(false)
+  const [error,fail]=useState(false)
+  return <section className="personal-chat"><h2>Family chat</h2>
+    <p>Ask about shared goals, bills or contributions. Private income and documents stay hidden.</p>
+    <form onSubmit={async e=>{
+      e.preventDefault()
+      const question=String(new FormData(e.currentTarget).get('question'))
+      wait(true);set(undefined);fail(false)
+      try{
+        const path='/planning/report?family='+encodeURIComponent(scope)
+        const first=await request<Shared>(path)
+        const {data}=await request<Shared>(path+'&preview='+encodeURIComponent(first.preview))
+        set(/goal/i.test(question)?data.goals:/bill/i.test(question)?data.bills:[...data.goals,...data.bills])
+      }catch{fail(true)}finally{wait(false)}
+    }}>
+      <label>Family question<input name="question" required disabled={busy} onChange={()=>set(undefined)}/></label>
+      <button disabled={busy}>Ask family</button>
+    </form>
+    {error&&<p role="alert">Shared access or figures changed. Ask again.</p>}
+    {reply&&<div aria-live="polite"><p>{reply.length?'Source · Shared family plan':'No shared contributions found.'}</p>
+      {reply.map((r,i)=><p key={i}>{r.label} · Received {money(r.received_paise)} · Promised {money(r.eligible_pledged_paise)}</p>)}</div>}
+  </section>
+}
+function PrivateChat({session,navigate,onSessionExpired}:Props){
   const {config,review}=useContext(AI)
   const [data,load]=useState<Snapshot>()
   const [turns,update]=useState<Turn[]>([])

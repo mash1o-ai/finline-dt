@@ -1,6 +1,6 @@
 # Development handoff
 
-**[M3 P2 planning and review](m3-p2.md)** builds on [P1](m3-p1.md). Migrate to Alembic revision `0023` before starting the updated backend. See [AI settings, hosted approval and API contracts](m3-p0.md). [M2 implementation plan](m2-implementation-plan.md) and [document workflows](m2-api.md).
+**[M3 P3 local evaluation](m3-p3.md)** builds on [P2](m3-p2.md) and [P1](m3-p1.md). Migrate to Alembic revision `0024` before starting the updated backend. See [AI settings, hosted approval and API contracts](m3-p0.md). [M2 implementation plan](m2-implementation-plan.md) and [document workflows](m2-api.md).
 
 Open **Documents → Import a salary slip** to [review payroll entries](m2-api.md#payslip-review).
 
