@@ -1,8 +1,8 @@
 # M3 user stories
 
-**Planning draft · 26 December 2026.** The [BRD addendum](../01-requirements-gathering/BRD.md#m3-planning-addendum) defines scope, priorities, safeguards and BR dependencies. This is the proposal backlog for 38 stories across eight slices. Ranks 1–4 were authorized for implementation. See [P0 implementation and tests](../04-develop/m3-p0.md). Ranks 5–14 are implemented in the [first demo](../04-develop/m3-p1.md). See [P2 implementation and checks](../04-develop/m3-p2.md) for ranks 15–30. Ranks 31–38 have [local P3 workflows and release checks](../04-develop/m3-p3.md).
+**Local evaluation · 26 December 2026.** The [BRD addendum](../01-requirements-gathering/BRD.md#m3-planning-addendum) defines scope, priorities, safeguards and BR dependencies. This is the implementation backlog for 38 stories across eight slices. Ranks 1–4 are implemented. See [P0 implementation and tests](../04-develop/m3-p0.md). Ranks 5–14 are implemented in the [first demo](../04-develop/m3-p1.md). See [P2 implementation and checks](../04-develop/m3-p2.md) for ranks 15–30. Ranks 31–38 have [local P3 workflows and release checks](../04-develop/m3-p3.md).
 
-Each story has a matching test case. In US-M3-06-02, 06 means capability M3-06 and 02 means its second story. The Rank column defines the proposed implementation order. Code 00 covers the common prerequisite. Preserve the [M2 stories](m2-user-stories.md) and [approved delivery tracker](completion-tracker.csv). After scope approval, map the accepted proposals into the delivery tracker and regenerate the Linear export together. No delivery dates or issue assignments are assumed.
+Each story has a matching test case. In US-M3-06-02, 06 means capability M3-06 and 02 means its second story. The Rank column defines the proposed implementation order. Code 00 covers the common prerequisite. Preserve the [M2 stories](m2-user-stories.md) and [approved delivery tracker](completion-tracker.csv). Use the [Linear issue map](linear-status.md) for M3 tracking. No delivery dates or issue assignments are assumed.
 
 ## Branch and baseline
 

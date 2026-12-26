@@ -1,5 +1,7 @@
 # FinLife delivery plan
 
+**Next milestone** · [M4 business and self-employed financial management](m4-user-stories.md) is planned with three P0, three P1 and two P2 features. Dates are open.
+
 **M3** · [Four P0 stories](../04-develop/m3-p0.md) implemented locally on `phase-3-financial-guidance`. [Ten P1 stories](../04-develop/m3-p1.md) implemented. [P2](../04-develop/m3-p2.md) covers ranks 15–30. [P3](../04-develop/m3-p3.md) covers ranks 31–38 for local evaluation. M0–M2 tracker totals remain unchanged.
 
 **M2 handoff** — `phase-2-intelligence` now includes the accepted M1 closure `f8f7959`. Use the [seven-slice plan](../04-develop/m2-implementation-plan.md), [M2 user stories](m2-user-stories.md) and [24 story tests](../05-test/TDD.md#m2-story-acceptance-matrix). Previous target dates remain estimates.
@@ -37,9 +39,9 @@ The [completion tracker](completion-tracker.csv) has one row per user story. Fea
 
 ## Linear project plan
 
-The [FinLife project](https://linear.app/m-codex/project/finlife-ee0d08dfaff5) uses these three milestones. Linear calls M1 “Personal finance and family planning”. [M0-06](https://linear.app/m-codex/issue/M-7/m0-06-tooling-and-handoff) is the completed prerequisite for all 42 M1 issues. Integration and product approval are separate steps.
+The [FinLife project](https://linear.app/m-codex/project/finlife-ee0d08dfaff5) uses five milestones. See the [verified Linear issue map](linear-status.md) for all 118 work items. Linear calls M1 “Personal finance and family planning”. [M0-06](https://linear.app/m-codex/issue/M-7/m0-06-tooling-and-handoff) is the completed prerequisite for all 42 M1 issues. Integration and product approval are separate steps.
 
-The [completion tracker](completion-tracker.csv) is authoritative for M1 and M2. The M0 table below supplies foundation scope and [M0 progress](m0-progress.csv) supplies status and evidence. The [Linear issue CSV](linear-issues.csv) is generated from both sources. Edit the sources and run `python3 scripts/export_linear_issues.py` to regenerate it. Feature validation rejects a stale export. The export carries the story and test IDs, branch, test steps, expected result and mapped status. Existing estimates and due dates are managed in the plan or Linear and are excluded from the import snapshot.
+The [completion tracker](completion-tracker.csv) is authoritative for M1 and M2. The M0 table below supplies foundation scope and [M0 progress](m0-progress.csv) supplies status and evidence. The M3 and M4 story documents below extend this baseline. The [Linear issue CSV](linear-issues.csv) is generated from both sources for M0–M2 only. Edit the sources and run `python3 scripts/export_linear_issues.py` to regenerate it. Feature validation rejects a stale export. The export carries the story and test IDs, branch, test steps, expected result and mapped status. Existing estimates and due dates are managed in the plan or Linear and are excluded from the import snapshot.
 
 1. Match existing issues by the M0 task ID or US story ID at the start of each title. Preserve existing issue history, owners and progress. Import only missing rows using the [Linear CSV importer](https://github.com/linear/linear/tree/master/packages/import#linear-csv).
 2. Assign issues with the `FinLife M0`, `FinLife M1` and `FinLife M2` labels to the corresponding project milestones. Labels support filtering. Project assignment, milestone order and blocking relationships require separate configuration in Linear.
@@ -70,7 +72,8 @@ The [accepted M0 baseline](../06-deliver/m0-signoff.md) is `199ebd6` on `phase-0
 | M0 Application foundation | — | 6 tasks | All six tasks complete. Offline verification and both GitHub workflows passed. [Signed off](../06-deliver/m0-signoff.md) for local use. |
 | M1 Foundation and family planning | 9 | 42 | All seven local slices passed acceptance. See the [M1 sign-off](../06-deliver/m1-signoff.md) and [hosted deletion release gate](../06-deliver/m1-signoff.md#hosted-account-deletion-release-gate). |
 | M2 Imports, simulations, assistant and support | 7 | 24 | Includes the approved [BR-16 support ticket enhancement](../01-requirements-gathering/features/16-in-app-support.md). Confirm support ownership and response targets and re-estimate M2 capacity. |
-| M3 Financial intelligence and personalization | 16 proposed capabilities | 34 proposed stories | Eight slices including AI controls. Awaiting scope, capacity and approval. Excluded from the existing delivery commitment. |
+| M3 Financial intelligence and personalization | 16 capabilities | 38 ranked stories | Local evaluation. Release review remains open. |
+| [M4 Business and self-employed financial management](m4-user-stories.md) | 8 | 8 initial stories | Next milestone. P0 has three features, P1 has three and P2 has two. Scheduling pending. |
 
 - **Planning baseline:** BRD v0.6 plus the BR-16 addendum and the [CSV tracker](completion-tracker.csv) cover 16 features and 66 planned cases.
 - **Schedule:** M0 is now a prerequisite. The existing M1 and M2 CSV dates are prior estimates. Re-estimate milestones against M0 effort and remaining capacity before confirming the 1 January delivery target.

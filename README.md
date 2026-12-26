@@ -20,6 +20,7 @@ The design baseline is frozen. The [M0 foundation](docs/06-deliver/m0-signoff.md
 | M1 | Personal finance, dashboards, forecasting, and family planning |
 | M2 | Document imports, simulations, assistant, market pricing, and support |
 | M3 | P0–P3 cover 38 ranked stories for local evaluation. Release review remains open. |
+| M4 | [Business and self-employed financial management](docs/02-plan/m4-user-stories.md) · Eight planned features across P0–P2. |
 
 - [Delivery plan and milestone gates](docs/02-plan/README.md)
 - [Requirements baseline](docs/01-requirements-gathering/BRD.md)

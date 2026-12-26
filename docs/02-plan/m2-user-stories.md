@@ -1,6 +1,6 @@
 # M2 user stories
 
-See [M3 proposed stories](m3-user-stories.md) for follow-on work. The M2 acceptance scope below remains unchanged.
+See [M3 ranked stories](m3-user-stories.md) for follow-on work. The M2 acceptance scope below remains unchanged.
 
 The [tracker](completion-tracker.csv) owns target dates, status, acceptance steps and automation. This reading view groups the same 24 stories in [build order](../04-develop/m2-implementation-plan.md#build-order). Each US identifier maps to the TC with the same digits in the [test matrix](../05-test/TDD.md#m2-story-acceptance-matrix).
 

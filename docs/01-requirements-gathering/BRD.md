@@ -2,7 +2,7 @@
 
 **Frozen requirements baseline v0.6 · 13 December 2026 · Approved for planning**
 
-**Planning update · 24 December 2026.** See the [M3 addendum](#m3-planning-addendum) and [proposed user stories](../02-plan/m3-user-stories.md).
+**Planning update · 24 December 2026.** See the [M3 addendum](#m3-planning-addendum) and [ranked user stories](../02-plan/m3-user-stories.md).
 
 **Approved planning addendum:** On 13 December 2026, the user added BR-16 in-app support tickets as a Milestone 2 enhancement. See [BR-16](features/16-in-app-support.md) for scope and acceptance criteria.
 
@@ -178,7 +178,7 @@ The [implementation plan](../04-develop/m2-implementation-plan.md) sequences all
 
 ## M3 planning addendum
 
-**Financial intelligence and personalization · 24 December 2026 · Proposed for review.** This addendum preserves the frozen v0.6 baseline, BR-16, and the 66 existing M1/M2 stories. [P0 controls](../04-develop/m3-p0.md) and the [P1 first demo](../04-develop/m3-p1.md) have been authorized for implementation. Delivery dates, budget and remaining M3 scope are open. The [M3 stories and acceptance cases](../02-plan/m3-user-stories.md) use the proposal IDs below. The [delivery plan](../02-plan/README.md#current-milestone-progress) tracks the previous milestones.
+**Financial intelligence and personalization · Local evaluation.** All [38 M3 stories](../02-plan/m3-user-stories.md) have local workflows. Release review remains open. The [delivery plan](../02-plan/README.md) preserves the M1 and M2 baseline and tracks M4 separately.
 
 ### Business outcome
 
@@ -222,4 +222,10 @@ The slice column gives the proposed sequence. Priority describes user value. Eac
 
 Measure setup time and correction rate against manual entry, reconciled records per upload, missed duplicates, cited-answer accuracy, weekly review usefulness, and task completion for older users and assistive-technology users. Establish baselines with synthetic or consented sessions. Agree numeric product targets before scheduling. Any unauthorized disclosure, unconfirmed write, duplicate financial effect or unexplained calculation mismatch blocks release.
 
-Before development, review M2 exit evidence and obtain separate M3 approval. Resolve supported languages, document and device limits, model and feed licensing, tax source review, retention, reporting permissions, capacity and dates. The proposed first demonstration covers setup, document reconciliation, a cited explanation, a weekly review and a purchase comparison. Remaining scope can be scheduled independently after review.
+Before release, review M2 exit evidence and obtain M3 release approval. Resolve supported languages, document and device limits, model and feed licensing, tax source review, retention, reporting permissions, capacity and dates. The proposed first demonstration covers setup, document reconciliation, a cited explanation, a weekly review and a purchase comparison. Remaining scope can be scheduled independently after review.
+
+## M4 planning addendum
+
+**Business and self-employed financial management** is the next planned milestone. Users must be able to operate without salary, keep business and personal records private by default, and distinguish cash collected from revenue earned and profit. Reuse the existing settlement, forecast, document, access control and rule engines. No business access follows automatically from family membership.
+
+The [eight feature requirements and acceptance cases](../02-plan/m4-user-stories.md) cover P0 record separation and settlement, P1 performance and decision support, and P2 Indian business taxation and multi-business reporting. This addendum preserves the M1–M3 baselines.
