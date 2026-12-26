@@ -309,10 +309,12 @@ test('saved Claude profile survives reload and chat displays document citations'
   await page.reload()
   await click('Chat')
   await page.getByLabel('Search my documents').check()
+  await expect(page.getByLabel('Include my current finances')).not.toBeChecked()
+  await page.getByLabel('Include my current finances').check()
   await page.getByLabel('Your message').fill('What is the renewal premium?')
   await page.route('**/assistant/chat-preview',async route=>{
     const body=route.request().postDataJSON()
-    expect(body).toMatchObject({provider:'claude',model:'test-model',search_documents:true,allow_once:true})
+    expect(body).toMatchObject({provider:'claude',model:'test-model',search_documents:true,include_finances:true,allow_once:true})
     expect(body).not.toHaveProperty('api_key')
     await route.fulfill({json:{answer:'The premium is ₹4,500.',sources:[
       {document_id:'sample',name:'policy.txt',page:2,text:'Renewal premium INR 4500'}

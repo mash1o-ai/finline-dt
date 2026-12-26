@@ -113,10 +113,10 @@ Set the output as `FINLIFE_AI_ENCRYPTION_KEY` in the backend environment or priv
 
 1. Save a model under **Account and data → AI models and privacy**.
 2. Upload readable documents into **Documents**. Migration 0020 backfills existing indexed pages. For older files without an index, open the file and build its index first. Image-only scans and encrypted files require readable text before they can participate.
-3. Open **Chat** and select **Search my documents**. Leave the record selector empty to search all your documents or select a financial record to narrow the search to its attachments.
+3. Open **Chat** and optionally select **Include my current finances**, **Search my documents**, or both. Leave the record selector empty to search all your documents or select a financial record to narrow the search to its attachments.
 4. Ask a question and choose **Share once and ask AI**. FinLife ranks passages locally with sparse term vectors and sends up to six excerpts, the question and any selected record summary. Answers show the cited file, page and excerpt. **Send locally** still runs the existing ledger workflow.
 
-`GET /api/v1/hosted-model` returns provider and model metadata for the signed-in user. `PUT` stores encrypted credentials and `DELETE` removes them. Mutations require CSRF protection. The chat preview uses `search_documents` to request retrieval and returns `sources`. The provider receives neither the vector index nor access to the document repository. Sparse retrieval matches terminology and can miss paraphrases.
+`GET /api/v1/hosted-model` returns provider and model metadata for the signed-in user. `PUT` stores encrypted credentials and `DELETE` removes them. Mutations require CSRF protection. The chat preview uses `search_documents` to request retrieval and returns `sources`. Set `include_finances` to true to include the signed-in account’s current net worth, month-to-date cash flow, recent activity, a 30-day projection and matching records. Each option requires approval for the request. The server rebuilds the personal snapshot from the ledger and excludes family accounts, private notes and credentials from the prompt. A selected record narrows document retrieval. The finance summary remains personal and account-wide. The provider receives neither the vector index nor access to the document repository. Sparse retrieval matches terminology and can miss paraphrases.
 
 ## Offline model profiles
 

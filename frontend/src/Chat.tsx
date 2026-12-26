@@ -20,6 +20,7 @@ export function Chat({session,navigate,onSessionExpired}:Props){
   const [pending,preview]=useState<Edit>()
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
+  const [includeFinances,setIncludeFinances]=useState(false)
   const [searchDocuments,setSearchDocuments]=useState(false)
   const headers={'Content-Type':'application/json','X-CSRF-Token':session.csrf_token}
   const rows=data?[...data.items,...data.events]:[]
@@ -56,7 +57,7 @@ export function Chat({session,navigate,onSessionExpired}:Props){
     void run(async()=>{
       if(hosted&&config){
         const result=await request<{answer:string;sources:Source[]}>('/assistant/chat-preview',{method:'POST',headers,
-          body:JSON.stringify({...config,question:q,search_documents:searchDocuments,allow_once:true,instrument_id:current&&isItem(current)?current.id:null})})
+          body:JSON.stringify({...config,question:q,include_finances:includeFinances,search_documents:searchDocuments,allow_once:true,instrument_id:current&&isItem(current)?current.id:null})})
         tell(q,'AI answer · '+result.answer+'\nNo changes made.',result.sources)
       }else{
         const snapshot=await refresh()
@@ -145,11 +146,14 @@ export function Chat({session,navigate,onSessionExpired}:Props){
       <form onSubmit={e=>{e.preventDefault();ask(question)}}>
         <label>Your message<input value={question} onChange={e=>type(e.target.value)} disabled={busy} maxLength={1000} required placeholder="What is my net worth?"/></label>
         <button disabled={busy||!question.trim()}>Send locally</button>
-        {config?<><label><input type="checkbox" checked={searchDocuments}
+        {config?<><label><input type="checkbox" checked={includeFinances}
+          onChange={e=>setIncludeFinances(e.target.checked)}/>Include my current finances</label>
+          {includeFinances&&<p>Shares your personal balances and cash-flow summary, recent activity, upcoming payments and records matching your question.</p>}
+          <label><input type="checkbox" checked={searchDocuments}
           onChange={e=>setSearchDocuments(e.target.checked)}/>Search my documents</label>
           {searchDocuments&&<p>Search runs locally. The provider receives file names and up to six matching excerpts from {current&&isItem(current)?'documents linked to the selected record':'your private documents'}.</p>}
           <p>Share once with {config.provider} ({config.model}) · your message
-          {current&&isItem(current)?' plus the selected name, type, category, value and date':''}{searchDocuments?' and matching excerpts':''}. No chat history. Charges may apply.</p>
+          {current&&isItem(current)?' plus the selected name, type, category, value and date':''}{includeFinances?' and your personal finance summary':''}{searchDocuments?' and matching excerpts':''}. No chat history. Charges may apply.</p>
           <button type="button" disabled={busy||!question.trim()} onClick={()=>ask(question,true)}>Share once and ask AI</button></>:
           <button type="button" className="link" onClick={()=>navigate('account')}>Configure AI for broader questions</button>}
       </form>

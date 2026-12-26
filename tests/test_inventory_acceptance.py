@@ -363,6 +363,17 @@ class InventoryAcceptanceTest(TestCase):
 
         url = "/hosted-model"
         config = dict(provider="claude", model="example", api_key="example-test-key", allow_once=False)
+        import json
+
+        cash = self.item("Salary reserve", "account", "Cash", notes="hidden-ledger-note")
+        self.value(cash, 288000)
+        self.event(cash, "bill", 120000, due="2026-12-25")
+        family = "/families/" + self.call("POST", "/families", {"name": "Household"}, 201, user="admin")["id"]
+        self.join(family)
+        shared = self.call("POST", "/instruments", dict(label="Shared admin fund", category="account", kind="Cash"),
+                           201, user="admin")
+        grant = family + "/grants/" + shared["id"]
+        self.call("PUT", grant, self.call("GET", grant, user="admin"), user="admin")
         own = self.item("Policy", "insurance")
         doc = self.upload_statement(own, b"Renewal premium INR 4500", kind="Policy")
         other = self.call("POST", "/instruments", dict(label="Other", category="account", kind="Cash"),
@@ -388,6 +399,22 @@ class InventoryAcceptanceTest(TestCase):
                 self.assertEqual(args[0].api_key.get_secret_value(), "example-test-key")
                 self.assertNotIn("9999", args[2])
                 self.assertNotIn("example-test-key", args[2])
+                self.assertIsNone(json.loads(args[2])["finances"])
+                mixed = dict(request, question="What is my renewal premium and Salary reserve?",
+                             include_finances=True)
+                self.call("POST", "/assistant/chat-preview", dict(mixed, instrument_id=shared["id"]), 404)
+                self.call("POST", "/assistant/chat-preview", mixed)
+                prompt = provider.call_args.args[2]
+                snapshot = json.loads(prompt)["finances"]
+                self.assertEqual(snapshot["position"]["net_worth_paise"], 288000)
+                self.assertEqual(snapshot["matching_records"][0]["label"], "Salary reserve")
+                self.assertEqual(snapshot["forecast"]["upcoming"][0]["cash_paise"], -120000)
+                self.assertNotIn("Shared admin fund", prompt)
+                self.assertNotIn("hidden-ledger-note", prompt)
+                self.assertNotIn("9999", prompt)
+                self.value(cash, 300000, day="2026-12-16")
+                self.call("POST", "/assistant/chat-preview", mixed)
+                self.assertEqual(json.loads(provider.call_args.args[2])["finances"]["position"]["net_worth_paise"], 300000)
             self.call("DELETE", url, expected=204)
             self.call("POST", "/assistant/chat-preview", request, 409)
 
