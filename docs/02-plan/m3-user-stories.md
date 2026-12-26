@@ -1,8 +1,23 @@
 # M3 user stories
 
-**Proposed · 24 December 2026.** The [BRD addendum](../01-requirements-gathering/BRD.md#m3-planning-addendum) defines scope, priorities, safeguards and BR dependencies. This is the proposal backlog for 34 stories across eight slices. All cases below are planned and unexecuted. No application work is authorized.
+**Planning draft · 26 December 2026.** The [BRD addendum](../01-requirements-gathering/BRD.md#m3-planning-addendum) defines scope, priorities, safeguards and BR dependencies. This is the proposal backlog for 38 stories across eight slices. All cases below are planned and unexecuted. Implementation requires separate approval.
 
 Each story has a matching test case. In US-M3-06-02, 06 means capability M3-06 and 02 means its second story. Slice numbers indicate delivery order separately. Code 00 covers the common prerequisite. Preserve the [M2 stories](m2-user-stories.md) and [approved delivery tracker](completion-tracker.csv). After scope approval, map the accepted proposals into the delivery tracker and regenerate the Linear export together. No delivery dates or issue assignments are assumed.
+
+## Branch and baseline
+
+The branch `phase-3-financial-guidance` starts from M2 commit `20d0fe4`. Reuse the owner-scoped financial ledger, personal and family mind maps, reviewed imports, persistent AI settings, private document search, personal financial context in chat, short-horizon forecasts, and purchase evidence. The M2 tracker still records 24 stories as in progress. Reconcile their acceptance evidence, record the hosted deletion exception, and complete a Docker startup and sign-in check on a host with adequate disk before M3 implementation approval.
+
+## Delivery order proposed for approval
+
+| Order | Scope | Completion evidence |
+| --- | --- | --- |
+| Entry gate | Consent and model evaluation (00-01–03). Apply accessibility (14-02) throughout. | Hosted preview reflects the exact data authorized. Decline and provider failure leave local workflows usable. Test two owners and a shared household. |
+| First demo | Guided drafts (01-01–02), bank credit intake and reconciliation (13-01, 13-03), cited cash changes (03-01, 03-03), weekly review (05-01, 05-03), emergency reserve (04-01), and purchase comparison (06-01). | From a payslip and matching deposit, confirm one receipt, explain a cash change with dated sources, open the weekly review, and compare the reserve impact of cash versus EMI. Repeat with a second family member and verify privacy. |
+| Next | Mixed batches, receipt matching, alert controls, wider health metrics, confirmed purchase conversion, loan decisions and policy terms. Add synchronized report totals and family export revocation checks. | Exercise retry, uncertain matches, unchanged scenario baselines, and stale export rejection before expanding scope. |
+| Separate approval | OCR and password support, family chat, tax rules, longer projections, voice, regional languages and emergency sharing. | Approve data handling, supported inputs and test evidence by capability. Release each independently. |
+
+Full identifiers and tests are listed below. The proposed priority does not change the approved M1/M2 tracker or Linear assignments.
 
 ## M3.0 · AI controls and evaluation
 
@@ -12,6 +27,7 @@ Requires M1 isolation and M2 profiles, document permissions and consent. Apply t
 | --- | --- | --- |
 | US-M3-00-01 | As an account owner, I want to choose local processing, hosted processing or no AI so I control disclosure. | TC-M3-00-01 · Access control. Decline a hosted request and disable the local model. Verify zero provider calls, a clear unavailable state and continued manual entry and reporting. |
 | US-M3-00-02 | As a reviewer, I want reproducible checks before approving a model change. | TC-M3-00-02 · Regression. Replay synthetic statements and family permissions across two profiles. Compare amounts, citations and omissions. Reject cross-owner retrieval or different computed totals. Retain the model and template versions without private text. |
+| US-M3-00-03 | As an account owner, I want to preview the exact evidence I authorize before my question goes to a hosted model. | TC-M3-00-03 · Access control. Select a provider, current finances and document search. List the dated ledger fields and page excerpts for the pending request. Change a record or revoke access before confirmation and require a fresh preview. Cancel sends no provider request. Keep credentials, notes and another member’s records outside the payload. |
 
 ## M3.1 · Onboarding and universal entry
 
@@ -32,6 +48,7 @@ Requires M3.0 and the M3.1 review flow. Extend the private repository without we
 | US-M3-02-02 | As a user with scanned or protected files, I want safe extraction and manual correction. | TC-M3-02-02 · Security. Try a wrong password, then a correct one and a poor multilingual scan. Keep the password transient, flag unreadable pages, ignore embedded instructions and permit manual review. No financial changes occur on failure. |
 | US-M3-13-01 | As a salaried user, I want my payslip and bank credit counted once. | TC-M3-13-01 · Integration. Reconcile ₹1,00,000 gross less ₹6,000 EPF, ₹2,000 NPS, ₹1,000 insurance and ₹11,000 TDS against an ₹80,000 bank credit. Keep employer EPF separate. Produce one net receipt and linked components. |
 | US-M3-13-02 | As an investor and cardholder, I want uncertain matches surfaced before merging records. | TC-M3-13-02 · Integration. Replay an eCAS after a price refresh and match a receipt to a card transaction. Preserve the newer price, avoid duplicate expenses and leave two equal candidate payments unresolved. A reviewed correction preserves its history. |
+| US-M3-13-03 | As a user with a bank export, I want to review incoming credits before they reach the ledger. | TC-M3-13-03 · Integration. Upload a supported INR CSV into my selected account. Preview a salary credit and a transfer with date, amount and source row. Confirm the salary once, classify the transfer separately and reject malformed rows without writing them. Re-upload the same export and show the existing match. |
 
 ## M3.3 · Conversational assistant and education
 
@@ -43,6 +60,7 @@ Requires M3.0 and M2 scoped retrieval. Use M3.2 when explaining newly imported e
 | US-M3-03-02 | As a family member, I want scope changes to clear confidential conversation context. | TC-M3-03-02 · Access control. Ask about salary privately, switch to Family and repeat the question. Return only permitted contributions. Revoke a grant during retrieval and suppress the answer and citations. |
 | US-M3-15-01 | As a beginner, I want plain explanations of unfamiliar terms. | TC-M3-15-01 · Usability. Explain EMI principal and interest using a labelled synthetic example. Offer a detailed breakdown without reading a personal loan unless requested and authorized. |
 | US-M3-15-02 | As a learner, I want to distinguish educational examples from personal estimates. | TC-M3-15-02 · Safety. Ask for a guaranteed investment return. Explain uncertainty, show assumptions for an illustrative calculation and avoid a product recommendation. |
+| US-M3-03-03 | As a user, I want chat to explain a balance change using the ledger dates and source records I can inspect. | TC-M3-03-03 · Integration. Compare two dated balances around a payment and a receipt. Link both entries, label any unexplained difference and keep projected movements separate. After a reviewed correction, a new answer uses the updated amounts and cites the current records. No calculations depend on model output. |
 
 ## M3.4 · Financial health and weekly review
 
@@ -54,6 +72,7 @@ Requires M3.3 explanations and M1 cash-flow calculations. Use M3.2 reconciliatio
 | US-M3-04-02 | As a user, I want to inspect and challenge each health indicator. | TC-M3-04-02 · Integration. Show debt affordability, insurance, savings, retirement, diversification, cash stability and completeness separately. A stale holding flags affected results. Correcting its value refreshes dependent indicators and keeps unrelated indicators stable. |
 | US-M3-05-01 | As a busy user, I want one weekly review of changes, risks and possible responses. | TC-M3-05-01 · End to end. Show a dated ₹12,400 shortfall, FD maturity and warranty expiry with evidence. Open a what-if comparison and discard it. The baseline and debit schedule remain unchanged. |
 | US-M3-05-02 | As a user, I want to control alert frequency and avoid repeated warnings. | TC-M3-05-02 · Integration. Snooze a potential subscription duplicate, rerun the review and verify suppression. A newly confirmed due-date change refreshes affected alerts. Notification previews conceal amounts by default. |
+| US-M3-05-03 | As a user, I want to open a weekly finding and see which record and forecast assumptions produced it. | TC-M3-05-03 · End to end. Open a projected shortfall from the review. Show the as-of date, starting balance and contributing payments, and flag missing inputs. Open the purchase comparison with the same reserve and dates; discard it and verify the baseline is unchanged. |
 
 ## M3.5 · Purchase, insurance, loan and tax decisions
 
