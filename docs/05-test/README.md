@@ -1,5 +1,7 @@
 # Test
 
+The [M3 P0 test guide](../04-develop/m3-p0.md#repeatable-checks) maps processing preferences, hosted consent, model replay and keyboard workflows to automated checks. The [Evidence Pack](../CODEX-EVIDENCE-PACK.md) records results and remaining release checks.
+
 The [M2 test matrix](TDD.md#m2-story-acceptance-matrix) maps all 24 planned stories to their expected outcomes. Use the [Swagger guide](../04-develop/m2-api.md) for contract review.
 See [implemented M1 coverage and regression evidence](m1-validation.md) for the seven M1 slices.
 

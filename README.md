@@ -1,6 +1,6 @@
 # FinLife
 
-**Current stage · M2 personal and family mind maps, training data and 30-day recovery.** [Build order](docs/04-develop/m2-implementation-plan.md) · [Architecture](docs/03-design/HLD.md#m2-architecture) · [Module design](docs/03-design/foundation-lld.md#m2-module-design) · [Test matrix](docs/05-test/TDD.md#m2-story-acceptance-matrix) · [Live API and Swagger draft](docs/04-develop/m2-api.md)
+**Current stage · M3 P0 implemented.** Choose Local only, Hosted with approval, or AI off under **Account and data → AI models and privacy**. Hosted requests require a review of the data before sending. See the [P0 guide](docs/04-develop/m3-p0.md) and [ranked backlog](docs/02-plan/m3-user-stories.md).
 
 FinLife is an India-first personal finance platform for tracking net worth, upcoming commitments, and how income covers obligations.
 
@@ -17,6 +17,7 @@ The design baseline is frozen. The [M0 foundation](docs/06-deliver/m0-signoff.md
 | M0 | Offline React and FastAPI foundation, SQLite and Alembic, local security, diagnostics, and CI |
 | M1 | Personal finance, dashboards, forecasting, and family planning |
 | M2 | Document imports, simulations, assistant, market pricing, and support |
+| M3 | Four P0 stories implemented. Financial guidance backlog remains planned. |
 
 - [Delivery plan and milestone gates](docs/02-plan/README.md)
 - [Requirements baseline](docs/01-requirements-gathering/BRD.md)

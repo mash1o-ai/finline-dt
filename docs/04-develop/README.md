@@ -1,6 +1,6 @@
 # Development handoff
 
-**M2 implementation** — [Implementation plan](m2-implementation-plan.md) and [document review workflow and API](m2-api.md). Install the locked backend dependencies and migrate to revision 0017 before testing.
+**M3 P0 implementation.** Migrate to Alembic revision `0021` before starting the updated backend. See [AI settings, hosted approval and API contracts](m3-p0.md). [M2 implementation plan](m2-implementation-plan.md) and [document workflows](m2-api.md).
 
 Open **Documents → Import a salary slip** to [review payroll entries](m2-api.md#payslip-review).
 

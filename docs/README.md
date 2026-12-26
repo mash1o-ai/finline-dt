@@ -1,6 +1,6 @@
 # FinLife SDLC roadmap
 
-**M2 implementation** — [Private document review](04-develop/m2-api.md) is in local testing. See the [seven-slice plan](04-develop/m2-implementation-plan.md).
+**M3 P0 implemented.** Four stories cover AI processing preferences, hosted disclosure review, offline model regression checks, and keyboard accessibility. See the [P0 guide](04-develop/m3-p0.md) and [remaining backlog](02-plan/m3-user-stories.md).
 
 The design is frozen. All six [M0 tasks passed acceptance](06-deliver/m0-signoff.md) on 16 December 2026. [M1 closed](06-deliver/m1-signoff.md) on 22 December 2026 after the refreshed UI review. The project began on 4 December 2026. The [delivery plan](02-plan/README.md) targets 1 January 2027, subject to capacity review.
 
