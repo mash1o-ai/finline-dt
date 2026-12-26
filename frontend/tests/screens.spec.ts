@@ -1,15 +1,23 @@
 import {expect,test} from '@playwright/test'
 
-test('M1 screen review at desktop and mobile widths', async ({page}, info)=>{
+test('M1 and M2 screen review at desktop, tablet and mobile widths', async ({page}, info)=>{
   test.setTimeout(60000)
   const errors:string[] = []
   page.on('pageerror',error=>errors.push(error.message))
   async function review(name:string) {
     await expect(page.getByRole('alert')).toHaveCount(0)
-    for (const width of [1366,375]) {
+    for (const width of [1366,768,375]) {
       await page.setViewportSize({width,height:900})
       await page.evaluate(()=>window.scrollTo(0,0))
       expect.soft(await page.evaluate(()=>document.documentElement.scrollWidth),name).toBeLessThanOrEqual(width)
+      if (width===375 && name==='home') {
+        expect(await page.locator('header').evaluate(el=>el.clientHeight)).toBeLessThan(230)
+        const buttons=page.getByRole('navigation').getByRole('button')
+        await expect(buttons).toHaveCount(10)
+        const heights=await buttons.evaluateAll(nodes=>nodes.map(n=>n.clientHeight))
+        expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
+        expect(Math.max(...heights)).toBeLessThan(60)
+      }
       if (process.env.UI_SHOTS) await page.screenshot({path:info.outputPath(name+'-'+width+'.png')})
     }
   }
@@ -53,6 +61,9 @@ test('M1 screen review at desktop and mobile widths', async ({page}, info)=>{
   await slider.press('End')
   await expect(slider).toHaveAttribute('aria-valuetext',/₹6,800.00/)
   await review('home')
+  await click('Mind map')
+  await expect(page.getByRole('button',{name:/Emergency fund/})).toBeVisible()
+  await review('map')
   for (const title of ['Investments','Liabilities']) {
     await click(title)
     await expect(page.getByRole('heading',{name:title})).toBeVisible()
@@ -65,7 +76,8 @@ test('M1 screen review at desktop and mobile widths', async ({page}, info)=>{
   await review('shared')
   for (const [label,marker] of [['Calendar','Electricity'],['My money','Balances and income'],['Loans','Loan details'],
     ['Forecast','Dated cash projection'],['Reports','Monthly surplus'],['Family','Our household'],
-    ['＋ Entry','What are you recording?'],['Account and data','Delete my account']]) {
+    ['Documents','Attach a document'],['Chat','Clear chat'],
+    ['＋ Entry','What are you recording?'],['Account and data','Delete my account'],['Help and Support','Back to account']]) {
     await click(label)
     await expect(page.getByText(marker).first()).toBeVisible()
     await review(label.split(' ').at(-1)!)
@@ -136,4 +148,42 @@ test('Personal budget, comparison and linked home costs on mobile',async({page})
   await click('← Back to linked asset')
   await expect(panel.getByText('₹40,00,000.00')).toBeVisible()
   await expect(panel).toBeVisible()
+
+  await click('＋ Entry')
+  const entry=page.getByRole('form',{name:'Record entry'})
+  await entry.getByLabel('Amount in INR').fill('19000')
+  await entry.getByLabel('Link to').selectOption('')
+  await entry.getByLabel('Record name').fill('Rental receipts')
+  await entry.getByLabel('Category').selectOption('income')
+  await entry.getByLabel('Record type').selectOption('Rent')
+  await entry.getByLabel('Linked asset').selectOption({index:1})
+  await expect(entry).toContainText('Assets › Our flat › Income')
+  await click('Save transaction')
+  await click('See mind map')
+  const map=page.getByRole('article',{name:'Financial mind map'})
+  await expect(map.getByRole('button',{name:/Our flat/})).toBeVisible()
+  await expect(map.getByRole('button',{name:/Paint walls/})).toHaveCount(0)
+  const receipt=map.getByRole('button',{name:/Rental receipts/})
+  await expect(receipt).toBeInViewport()
+  await expect(receipt).toBeFocused()
+  await receipt.click()
+  await expect(dialog).toContainText('Assets › Our flat › Income')
+  await expect(dialog).toContainText('₹19,000.00')
+  await click('Close')
+  await click('Show full map')
+  await expect(map.getByRole('button',{name:/Paint walls/})).toBeVisible()
+  await map.getByLabel('Focus branch').selectOption({label:'Events'})
+  await expect(map.getByRole('button',{name:/Rental receipts/})).toHaveCount(0)
+  await map.getByLabel('Focus branch').selectOption({label:'Assets'})
+  await expect(map.getByRole('button',{name:/Rental receipts/})).toBeVisible()
+  await click('Overview')
+  await expect(page.getByText(/Passive ₹19,000.00/)).toBeVisible()
+  await click('Reports')
+  const exporting=page.waitForEvent('download')
+  await page.getByRole('link',{name:'Export CSV'}).click()
+  const download=await exporting
+  expect(download.suggestedFilename()).toMatch(/^cash-flow-.*\.csv$/)
+  const text=await (await download.createReadStream()).toArray()
+  expect(Buffer.concat(text).toString()).toMatch(/Total income.*19000/)
+  await expect(page.getByRole('article')).toContainText('₹19,000.00')
 })

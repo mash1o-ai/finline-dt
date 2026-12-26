@@ -69,4 +69,7 @@ test('demo can be loaded, reviewed, cancelled, cleared and restored on mobile',a
   await page.getByLabel('Current passphrase').fill('synthetic browser passphrase')
   await click('Restore personal finances')
   await expect(page.getByRole('button',{name:'Manage Demo · Rental flat'})).toBeVisible()
+  await click('Mind map')
+  await map.getByRole('button',{name:/Demo · Rent received/}).click()
+  await expect(map.getByRole('dialog')).toContainText('Assets › Demo · Rental flat › Income')
 })

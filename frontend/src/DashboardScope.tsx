@@ -37,14 +37,13 @@ export function DashboardScope({ onSessionExpired, navigate, page, session }: { 
       <option value="">Individual</option>
       {families.map(family => <option value={family.id} key={family.id}>Family · {family.name}</option>)}
     </select>, document.getElementById('scope')!)}
-    {scope && <div className="heading"><div><h2>Our family plan</h2><p>Shared items and contributions only</p></div><button onClick={() => navigate('family')}>{families.find(row=>row.id===scope)?.role === 'admin' ? 'Manage members' : 'View family'}</button></div>}
     {!scope && <Warranties navigate={navigate}/>}
-    {scope ? <FamilyReport navigate={navigate} key={scope} familyId={scope} onSessionExpired={onSessionExpired} /> :
-      <Dashboard initialMap={page==='mindmap'} csrf={session.csrf_token} navigate={navigate} onSessionExpired={onSessionExpired} />}
+    {scope ? <FamilyReport admin={families.find(row=>row.id===scope)?.role === 'admin'} navigate={navigate} key={scope} familyId={scope} onSessionExpired={onSessionExpired} /> :
+      <Dashboard initialMap={page.split(':')[0]==='mindmap'} initialRecord={page.split(':')[1]} csrf={session.csrf_token} navigate={navigate} onSessionExpired={onSessionExpired} />}
   </>
 }
 
-function FamilyReport({ familyId, onSessionExpired,navigate }: { navigate:(page:string)=>void; familyId: string; onSessionExpired: () => void }) {
+function FamilyReport({ admin, familyId, onSessionExpired,navigate }: { admin:boolean; navigate:(page:string)=>void; familyId: string; onSessionExpired: () => void }) {
   const [map,setMap]=useState(false)
   const [report, setReport] = useState<Report>()
   const [failure, setFailure] = useState('')
@@ -77,18 +76,23 @@ function FamilyReport({ familyId, onSessionExpired,navigate }: { navigate:(page:
   }, [familyId, horizon, revision])
 
   return <section className="inventory dashboard" aria-label="Family dashboard">
-    <h2>Family dashboard{report && ' · ' + report.family.name}</h2>
+    <div className="heading">
+      <div><h2>Family dashboard{report && ' · ' + report.family.name}</h2>
+        <p>Only shared items and contributions appear here.</p>
+      </div>
+      <button onClick={()=>navigate('family')}>{admin?'Manage members':'View family'}</button>
+    </div>
     <div className="actions">
       <button aria-pressed={!map} onClick={()=>setMap(false)}>Overview</button>
       <button aria-pressed={map} onClick={()=>setMap(true)}>Mind map</button>
       <button type="button" onClick={refresh}>Refresh family dashboard</button>
     </div>
-    <label>Family projection window<select value={horizon} onChange={event => {
+    {!map&&<label>Family projection window<select value={horizon} onChange={event => {
       setReport(undefined)
       setHorizon(event.target.value)
     }}>
       <option value="30">Next 30 days</option><option value="90">Next 90 days</option>
-    </select></label>
+    </select></label>}
     {failure && <p role="alert">{failure}</p>}
     {!report && !failure && <p role="status">Loading family dashboard…</p>}
     {report&&map&&<LifeMap branches={report.branches} navigate={navigate}/>}

@@ -41,3 +41,22 @@
 .life-node.asset { --line:#65b39a; --fill:#ddf6ec; --ink:#075f53 }
 .life-node.event { --line:#80aee4; --fill:#e6f2ff; --ink:#1b5288 }
 .life-map .map-tools select { width:auto; flex:0 1 13rem; min-width:9rem }
+.map-path,.map-selection { grid-column:1/-1; border-radius:.65rem; background:#e2f4ef; color:#075951; padding:.6rem .85rem; font-weight:600 }
+.map-selection { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; padding-block:0 }
+.map-zoom { display:flex; gap:.25rem }
+.map-zoom button { min-width:44px }
+.inventory .life-node>.task-action:hover { box-shadow:0 3px 9px #1036391a; filter:brightness(.98) }
+@container (max-width: 31rem) {
+  .life-map .map-tools :is(select,input[type=search]) { flex:1 1 100%; max-width:100%; min-width:0 }
+  .map-zoom { margin-inline:auto }
+  .life-tree .life-limb { padding-inline-start:.75em }
+  .life-tree .life-limb:before { width:.75em }
+}
+
+@media screen and (max-width:760px) {
+  .personal-map { display:flex; flex-direction:column }
+  .personal-map>.flow-strip { order:1; margin-top:0 }
+  .life-map .heading h3 { margin:0 }
+  .life-map .heading .link { padding-inline:0; margin:0 }
+  .life-map .map-tools { margin-block:.65rem }
+}

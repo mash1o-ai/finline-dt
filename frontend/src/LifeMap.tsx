@@ -30,6 +30,11 @@ export function hierarchy(category:string,kind=''){
   }
 }
 
+export function mapPath(category:string,kind:string,parentLabel?:string){
+  const [side,group]=hierarchy(category,kind)
+  return parentLabel ? ['Assets',parentLabel,group].join(' › ') : [side,group].join(' › ')
+}
+
 function leaf(record:MapRecord):Tree{
   const tone=record.category==='income'?'income':['insurance','bill','liability'].includes(record.category)?'cost':''
   return {title:record.label,record,tone:tone||(hierarchy(record.category)[0]==='Assets'?'asset':'event')}
@@ -105,13 +110,14 @@ function Badge({row}:{row:MapRecord}){
   return <small>{row.kind??row.category}</small>
 }
 
-function Limb({node,navigate,trainingMode}:{node:Tree;navigate:Navigate;trainingMode:boolean}){
+function Limb({node,navigate,trainingMode,parentLabel}:{parentLabel?:string;node:Tree;navigate:Navigate;trainingMode:boolean}){
   const r=node.record
   const title=<span>{node.title}{r&&<Badge row={r}/>}</span>
   return <li className="life-limb">
     <div className={'life-node '+(node.tone??'')}>
-      {r?<TaskDialog title={title}>
-        <p>{hierarchy(r.category,r.kind).join(' › ')} · {r.kind??r.category}</p>
+      {r?<TaskDialog title={title} id={r.id?'map-record-'+r.id:undefined}>
+        <p className="map-path">{mapPath(r.category,r.kind??'',parentLabel)}</p>
+        {r.kind&&<p>{r.kind}</p>}
         {r.amount_paise!=null&&<p>{money(r.amount_paise)} {r.observed_on&&'as of '+r.observed_on}</p>}
         {(r.due_on||r.target_date)&&<p>Planned for {r.due_on??r.target_date}</p>}
         {r.last&&<p>Last recorded · {r.last.label} · {signed(r.last.cash)} on {r.last.date}</p>}
@@ -126,41 +132,52 @@ function Limb({node,navigate,trainingMode}:{node:Tree;navigate:Navigate;training
         {!!node.icon&&!node.children?.length&&<small>No records</small>}</strong>}
     </div>
     {!!node.children?.length&&<ul>{node.children.map((child,i)=>
-      <Limb key={child.record?.id??child.title+i} node={child} navigate={navigate} trainingMode={trainingMode}/>)}</ul>}
+      <Limb key={child.record?.id??child.title+i} node={child} parentLabel={r?.label} navigate={navigate} trainingMode={trainingMode}/>)}</ul>}
   </li>
 }
 
-export function LifeMap({records=[],branches,navigate}:{records?:MapRecord[];branches?:Branch[];navigate:Navigate}){
+export function LifeMap({records=[],branches,navigate,initialRecord}:{initialRecord?:string;records?:MapRecord[];branches?:Branch[];navigate:Navigate}){
   const [scale,zoom]=useState(100)
   const [sample,showSample]=useState(false)
   const [search,filter]=useState('')
-  const [focus,setFocus]=useState('All')
+  const [focus,setFocus]=useState('')
+  const [selected,select]=useState(initialRecord)
+  const pinned=selected&&records.find(r=>r.id===selected)
+  useEffect(()=>{
+    if(!selected)return
+    const button=document.getElementById('map-record-'+selected)
+    button?.focus({preventScroll:true})
+    button?.scrollIntoView({block:'center',inline:'nearest'})
+  },[selected])
   const members=sample?training:branches
   const roots=members?family(members):personal(records)
   const query=search.trim().toLowerCase()
   function match(t:Tree):Tree[]{
-    if(!query||[t.title,t.record?.kind].join(' ').toLowerCase().includes(query))return [t]
+    if(pinned ? t.record?.id===pinned.id : !query||[t.title,t.record?.kind].join(' ').toLowerCase().includes(query))return [t]
     const children=t.children?.flatMap(match)
     return children?.length?[{...t,children}]:[]
   }
-  const shown=roots.filter(n=>focus==='All'||n.title===focus).flatMap(match)
+  const shown=roots.filter((_,index)=>!focus||String(index)===focus).flatMap(match)
   const side=(i:number)=><ul className={'life-side '+(i?'east':'west')}>
     {shown.filter((n,index)=>(members?index:roots.findIndex(r=>r.title===n.title))%2===i).map((node,j)=>
       <Limb key={node.title+j} node={node} navigate={navigate} trainingMode={sample}/>)}</ul>
   return <article className="life-map panel" aria-label="Financial mind map">
     <div className="heading">
       <h3>{sample?'Training family':members?'Our financial life':'My financial life'}</h3>
-      {!branches&&<button className="link" onClick={()=>{showSample(!sample);filter('');setFocus('All')}}>{sample?'Return to my map':'Try a sample family'}</button>}
+      {!branches&&<button className="link" onClick={()=>{showSample(!sample);filter('');setFocus('');select(undefined)}}>{sample?'Return to my map':'Try a sample family'}</button>}
     </div>
-    <p>{sample?'Fictional examples only. Nothing is saved or shared.':members?'Only shared records appear here. Shared household records count once.':'Select a record for its full activity. Cards show the balance, next 90-day payment or last recorded amount.'}</p>
+    <p>{sample?'Fictional examples only. Nothing is saved or shared.':members?'Only shared records appear here. Shared household records count once.':'Choose a record to see its activity. Upcoming amounts cover 90 days.'}</p>
+    {pinned&&<div className="map-selection">Showing {pinned.label}
+      <button className="link" onClick={()=>select(undefined)}>Show full map</button>
+    </div>}
     <div className="map-tools">
-      <input type="search" value={search} placeholder="Find a record" aria-label="Find a record" onChange={e=>filter(e.target.value)}/>
-      <select aria-label="Focus branch" value={focus} onChange={e=>setFocus(e.target.value)}>
-        <option value="All">All branches</option>{roots.map((n,i)=><option key={i}>{n.title}</option>)}
+      <input type="search" value={search} placeholder="Find a record" aria-label="Find a record" onChange={e=>{select(undefined);filter(e.target.value)}}/>
+      <select aria-label="Focus branch" value={focus} onChange={e=>{select(undefined);setFocus(e.target.value)}}>
+        <option value="">All branches</option>{roots.map((n,i)=><option key={i} value={i}>{n.title}</option>)}
       </select>
-      <button aria-label="Zoom out" disabled={scale<=70} onClick={()=>zoom(scale-10)}>−</button>
+      <div className="map-zoom"><button aria-label="Zoom out" disabled={scale<=70} onClick={()=>zoom(scale-10)}>−</button>
       <button aria-label="Reset zoom" onClick={()=>zoom(100)}>{scale}%</button>
-      <button aria-label="Zoom in" disabled={scale>=150} onClick={()=>zoom(scale+10)}>+</button>
+      <button aria-label="Zoom in" disabled={scale>=150} onClick={()=>zoom(scale+10)}>+</button></div>
     </div>
     {shown.length?<div className="map-scroll" tabIndex={0} aria-label="Scroll financial connections">
       <div className="life-tree" style={{fontSize:scale+'%'}}>

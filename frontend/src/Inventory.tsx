@@ -1,4 +1,4 @@
-import {hierarchy} from './LifeMap'
+import {mapPath} from './LifeMap'
 import { TaskDialog } from './TaskDialog'
 import { Pricing } from './Pricing'
 import { optionalPaise as moneyValue } from './amount'
@@ -118,10 +118,12 @@ function Amount({ name, label, value = '', required = false }: {
   return <label>{label}<input name={name} inputMode="decimal" defaultValue={value} required={required} /></label>
 }
 
-function ItemForm({ item, items, busy, submit, navigate }: { navigate?: (page:string)=>void;
+function ItemForm({ item, items, busy, submit, navigate, parentId }: { parentId?:string; navigate?: (page:string)=>void;
   item?: Instrument; items: Instrument[]; busy: boolean; submit: (data: FormData) => void
 }) {
   const [category, setCategory] = useState<Category>(item?.category ?? 'account')
+  const [assetId,setAssetId]=useState(parentId??'')
+  const linkedAsset=items.find(row=>row.id===assetId)
   const options: readonly string[] = categories[category]
   const [kind, setKind] = useState<string>(item ? (options.includes(item.kind) ? item.kind : 'manual') : options[0])
   return <form aria-label={item ? "Edit inventory item" : "New inventory item"} onSubmit={event => {
@@ -133,11 +135,12 @@ function ItemForm({ item, items, busy, submit, navigate }: { navigate?: (page:st
     }
     submit(values)
   }}>
-    <p>Map category · {hierarchy(category,kind).join(' › ')}</p>
+    <p className="map-path">Map category · {mapPath(category,kind,linkedAsset?.label)}</p>
     <label>Item label<input name="label" required maxLength={80} defaultValue={item?.label} /></label>
     <label>Category<select name="category" value={category} onChange={event => {
       const value = event.target.value as Category
       setCategory(value)
+      if(!item)setAssetId('')
       setKind(categories[value][0])
     }}>{Object.entries(categoryLabels).map(([value, title]) => <option key={value} value={value}>{title}</option>)}</select></label>
     <label>Type<select value={kind} onChange={event => setKind(event.target.value)} name="type">
@@ -152,10 +155,10 @@ function ItemForm({ item, items, busy, submit, navigate }: { navigate?: (page:st
     <div className="item-options"><h4>Optional item details</h4>
     <label>Private notes<textarea name="notes" maxLength={2000} defaultValue={item?.notes} /></label>
     {!item&&['insurance','bill','liability','income','goal'].includes(category)&&items.some(i=>!i.archived&&['asset','investment'].includes(i.category))&&
-      <label>Linked asset (optional)<select name="asset_id"><option value="">No asset</option>
+      <label>Linked asset (optional)<select name="asset_id" value={assetId} onChange={e=>setAssetId(e.target.value)}><option value="">No asset</option>
         {items.filter(i=>!i.archived&&['asset','investment'].includes(i.category)).map(i=><option key={i.id} value={i.id}>{i.label} · {i.kind}</option>)}
       </select></label>}
-    <label>Related item<select name="related_id" defaultValue={item?.related_id ?? ''}>
+    <label>Related item (reference only)<select name="related_id" defaultValue={item?.related_id ?? ''}>
       <option value="">None</option>
       {items.filter(row => row.id !== item?.id).map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
     </select></label>
@@ -452,8 +455,8 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
   </section>
   return <section className="inventory" aria-label="My money">
     <div className="heading"><h2>{page === 'calendar' ? 'Calendar' : 'My money'}</h2><button onClick={() => navigate('add')}>＋ Add a record</button></div>
-    {page !== 'calendar' && <p>Use Add an item for a property, account or investment. Use Add a record for a payment or balance. Select a property, vehicle or investment to manage its loans, insurance and upkeep together. Your entries start private.</p>}
-    <button type="button" onClick={reload} disabled={busy}>Refresh inventory</button>
+    {page !== 'calendar' && <p>Add an item to track what you own or owe. Select it to link loans, insurance or upkeep. All entries start private.</p>}
+    <button type="button" className="link" onClick={reload} disabled={busy}>Refresh inventory</button>
     {error && <p role="alert">{error}</p>}
     {!data && !error && <p role="status">Loading inventory…</p>}
       {page !== 'calendar' && summary && Boolean(summary.missing_assets + summary.missing_liabilities) &&
@@ -496,7 +499,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
       </div>
       {item && <section id="asset-detail" aria-label="Selected inventory item">
         {parent&&<button className="link" onClick={()=>openItem(parent.asset_id)}>← Back to {data.items.find(i=>i.id===parent.asset_id)?.label}</button>}
-        <button className="link" onClick={()=>navigate('mindmap')}>Mind map › {parent?'Assets › '+labels.get(parent.asset_id):hierarchy(item.category,item.kind).join(' › ')}</button>
+        <button className="link" onClick={()=>navigate('mindmap:'+item.id)}>Mind map › {mapPath(item.category,item.kind,parent&&labels.get(parent.asset_id))}</button>
         <h3>{item.label}</h3>
         {group&&<AssetPanel key={item.id} group={group} data={data} asset={item} open={openItem}
           navigate={navigate} busy={busy} error={error} save={(path,body)=>void action(async()=>{
@@ -557,7 +560,7 @@ export function Inventory({ session, onSessionExpired, page, navigate }: { page?
             })} />
         })}
         <TaskDialog key={item.id + ':' + item.revision} error={error} title="Edit item">
-          <ItemForm item={item} items={data.items} busy={busy} submit={form => void action(async () => {
+          <ItemForm parentId={parent?.asset_id} item={item} items={data.items} busy={busy} submit={form => void action(async () => {
             await write(itemPath, 'PATCH', { ...itemPayload(form), revision: item.revision, archived: item.archived })
             setPreview(null)
             reload()
@@ -814,7 +817,7 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
   const item = items.find(row => row.id === itemId)
   const parentId=item?data.summary.components.find(g=>g.part_ids.includes(item.id))?.asset_id:entryParent
   const mapParent=items.find(i=>i.id===parentId)
-  const branch=hierarchy(item?.category??category,item?.kind??(entryType||categories[category][0]))
+  const branch=mapPath(item?.category??category,item?.kind??(entryType||categories[category][0]),mapParent?.label)
   const options = data.events.filter(row => row.instrument_id === itemId && row.direction === direction &&
     !['settled','cancelled'].includes(row.status))
   const match = mode === 'actual' ? options.find(row => row.id === matchId) : undefined
@@ -876,7 +879,7 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
   }} onChange={() => setSaved('')}>
     <fieldset disabled={busy}>
       <legend>What are you recording?</legend>
-      {itemId!=='choose'&&<p>Map category · {mapParent?'Assets › '+mapParent.label+' › '+branch[1]:branch.join(' › ')}</p>}
+      {itemId!=='choose'&&<p className="map-path">Map category · {branch}</p>}
       <div className="actions">
         {Object.entries({actual:'Received or paid', plan:'Event / forecast', balance:'Balance'}).map(([id,title]) =>
           <button type="button" key={id} aria-pressed={mode === id} onClick={() => {
@@ -959,7 +962,7 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
         <button className="link" type="button" onClick={() => navigate('dashboard')}>Back to Home</button>
       </div>
       {saved && <div className="preview"><p role="status">{saved}</p>
-        <div className="actions">{[['mindmap','See mind map'],['inventory','View records'],['calendar','Open calendar'],['forecast','See forecast'],['reports','View report']].map(([page,title])=>
+        <div className="actions">{[['mindmap:'+itemId,'See mind map'],['inventory','View records'],['calendar','Open calendar'],['forecast','See forecast'],['reports','View report']].map(([page,title])=>
           <button type="button" className="link" key={page} onClick={()=>navigate(page)}>{title}</button>)}</div></div>}
     </fieldset>
   </form>

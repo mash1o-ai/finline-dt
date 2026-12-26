@@ -70,7 +70,7 @@ export function AccountControls({ session, onSessionExpired, navigate }: { navig
     </form>
     {exportRequest && <p><a href={'/api/v1/me/exports/' + exportRequest.id} download="finlife-export.json">Download JSON export</a>
       {' · expires '}{new Date(exportRequest.expires_at * 1000).toLocaleTimeString()}</p>}
-    <TaskDialog error={error} title="Delete my account">
+    <TaskDialog id="delete-account" error={error} title="Delete my account">
       <p>Download a copy first if you want to keep your records. You can withdraw the request before final confirmation.</p>
     {deletion && deletion.status !== 'not_requested' ? <>
       {deletion.status === 'pending_policy_review' ? <p role="status">Deletion request pending hosted policy review.</p> :
@@ -94,7 +94,7 @@ export function AccountControls({ session, onSessionExpired, navigate }: { navig
         }}>
           <p>This ends all sessions and permanently removes your personal records from the active database. Shared group records remain.</p>
           <label>Confirm passphrase to delete account<input name="password" type="password" autoComplete="current-password" required /></label>
-          <button disabled={busy}>Delete local account</button>
+          <button className="danger" disabled={busy}>Delete local account</button>
         </form>}
       <button disabled={busy} onClick={() => void submit(async () => {
         await write('/me/deletion-request', 'DELETE')

@@ -79,7 +79,7 @@ export function Chart({ title, labels, series }: {
   </figure>
 }
 
-export function Dashboard({ onSessionExpired, navigate, reports, csrf, initialMap }: { initialMap?:boolean; csrf:string; navigate: (next: string) => void; reports?: boolean; onSessionExpired: () => void }) {
+export function Dashboard({ onSessionExpired, navigate, reports, csrf, initialMap, initialRecord }: { initialMap?:boolean; initialRecord?:string; csrf:string; navigate: (next: string) => void; reports?: boolean; onSessionExpired: () => void }) {
   const [horizon, setHorizon] = useState('30')
   const [view, setView] = useState(initialMap?'map':'overview')
   const [kind, setKind] = useState('')
@@ -142,31 +142,18 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf, initialMa
     </div>
     {error && <p role="alert">{error}</p>}
     {!report && !error && <p role="status">Loading dashboard…</p>}
-    {report&&view==='map'&&<>
+    {report&&view==='map'&&<div className="personal-map">
       {!report.map_records.length&&<FinanceTools csrf={csrf} navigate={navigate} expired={onSessionExpired}/>}
       <div className="flow-strip">
         <div>Known net worth<strong>{money(report.current.net_worth_paise)}</strong></div>
         <div>Income this month<strong>{month?.recorded_count?money(month.income_paise):'—'}</strong></div>
         <div>Outflow this month<strong>{month?.recorded_count?money(month.outflows_paise):'—'}</strong></div>
       </div>
-      <LifeMap records={report.map_records} navigate={navigate}/>
-    </>}
+      <LifeMap initialRecord={initialRecord} records={report.map_records} navigate={navigate}/>
+    </div>}
     {report && forecast && month && view === 'overview' && <>
       {!report.map_records.length&&<FinanceTools csrf={csrf} navigate={navigate} expired={onSessionExpired}/>}
       {report.items.some(item=>item.label.startsWith("Demo · "))&&<p className="demo-notice">Demo records are included in your balances and forecasts. <button className="link" onClick={()=>navigate("account")}>Manage demo and reset</button></p>}
-      <PersonalReview months={report.monthly_cash_flow} today={report.as_of} horizon={horizon}
-        plans={report.recurring} csrf={csrf} navigate={navigate} expired={onSessionExpired} reload={()=>refresh(v=>v+1)}/>
-      {report.components.some(g=>g.part_ids.length||report.items.find(i=>i.id===g.asset_id)?.category==='asset')&&
-        <article className="panel"><h3>Assets & linked plans</h3>
-          {report.components.map(g=>{
-            const root=report.items.find(i=>i.id===g.asset_id)
-            if(!root||(!g.part_ids.length&&root.category!=='asset'))return null
-            return <div key={g.asset_id} className="plan-row"><div><strong>{root.label}</strong>
-              <small>{root.kind} · {g.part_ids.length} linked · Equity {money(g.equity_paise)}</small></div>
-              <button className="link" onClick={()=>navigate('inventory:'+root.id)}>Manage {root.label}</button></div>
-          })}
-        </article>}
-      <Explain horizon={horizon} items={report.items}/>
       <div className="grid">
       <article className="hero">
         <small>{gap ? 'First projected shortfall' : 'Cash forecast · ' + horizon + ' days'}</small>
@@ -177,7 +164,7 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf, initialMa
           forecast.missing_inputs.length ? 'Partial forecast based on known amounts.' : 'Based on your scheduled payments and receipts.'}</p>
         {!explainedGap && <button onClick={() => navigate(forecast.starting_cash_paise === null ? 'balance' : 'forecast')}>
           {forecast.starting_cash_paise === null ? 'Add a balance' : 'See forecast'} →</button>}
-      {forecast.missing_inputs.length > 0 && <div className="data-block"><h4>Partial forecast · missing inputs</h4>
+      {forecast.missing_inputs.length > 0 && <div className="data-block missing"><h4>Partial forecast · missing inputs</h4>
         <ul>{forecast.missing_inputs.map((item, index) => <li key={index}>{item.code === 'stale_opening_balance' && 'Opening balance needs updating · '}{item.label}</li>)}</ul>
       </div>}
       {explainedGap && <div className="data-block"><h4>Why this amount?</h4>
@@ -199,6 +186,21 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf, initialMa
           <dt>Shortfall without estimated receipts</dt><dd>{money(gapWithoutEstimates.amount_paise)} on {gapWithoutEstimates.date}</dd>
         </>}
       </dl><p>Net worth includes assets you can’t spend today.</p></article>
+      </div>
+      <PersonalReview months={report.monthly_cash_flow} today={report.as_of} horizon={horizon}
+        plans={report.recurring} csrf={csrf} navigate={navigate} expired={onSessionExpired} reload={()=>refresh(v=>v+1)}/>
+      {report.components.some(g=>g.part_ids.length||report.items.find(i=>i.id===g.asset_id)?.category==='asset')&&
+        <article className="panel"><h3>Assets & linked plans</h3>
+          {report.components.map(g=>{
+            const root=report.items.find(i=>i.id===g.asset_id)
+            if(!root||(!g.part_ids.length&&root.category!=='asset'))return null
+            return <div key={g.asset_id} className="plan-row"><div><strong>{root.label}</strong>
+              <small>{root.kind} · {g.part_ids.length} linked · Equity {money(g.equity_paise)}</small></div>
+              <button className="link" onClick={()=>navigate('inventory:'+root.id)}>Manage {root.label}</button></div>
+          })}
+        </article>}
+      <Explain horizon={horizon} items={report.items}/>
+      <div className="grid">
       <article className="panel cash-chart"><div className="heading"><h3>Cash forecast</h3>
         <div className="switch">{['30','90'].map(days => <button key={days} aria-pressed={days === horizon} onClick={() => setHorizon(days)}>{days} days</button>)}</div></div>
       <Chart title="Projected daily available cash" labels={forecastDays} series={[

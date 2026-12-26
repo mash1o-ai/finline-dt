@@ -65,6 +65,10 @@ test('consolidated holdings update Home only after review',async ({page})=>{
   await page.keyboard.press('Escape')
   await page.getByRole('button',{name:'Home',exact:true}).click()
   await expect(page.getByText('₹1,200.00',{exact:true}).first()).toBeVisible()
+  await page.getByRole('button',{name:'Mind map'}).click()
+  const investments=page.locator('.life-limb').filter({has:page.getByText('Investments',{exact:true})}).last()
+  await expect(investments.getByRole('button',{name:/Alpha.*1,000/})).toBeVisible()
+  await expect(investments.getByRole('button',{name:/Beta.*200/})).toBeVisible()
 })
 
 test('ask about one file offline with page evidence and a missing fee',async ({page})=>{
@@ -174,6 +178,14 @@ test('payslip review posts one salary and separate contributions',async ({page})
   await expect(page.getByText(/EPF · ₹3,000.00/)).toBeVisible()
   await click('Salary')
   await expect(page.getByText(/Net pay · ₹44,500.00/)).toBeVisible()
+  await click('Home')
+  await click('Mind map')
+  const map=page.getByRole('article',{name:'Financial mind map'})
+  await expect(map.getByRole('button',{name:/Salary/})).toHaveCount(1)
+  await map.getByLabel('Find a record').fill('Retirement')
+  await expect(map.getByRole('button',{name:/EPF/})).toBeVisible()
+  await expect(map.getByRole('button',{name:/NPS/})).toBeVisible()
+  await expect(map.getByRole('button',{name:/Salary/})).toHaveCount(0)
 })
 
 test('review receipt, warranty reminder, card offer and purchase estimate',async ({page})=>{

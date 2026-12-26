@@ -57,6 +57,7 @@ export function FinanceTools({csrf,navigate,expired,account}:Props){
       {review?<p>{review.records} personal records · {review.documents} documents · {review.rules} calculation rules</p>:
         <p>{error||'Checking your records…'}</p>}
     </>}
+    {!account&&<p>Explore a sample home, salary and bills on your private map.</p>}
     {(!account||empty)&&<TaskDialog title="Try demo data" error={error} onActive={()=>setError('')}>
       <form onSubmit={e=>{e.preventDefault();void save('demo',e.currentTarget)}}>
         <p>Explore four months of sample income and spending, a rental flat with a mortgage, a car, investments, insurance and upcoming bills.</p>
@@ -67,7 +68,7 @@ export function FinanceTools({csrf,navigate,expired,account}:Props){
     </TaskDialog>}
     {account&&review&&!empty&&<>
       <p>Demo data is available only on an empty ledger. To keep existing finances, try it with a separate empty account.</p>
-      <TaskDialog title="Reset personal finances" error={error} onActive={()=>setError('')}>
+      <TaskDialog id="reset-ledger" title="Reset personal finances" error={error} onActive={()=>setError('')}>
         <form onSubmit={e=>{e.preventDefault();void save('reset',e.currentTarget)}}>
           <p><strong>Clear all personal finances, including real and demo entries?</strong></p>
           <p>{review.records} records, {review.documents} documents and {review.rules} rules will be removed along with balances, payments, schedules, forecasts based on them and sharing links.</p>

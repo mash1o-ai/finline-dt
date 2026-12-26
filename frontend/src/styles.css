@@ -54,9 +54,9 @@ nav button[aria-pressed=true],nav button:hover { color:#00695e; border-color:#00
 .avatar,.hero button { background:#ffd47d; color:#103639 }
 .avatar { border-radius:50%; width:44px; padding:0 }
 #scope select { background:#dcf5ed; border:0; color:#005b52; font-weight:700; border-radius:2rem; margin:0; max-width:12rem }
-.content { padding:1.35rem 0 3rem }
+.content { padding:1rem 0 2rem }
 .login,.panel,.hero,.paper,.content>section:not(.dashboard),.workspace>section>p {
-  background:white; padding:clamp(1rem,2vw,1.8rem); border:1px solid #cfdfd9; border-radius:1.2rem; margin:0 }
+  background:white; padding:clamp(1rem,1.5vw,1.3rem); border:1px solid #cfdfd9; border-radius:1.2rem; margin:0 }
 .login,.workspace>section>p { width:min(92%,420px); margin:10vh auto; border-top:6px solid #007267 }
 .login button { width:100% }
 .login h1 { margin:1.5rem 0 0 }
@@ -308,8 +308,8 @@ label:has(input[type=checkbox]) { padding-block:.65rem; cursor:pointer }
   .top { min-height:4.75rem; padding:0 }
   .top .brand { position:fixed; top:0; left:0; height:4.75rem; width:var(--rail); padding-left:1.5rem; background:white; z-index:2; border-right:1px solid var(--line) }
   .top nav { position:fixed; inset:4.75rem auto 0 0; width:var(--rail); padding:1.5rem 1rem; border-right:1px solid var(--line); background:white; display:flex; flex-flow:column nowrap; align-items:stretch; justify-content:start; gap:.45rem; overflow:auto; z-index:2 }
-  .top nav button { height:auto; flex:none; justify-content:start; padding:.85rem 1rem; gap:.85rem }
-  .top nav button:last-child { margin-top:1.25rem; justify-content:center }
+  .top nav button { height:auto; flex:none; justify-content:start; padding:.68rem 1rem; gap:.85rem }
+  .top nav button:last-child { margin-top:.5rem; justify-content:center }
   .top #scope { order:-1 }
   .grid { grid-template-columns:minmax(0,1.6fr) minmax(20rem,1fr) }
 }
@@ -345,7 +345,33 @@ label:has(input[type=checkbox]) { padding-block:.65rem; cursor:pointer }
 .documents [role=status]:not(:empty) { background:var(--mint); padding:1rem }
 .documents .panel button { overflow-wrap:anywhere }
 @media screen and (max-width:760px) {
-  .top nav { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .top { padding-top:.4rem; gap:.3rem }
+  .top nav { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.15rem; padding-bottom:.4rem }
+  .top nav button { height:auto; font-size:.875rem; padding:.28rem .05rem; gap:.1rem }
+  .top .avatar,.top .privacy { min-height:44px }
+  #scope:empty { display:none }
+  #scope:not(:empty),#scope select { width:100% }
+  .dashboard>.heading { margin-bottom:.65rem }
+  .dashboard>.heading h2 { margin-bottom:.25rem }
+  .dashboard>.actions[aria-label="Dashboard views"] {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%
+  }
+  .dashboard>.actions button { font-size:.92rem; padding-inline:.3rem }
+  .inventory .entry .actions button { margin:0 }
+  .entry .fields { gap:.7rem; margin-block:.8rem }
+  .dashboard .grid,.review-home { gap:.75rem; margin-block:.75rem }
+}
+@media screen and (min-width:360px) and (max-width:760px) {
+  .top nav { grid-template-columns: 1.02fr 1.1fr 1.35fr .74fr 1fr }
+}
+@media screen and (min-width:360px) and (max-width:760px) {
+  .dashboard>.actions[aria-label="Dashboard views"] { grid-template-columns:1fr 1fr 1.3fr 1fr }
+  .dashboard>.actions[aria-label="Dashboard views"] button { font-size:.875rem; padding-inline:0 }
+}
+@media screen and (min-width:761px) and (max-width:1099px) {
+  .top nav { grid-template-columns:repeat(5,1fr) }
+  .top nav button { flex-direction:row; gap:.4rem; padding-inline:.15rem; height:auto }
+  #scope select { max-width:14rem }
 }
 
 /* Allocate space by the width of the salary review, including inside a saved file. */
@@ -398,6 +424,9 @@ body:has(dialog[open]) { overflow:hidden }
 }
 
 .hero .data-block { background:white; color:#123639; border-radius:.75rem; padding:1rem }
+.hero .data-block.missing { margin:.8rem 0 0; border:0; padding:.6rem .8rem; width:fit-content; color:white; background:#053d3de6; font-size:.93rem }
+.hero .missing h4,.hero .missing ul { margin:0 }
+.hero .missing ul { padding-left:1.15rem }
 .hero .data-block p { color:inherit; max-width:none }
 .data-block:has(form) { max-height:none }
 .holdings { background:white; border-radius:.8rem; font-variant-numeric:tabular-nums }
@@ -429,6 +458,18 @@ body:has(dialog[open]) { overflow:hidden }
 .plan-row small { display:block; color:#496565; font-size:.9rem }
 .plan-row button { flex-shrink:0 }
 .impact-tools { grid-column:1/-1 }
+.impact-tools>.task-action,.personal-chat>.actions button {
+  color:#075951; background:#edf8f5; border:1px solid #c5e4db
+}
+.impact-tools>.task-action:hover,.personal-chat>.actions button:hover { background:#d5f0e9 }
+.review-home .panel:first-child .flow-strip div:nth-child(2) { background:#fff4e3; color:#754509 }
+.review-home .panel:first-child .flow-strip div:nth-child(2) strong { color:inherit }
+.review-home .panel:first-child .flow-strip div:last-child { background:#edf3ff; color:#264e81 }
+.review-home .panel:first-child .flow-strip div:last-child strong { color:inherit }
+.review-home .flow-strip div { padding:.65rem }
+.dashboard .panel p:last-child { margin:0 }
+.dashboard .panel dl dd { font-variant-numeric:tabular-nums }
+.dashboard .panel dl dt,.dashboard .panel dl dd { padding-block:.45rem }
 .impact-result { border-left:.3rem solid #128471; padding:1rem; background:#f4f9f6 }
 #asset-detail { scroll-margin-top:6rem }
 .asset-panel { margin-bottom:1rem; overflow-wrap:anywhere }
@@ -438,5 +479,12 @@ body:has(dialog[open]) { overflow:hidden }
 .asset-panel .plan-row>div button { max-width:100% }
 
 .finance-tools { margin:1rem 0 }
+.dashboard>.finance-tools { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; padding:.6rem 1rem; justify-content:space-between }
+.dashboard>.finance-tools p { margin:0; flex:1 1 12rem }
+.dashboard>.finance-tools button.task-action { margin:0 }
+.inventory .task-action:is(#reset-ledger,#delete-account) { background:#fff6f2; border:1px solid #eac2b7; color:#922c20 }
+.inventory .task-dialog button.danger { background:#9b3025 }
+.content>.data-block .actions button { background:none; color:#24635c; border:1px solid #c1d6d3 }
+.workspace footer { margin:0 auto; width:min(1240px,93%); padding:1rem 0 }
 .finance-tools .reset-finances { background:#9b3025; color:white }
 .demo-notice { background:#fff5dc; padding:.8rem 1rem; border-radius:.75rem }
