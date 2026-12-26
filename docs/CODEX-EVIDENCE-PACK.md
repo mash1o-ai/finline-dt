@@ -241,6 +241,7 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-26 | Personal finance context for chat retrieval | Codex | gpt-6.2-sol | BR-07 · BR-13 · BR-14 | [Consent and snapshot scope](04-develop/m2-api.md#saved-configuration-and-chat-document-retrieval). API tests verified fresh ledger data and excluded private notes, other users’ documents and family-shared records. Provider calls were mocked. |
 | 2026-12-26 | One-command local Docker deployment | Codex | gpt-6.2-sol | Local PostgreSQL deployment | [Launcher](../run.py) and [Docker setup guide](06-deliver/docker-postgresql.md#one-command-localhost-setup). Four launcher tests passed for PostgreSQL settings, reuse, TLS validation and stdin account provisioning. Isolated Docker build reached BuildKit and stopped on insufficient builder disk space before startup. |
 | 2026-12-26 | M3 branch and backlog planning | Codex | gpt-6.2-sol | M3.0–M3.7 | Branched from M2 at `20d0fe4`. [M3 stories](02-plan/m3-user-stories.md) preserve the original IDs and add consent preview, bank credit intake, cited ledger changes and weekly finding traceability. Recorded M2 exit gaps and first-demo scope. Story and test IDs checked for uniqueness and pairing. |
+| 2026-12-26 | M3 planning priority review | Codex | gpt-6.2-sol | M3.0–M3.7 | [Ranked M3 backlog](02-plan/m3-user-stories.md#ranked-delivery-backlog) assigns one delivery rank to each of 38 stories and preserves every acceptance case. Verified consecutive ranks and complete story coverage. |
 
 ## Entry guide
 
