@@ -209,3 +209,52 @@ flowchart LR
 ### Target deployment and recovery
 
 Keep a single application and local durable job table for the offline SQLite POC. Use one writer and short transactions. PostgreSQL workers can lease disjoint jobs after concurrency testing. Never hold a transaction across parsing or network I/O. Queue age, failure counts, provider latency and stale quote counts can be recorded without names, prompts or file content. Disable each adapter independently and preserve M1 manual workflows. Restore database and private objects from a matched checkpoint, replay deletions and rebuild indexes from authorized files before reopening reads. See the [M2 module design](foundation-lld.md#m2-module-design).
+
+## M3 architecture
+
+M3 is an additive design proposal for the [ranked financial guidance backlog](../02-plan/m3-user-stories.md#ranked-delivery-backlog). M0, M1, and M2 above remain the compatibility baseline. The implementation prerequisite is an M2 exit review covering pending tracker evidence, the hosted-deletion exception, and Docker startup and sign-in verification. M3 approval remains separate.
+
+### System boundaries
+
+React continues to use FastAPI on the same origin. The existing session, ownership checks, and family grants govern every view, preview, and mutation. The ledger, dated valuations, and effective-dated schedules remain authoritative for money. The M2 repository remains authoritative for documents and citations. The local document index and protected hosted model settings are reused. A provider may help extract or explain evidence, while deterministic backend services produce amounts, schedules, reports, and projections. Providers receive only approved context and have no write tools.
+
+```mermaid
+flowchart LR
+    UI["React entry, review, chat and planning"]
+    API["FastAPI sessions and scope checks"]
+    Draft["Import, draft and reconciliation"]
+    Finance["Ledger, reports and scenario calculations"]
+    Evidence["Scoped financial and document evidence"]
+    Consent["Per-request preview and consent"]
+    Provider["Configured external model"]
+    Store[("Existing SQL database and document repository")]
+    UI --> API
+    API --> Draft
+    API --> Finance
+    API --> Evidence
+    Draft -->|"Confirmed changes only"| Finance
+    Draft --> Store
+    Finance --> Store
+    Evidence --> Finance
+    Evidence --> Store
+    Evidence --> Consent
+    Consent -->|"Approved snapshot only"| Provider
+```
+
+### Delivery architecture
+
+| Priority | Ranks | Extension | Compatibility boundary |
+| --- | --- | --- | --- |
+| P0 | 1–4 | Processing choices, exact disclosure preview, model evaluation and accessible interactions | Manual and offline operation, existing session controls and M2 consent remain available. Each later slice applies the same privacy and accessibility tests. |
+| P1 | 5–14 | Reviewed drafts, bank and payroll reconciliation, cited chat, weekly review and reserve-aware purchases | Reuse M1 ledger and M2 imports. A draft, match, chat answer or comparison cannot change a balance. Confirmation uses the existing authorized write paths. |
+| P2 | 15–30 | Mixed intake, family-safe reports, purchase conversion, alerts, health indicators, policy and loan comparisons, combined scenarios and education | Preserve M1 family grants and M2 support, pricing and scenarios. Joint balances count once. Scenario changes stay isolated from live schedules until a separately reviewed action. |
+| P3 | 31–38 | Family chat, protected files and OCR, tax, longer projections, voice and emergency sharing | Approve each extension independently. Tax requires reviewed year-specific rules. Document and voice limits, provider terms and emergency-sharing retention require design approval before implementation. |
+
+### Release and failure behavior
+
+- Generate an owner-only or family-scoped projection per request. Household access includes authorized shared contributions and balances. It excludes a contributor’s private source records. Refresh permissions before releasing a chat response or export.
+- Use one baseline revision and as-of date for each comparison. Report gaps, stale inputs, uncertain matches and estimate ranges explicitly. User cancellation, provider failure and stale previews leave ledger state intact.
+- Extend storage additively through Alembic. Keep SQLite and PostgreSQL supported wherever the current milestone supports them. Keep the Nginx, FastAPI and database deployment boundary and the existing localhost launcher. Introduce background processing only where batch size or runtime requires it, with independent worker limits.
+- Demonstrate the first release using synthetic payslip, bank credit and purchase evidence, then repeat under two household accounts. Require baseline M0–M2 regression results along with M3 cases before rollout.
+
+See the [M3 module design](foundation-lld.md#m3-module-design) and [ranked acceptance matrix](../05-test/TDD.md#m3-acceptance-test-matrix).
