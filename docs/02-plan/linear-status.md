@@ -119,10 +119,10 @@ M3 and M4 priorities map P0 through P3 to Urgent, High, Medium and Low. See [M3 
 | M3 | US-M3-16-01 | [M-111](https://linear.app/m-codex/issue/M-111) | In Progress | Low |
 | M3 | US-M3-16-02 | [M-110](https://linear.app/m-codex/issue/M-110) | In Progress | Low |
 | M4 | US-M4-01 | [M-74](https://linear.app/m-codex/issue/M-74) | Backlog | Urgent |
-| M4 | US-M4-02 | [M-112](https://linear.app/m-codex/issue/M-112) | Backlog | Medium |
-| M4 | US-M4-03 | [M-114](https://linear.app/m-codex/issue/M-114) | Backlog | Medium |
-| M4 | US-M4-04 | [M-118](https://linear.app/m-codex/issue/M-118) | Backlog | Medium |
-| M4 | US-M4-05 | [M-116](https://linear.app/m-codex/issue/M-116) | Backlog | Medium |
-| M4 | US-M4-06 | [M-115](https://linear.app/m-codex/issue/M-115) | Backlog | Medium |
+| M4 | US-M4-02 | [M-112](https://linear.app/m-codex/issue/M-112) | Backlog | Urgent |
+| M4 | US-M4-03 | [M-114](https://linear.app/m-codex/issue/M-114) | Backlog | Urgent |
+| M4 | US-M4-04 | [M-118](https://linear.app/m-codex/issue/M-118) | Backlog | High |
+| M4 | US-M4-05 | [M-116](https://linear.app/m-codex/issue/M-116) | Backlog | High |
+| M4 | US-M4-06 | [M-115](https://linear.app/m-codex/issue/M-115) | Backlog | High |
 | M4 | US-M4-07 | [M-117](https://linear.app/m-codex/issue/M-117) | Backlog | Medium |
 | M4 | US-M4-08 | [M-119](https://linear.app/m-codex/issue/M-119) | Backlog | Medium |

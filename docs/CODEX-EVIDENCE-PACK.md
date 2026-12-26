@@ -252,6 +252,7 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-26 | Financial review remediation and UI verification | Codex | Not exposed | M3 financial accuracy and mobile navigation | [Draft parsing](../frontend/src/GuidedEntry.tsx), [simulation and reporting](../backend/app/planning.py), [review regression](../frontend/tests/inventory.spec.ts), [layout](../frontend/tests/screens.spec.ts). Build, 3 frontend unit tests, 35 Chromium tests and focused API regression passed. At 375×850 the header used about 146 px. Verified unknown starting cash versus a ₹5,000 shortfall and one observed month of twelve. Local SQLite and synthetic accounts. Hosted CI pending. |
 | 2026-12-26 | M4 requirements and planning | Codex | Not exposed | M4-01 through M4-08 | [BRD](01-requirements-gathering/BRD.md#m4-planning-addendum) and [ranked stories](02-plan/m4-user-stories.md). Checked eight unique story and case pairs and priority distribution. Implementation and scheduling pending. |
 | 2026-12-26 | Delivery plan reconciliation | Codex | Not exposed | M0–M4 | Verified [118 Linear mappings](02-plan/linear-status.md) against the milestone sources. Updated M2 status and M3–M4 milestones. M3 release and M4 implementation remain open. |
+| 2026-12-26 | Linear priority verification | Codex | Not exposed | M4 | Verified three Urgent, three High and two Medium issues in [Linear map](02-plan/linear-status.md). Initial plan aaa45ee passed 88 checks. Hosted CI unverified. |
 
 ## Entry guide
 
