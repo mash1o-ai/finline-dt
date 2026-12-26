@@ -169,7 +169,7 @@ function PrivateChat({session,navigate,onSessionExpired}:Props){
           tell(q,selected.label+' · valuation history\n'+(values.map(v=>v.observed_on+' · '+money(v.amount_paise)).join('\n')||'No dated values.'))
         }else if(/forecast|shortfall|cash gap|duplicate subscriptions/i.test(q)){
           const p=await request<Projection>('/assistant/explain')
-          tell(q,(p.gap_date?'First projected gap '+money(p.gap_paise)+' on '+p.gap_date:'No projected gap in the next 30 days from known inputs.')+
+          tell(q,(p.gap_date?'First projected gap '+money(p.gap_paise)+' on '+p.gap_date:p.missing.length?'Insufficient information to rule out a gap.':'No projected gap in the next 30 days from known inputs.')+
             (p.missing.length?'\nMissing inputs: '+p.missing.join(', '):'')+'\nPossible duplicate subscriptions: '+(p.duplicates.join(', ')||'none'))
         }else tell(q,answer(q,snapshot,selected))
       }

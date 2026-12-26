@@ -1160,6 +1160,12 @@ INE000000001 Example 1.00 1 10.00 10.00"""]
         self.assertTrue(self.call("POST",path,body)[0]["matches"][0]["payroll"])
 
     def test_review_tools(self):
+        empty = self.call("GET","/planning/report")["data"]
+        self.assertIsNone(empty["annual"]["income"])
+        self.assertIsNone(empty["annual"]["expense"])
+        self.assertEqual(empty["annual"]["observed_months"],0)
+        self.assertTrue(all(m["income"] is None for m in empty["months"]))
+        self.call("POST","/planning/simulate",dict(rate="13"),422)
         bank = self.item("Cash","account")
         self.value(bank,6000000)
         for _ in range(2):

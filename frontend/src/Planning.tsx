@@ -5,9 +5,9 @@ import {request} from './api'
 import {optionalPaise} from './amount'
 
 type Amount=number|null
-type Period={period:string;income:number;expense:number;transfers:number;unknown_splits:number}
+type Period={period:string;income:Amount;expense:Amount;transfers:Amount;unknown_splits:Amount}
 type Coverage={label:string;due_on:string;amount_paise:number;received_paise:number;eligible_pledged_paise:number;received_gap_paise:number;projected_gap_paise:number}
-type Report={preview:string;data:{as_of:string;months?:Period[];annual:Period;health:Record<string,string>
+type Report={preview:string;data:{as_of:string;months?:Period[];annual:Omit<Period,"period">&{observed_months:number};health:Record<string,string>
   values:{label:string;status:string;amount:Amount;first:string;observed:string;change:Amount}[]
   entries:{day:string;kind:string;amount:number;label:string}[]
   positions:{label:string;amount_paise:Amount;source:string;observed_on:string}[]
@@ -53,10 +53,13 @@ export function ExportReport({families}:{families:{id:string;name:string}[]}){
     {data&&<>
       <h3>As of {data.as_of}</h3>
       {data.months?<><h4>Trailing 12 months including this month</h4>
+        {data.annual.observed_months===0?<p>No recorded income or spending history. Add settled entries to see totals.</p>:<>
+        <p>Recorded activity in {data.annual.observed_months} of 12 months. Missing months are excluded.</p>
         <p>Income {money(data.annual.income)} · Outflows {money(data.annual.expense)} · Net transfers {money(data.annual.transfers)} · Unknown payout splits {data.annual.unknown_splits}</p>
         <Chart title="Monthly totals" labels={data.months.map(m=>m.period)} series={[
           {label:'Income',values:data.months.map(m=>m.income)},{label:'Outflows',values:data.months.map(m=>m.expense)},
           {label:'Net transfers',values:data.months.map(m=>m.transfers)}]}/>
+        </>}
         <h4>Balance changes between observations</h4>
         {data.values.map((v,i)=><p key={i}>{v.label} · {money(v.amount)} · {v.status} · {v.first||'Missing'} to {v.observed||'missing'} · Change {money(v.change)}</p>)}
         <h4>Settled entries</h4>
@@ -112,6 +115,12 @@ export function Simulation({csrf}:{csrf:string}){
   async function run(form:FormData){
     const read=(key:string)=>String(form.get(key)||'')
     const amount=(key:string)=>optionalPaise(read(key))
+    show(undefined)
+    if(!read('loan')&&['rate','reset','refi','refee'].some(key=>read(key)))
+      return fail('Select a scheduled loan before entering rate or refinancing details.')
+    if(read('loan')&&(!read('rate')||!read('reset')))
+      return fail('Enter both the reset date and the new annual rate for this loan.')
+    if(read('refee')&&!read('refi'))return fail('Enter the refinancing rate or clear its fee.')
     wait(true);fail('')
     try{
       show(await send<Result>('simulate',csrf,{
@@ -153,7 +162,7 @@ export function Simulation({csrf}:{csrf:string}){
     {error&&<p role="alert">{error}</p>}
     {result&&<section aria-live="polite">
       {result.missing.length>0&&<p>Missing inputs · {result.missing.join(', ')}</p>}
-      {[result.baseline,result.scenario].map((r,i)=><p key={i}>{i?'Scenario':'Baseline'} · Minimum {money(r.minimum)} · First gap {r.gap||'none identified'} · Closing {money(r.closing)}</p>)}
+      {[result.baseline,result.scenario].map((r,i)=><p key={i}>{i?'Scenario':'Baseline'} · Minimum {money(r.minimum)} · First gap {r.minimum===null?'cannot determine without starting cash':r.gap||'none identified'} · Closing {money(r.closing)}</p>)}
       <p>Cash after prepayment and fee {money(result.after)} · Reserve {money(result.reserve)}</p>
       <p>{result.best?'Lowest interest plus fees · '+result.best:'No ranked offer'}</p>
       {result.loans.map(l=><article key={l.name}><h4>{l.name}</h4>{l.error?<p>{l.error}</p>:<>

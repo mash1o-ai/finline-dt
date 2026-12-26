@@ -34,9 +34,18 @@ def personal(db, owner, day):
         if kind in ("transfer_in","transfer_out"):
             transfers[when[:7]] += amount if kind=="transfer_in" else -amount
         entries.append(dict(day=when, label=label, kind=kind, amount=amount))
-    months = [dict(period=r["month"], income=r["income_paise"], expense=r["outflows_paise"],
-                   transfers=transfers[r["month"]], unknown_splits=r["unknown_payout_splits"]) for r in flows]
-    annual = {key:sum(m[key] for m in months) for key in ("income","expense","transfers","unknown_splits")}
+    months = []
+    for row in flows:
+        count = row["recorded_count"]
+        months.append(dict(period=row["month"], recorded_count=count,
+                           income=row["income_paise"] if count else None,
+                           expense=row["outflows_paise"] if count else None,
+                           transfers=transfers[row["month"]] if count else None,
+                           unknown_splits=row["unknown_payout_splits"] if count else None))
+    observed = [m for m in months if m["recorded_count"]]
+    annual = {key: sum(m[key] for m in observed) if observed else None
+              for key in ("income", "expense", "transfers", "unknown_splits")}
+    annual["observed_months"] = len(observed)
     values = []
     for item in report["items"]:
         observations = item["valuations"]
@@ -58,8 +67,8 @@ def personal(db, owner, day):
                                  if i["kind"] in ("EPF","NPS","PPF")) or "No retirement scheme recorded",
         "Diversification": f"{len(set(i['kind'] for i in investments))} investment types · "
                            f"{sum(i['status']!='recorded' for i in investments)} stale or missing",
-        "Cash stability": f"{sum(r['surplus_paise']<0 for r in flows)} months with negative recorded surplus",
-        "Completeness": f"{sum(i['status']=='recorded' for i in values)} of {len(values)} current balances"}
+        "Cash stability": f"{sum(r['surplus_paise']<0 for r in flows)} of {len(observed)} recorded months with negative surplus" if observed else "No recorded activity",
+        "Completeness": f"{sum(i['status']=='recorded' for i in values)} of {len(values)} current balances" if values else "No balances recorded"}
     return dict(as_of=day.isoformat(), months=months, annual=annual, entries=entries, values=values,
                 health=health, cash=cash)
 
@@ -130,6 +139,10 @@ class Scenario(BaseModel, extra="forbid"):
 
 
 def simulate(db, owner, today, body):
+    if not body.loan and any(v is not None for v in (body.reset, body.rate, body.refinance_rate, body.refinance_fee)):
+        raise HTTPException(422)
+    if body.refinance_fee is not None and body.refinance_rate is None:
+        raise HTTPException(422)
     end = today+timedelta(days=366)
     forecast = make_forecast(db,owner,today,366)
     opening = forecast["starting_cash_paise"]

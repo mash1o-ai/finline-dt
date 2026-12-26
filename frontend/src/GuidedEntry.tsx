@@ -53,15 +53,28 @@ function Voice({accept}:{accept:(text:string)=>void}){
     <p role="status">{message||'Include the item, amount and frequency. Example · वेतन डेढ़ लाख सालाना'}</p>
   </>
 }
+const scales:Record<string,number>={
+  thousand:1000,thousands:1000,lakh:100000,lakhs:100000,lac:100000,lacs:100000,
+  million:1000000,millions:1000000,crore:10000000,crores:10000000,billion:1000000000
+}
 function parse(line:string):Draft {
-  line=line.replace(/[०-९]/g,d=>String(d.charCodeAt(0)-2406)).replace(/डेढ़|डेढ|one (?:and a half|point five)/gi,"1.5").replace(/लाख/g," lakh").replace(/सालाना|वार्षिक/g," annual").replace(/मासिक/g," monthly").replace(/वेतन|सैलरी/g,"Salary").replace(/बीमा/g,"Insurance").replace(/एसआईपी/g,"SIP")
-  if(/crore|करोड़|weekly|daily|quarterly/i.test(line)||(/annual|yearly/i.test(line)&&/monthly/i.test(line)))throw Error("Clarify the amount and choose monthly or annual frequency.")
+  line=line.replace(/[०-९]/g,d=>String(d.charCodeAt(0)-2406)).replace(/डेढ़|डेढ|one (?:and a half|point five)/gi,"1.5").replace(/लाख/g," lakh").replace(/करोड़/g," crore").replace(/हजार|हज़ार/g," thousand").replace(/सालाना|वार्षिक/g," annual").replace(/मासिक/g," monthly").replace(/वेतन|सैलरी/g,"Salary").replace(/बीमा/g,"Insurance").replace(/एसआईपी/g,"SIP")
+  if(/weekly|daily|quarterly/i.test(line)||(/annual|yearly/i.test(line)&&/monthly/i.test(line)))throw Error("Clarify the amount and choose monthly or annual frequency.")
   const kind=['Salary','Home loan','SIP','Insurance'].find(k=>line.toLowerCase().includes(k.toLowerCase()))
-  const value=line.match(/(?:₹|INR)?\s*([\d,]+(?:\.\d+)?)\s*(lakh|lac)?/i)
+  const value=line.match(/(?:₹|INR)?\s*([\d,]+(?:\.\d+)?)/i)
   if(!kind||!value||/-\s*(?:₹|INR)?\s*\d/.test(line))throw Error('Use a supported item and an INR amount on each line.')
-  const amount=paise(value[1])*(value[2]?100000:1)/100
+  const suffix=line.slice((value.index??0)+value[0].length).trim().toLowerCase()
+  const unit=suffix.match(/^[a-z]+/)?.[0]??''
+  const factor=Object.hasOwn(scales,unit)?scales[unit]:1
+  const rest=factor===1?suffix:suffix.slice(unit.length).trim()
+  if(rest&&!/^(?:monthly|annual(?:ly)?|yearly|per (?:month|year)|salary|insurance|sip|home loan|at|for|inr|rupees?)\b|^रुप|^@/i.test(rest)
+    || (kind!=='Home loan'&&/\d/.test(rest)))
+    throw Error('Clarify the amount. Use digits or one scale such as lakh, crore or million.')
+  const scaled=paise(value[1])*factor
+  if(!Number.isSafeInteger(scaled)||scaled>1e15)throw Error('Amount is too large.')
+  const amount=scaled/100
   const term=line.match(/(\d+)\s*(year|month)s?\b/i)
-  return {kind,label:kind,amount:String(amount),frequency:/annual|yearly/i.test(line)?'yearly':'monthly',
+  return {kind,label:kind,amount:String(amount),frequency:/annual|yearly|per year/i.test(line)?'yearly':'monthly',
     months:term?String(Number(term[1])*(term[2].toLowerCase()==='year'?12:1)):'',
     percent:line.match(/([\d.]+)\s*%/)?.[1]??''}
 }

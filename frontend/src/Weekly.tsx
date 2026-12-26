@@ -69,7 +69,7 @@ export function Weekly({csrf,navigate}:Props){
       {report.warranty.map((w,i)=><p key={i}><button className="link" onClick={()=>navigate('documents:'+w.instrument_id)}>{w.label}</button> warranty expires {w.terms.expiry}</p>)}
       <h3>Year ahead</h3>
       {!!report.missing_inputs.length&&<p>Partial forecast · {report.missing_inputs.map(r=>r.label).join(', ')}</p>}
-      {gap?<p>First projected shortfall · {money(gap.amount_paise)} on {gap.date}</p>:<p>No shortfall identified from available figures.</p>}
+      {report.starting_cash_paise===null?<p>Cannot determine a shortfall without starting cash.</p>:gap?<p>First projected shortfall · {money(gap.amount_paise)} on {gap.date}</p>:<p>No shortfall identified from available figures.</p>}
       <div className="data-block" tabIndex={0}>{report.series.flatMap(d=>d.events.filter(e=>e.kind==='fd_maturity'||!gap||d.date<=gap.date).map(e=>
         <p key={e.id}>{d.date} · {source(e.instrument_id,e.label)} · {money(e.cash_paise)} · {e.certainty}</p>))}</div>
       <label>Minimum cash reserve in INR<input value={reserve} disabled={busy} onChange={e=>{setReserve(e.target.value);compare(undefined)}}/></label>

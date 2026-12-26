@@ -506,3 +506,14 @@ body:has(dialog[open]) { overflow:hidden }
   :focus-visible { outline-color: Highlight; }
   button, input, select, textarea { border: 1px solid ButtonText; }
 }
+
+/* Share the toolbar row with the scope picker and keep every destination visible. */
+@media screen and (max-width:760px) {
+  .top { gap:.25rem; padding-top:.2rem }
+  .top nav { padding-bottom:.2rem }
+  .top nav button { min-height:44px; padding-block:.15rem }
+  .top nav button svg { display:none }
+  .top #scope:not(:empty) { flex:1 1 7rem; min-width:0; width:auto; order:0 }
+  .top #scope select { min-height:44px; padding:.3rem; font-size:.875rem }
+  .top:has(#scope select) .brand { font-size:0; gap:0; margin:0 }
+}

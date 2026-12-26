@@ -11,7 +11,7 @@ test('M1 and M2 screen review at desktop, tablet and mobile widths', async ({pag
       await page.evaluate(()=>window.scrollTo(0,0))
       expect.soft(await page.evaluate(()=>document.documentElement.scrollWidth),name).toBeLessThanOrEqual(width)
       if (width===375 && name==='home') {
-        expect(await page.locator('header').evaluate(el=>el.clientHeight)).toBeLessThan(230)
+        expect(await page.locator('header').evaluate(el=>el.clientHeight)).toBeLessThan(170)
         const buttons=page.getByRole('navigation').getByRole('button')
         await expect(buttons).toHaveCount(10)
         const heights=await buttons.evaluateAll(nodes=>nodes.map(n=>n.clientHeight))
