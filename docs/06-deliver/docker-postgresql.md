@@ -2,7 +2,21 @@
 
 Use Docker Engine or Docker Desktop with Docker Compose v2 and BuildKit enabled. The deployment runs Nginx and FastAPI in separate images and keeps PostgreSQL 16 data in a named volume. The database and API have no published ports. Nginx serves the UI over HTTPS on loopback port 8443 and proxies same-origin API requests to FastAPI.
 
-## Localhost configuration
+## One-command localhost setup
+
+Start Docker Desktop or Docker Engine. With Python 3.10+ installed, run this from the repository root.
+
+```sh
+python run.py
+```
+
+The launcher configures PostgreSQL using a generated password, sets a stable key for encrypted AI configuration, builds both images, creates a localhost TLS certificate if needed, and waits for migrations and service health checks. The first run prompts you to choose and confirm the passphrase for `finlife`. For a different account, use `python run.py --username YOUR_USERNAME`. The launcher starts with an empty ledger on a fresh database.
+
+Open [https://localhost:8443](https://localhost:8443/) and sign in. The generated certificate is self-signed. If your browser does not trust it, install a trusted localhost certificate with mkcert using the steps below. The launcher does not change system trust settings.
+
+Re-run the command to rebuild and restart. It reuses the PostgreSQL volume, the environment file at `local/finlife-postgres.env`, and the TLS files under `local/tls/`. When the requested username already exists, the launcher keeps its password. Keep the environment file private and retain its database password and AI encryption key when upgrading.
+
+## Manual localhost configuration
 
 Use the [localhost env template](../../finlife-postgres.env.example) if you need a new private env file. Keep your existing PostgreSQL password and set `FINLIFE_PUBLIC_ORIGIN=https://localhost:8443`.
 
