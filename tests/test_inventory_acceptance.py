@@ -347,7 +347,7 @@ class InventoryAcceptanceTest(TestCase):
             self.call("POST", url, config, 404, user="outsider")
             self.call("POST", url, dict(config, allow_once=False), 403)
             provider.assert_not_called()
-            self.assertEqual(self.call("POST", url, config), {"answer":"Example"})
+            self.assertEqual(self.call("POST", url, config), {"answer":"Example", "sources":[]})
             prompt = provider.call_args.args[2]
             self.assertIn("800000", prompt)
             self.assertNotIn("Do not send", prompt)
@@ -355,6 +355,41 @@ class InventoryAcceptanceTest(TestCase):
             self.call("POST", url, dict(config, instrument_id=None))
             self.assertNotIn("800000", provider.call_args.args[2])
         self.assertEqual(len(self.call("GET", path)), 2)
+
+    def test_saved_hosted_rag(self):
+        import os
+        from unittest.mock import patch
+        from cryptography.fernet import Fernet
+
+        url = "/hosted-model"
+        config = dict(provider="claude", model="example", api_key="example-test-key", allow_once=False)
+        own = self.item("Policy", "insurance")
+        doc = self.upload_statement(own, b"Renewal premium INR 4500", kind="Policy")
+        other = self.call("POST", "/instruments", dict(label="Other", category="account", kind="Cash"),
+                          201, user="outsider")
+        response = self.clients["outsider"].post("/api/v1/documents", data={
+            "instrument_id": other["id"], "kind": "Other",
+        }, headers={"X-CSRF-Token": self.users["outsider"]["csrf_token"]},
+            files={"file": ("other.txt", b"Renewal premium INR 9999", "text/plain")})
+        self.assertEqual(response.status_code, 201)
+        with patch.dict(os.environ, {"FINLIFE_AI_ENCRYPTION_KEY": Fernet.generate_key().decode()}):
+            self.call("PUT", url, config)
+            profile = self.call("GET", url)["profile"]
+            self.assertEqual(profile, {"provider": "claude", "model": "example"})
+            self.assertEqual(self.call("GET", url, user="outsider"), {"profile": None})
+            request = dict(profile, question="What is the renewal premium?", search_documents=True, allow_once=True)
+            with patch("backend.app.document_ai.provider_json", return_value={"answer": "It is ₹4,500.", "refs": [1]}) as provider:
+                self.call("POST", "/assistant/chat-preview", dict(request, allow_once=False), 403)
+                provider.assert_not_called()
+                answer = self.call("POST", "/assistant/chat-preview", request)
+                self.assertEqual(answer["sources"][0]["document_id"], doc["id"])
+                self.assertEqual(answer["sources"][0]["page"], 1)
+                args = provider.call_args.args
+                self.assertEqual(args[0].api_key.get_secret_value(), "example-test-key")
+                self.assertNotIn("9999", args[2])
+                self.assertNotIn("example-test-key", args[2])
+            self.call("DELETE", url, expected=204)
+            self.call("POST", "/assistant/chat-preview", request, 409)
 
     def test_document_ai(self):
         import json

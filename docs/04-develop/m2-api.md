@@ -91,15 +91,32 @@ Invalid rows and repeated ISINs reject a structured table. Ambiguous matches, ch
 
 ## Optional hosted Document AI · BR-14 and BR-05
 
-In **Account and data → AI models and privacy**, select OpenAI or Claude, enter a supported model ID and the provider API key, then choose **Use in this tab**. The key lives in tab memory and clears on sign-out, refresh or manual removal. This does not test credentials. Never use shared devices, example keys from logs or real credentials in Swagger. Use trusted HTTPS between browser and backend. Keep request bodies out of proxy logs. The hosted provider may charge and retain submitted data under its own terms.
+In **Account and data → AI models and privacy**, select OpenAI or Claude, enter a supported model ID and the provider API key, then choose **Save to my account** or **Use in this tab**. Saved credentials are encrypted on the server and available after sign-in. Tab-only credentials clear on sign-out or refresh. Either configuration can be removed in the same panel. Never use shared devices, example keys from logs or real credentials in Swagger. Use trusted HTTPS between browser and backend. Keep request bodies out of proxy logs. The hosted provider may charge and retain submitted data under its own terms.
 
 In **Documents**, select one saved file and choose **Extract items or ask AI**. Each share action permits one call. It sends the indexed text of that entire file, including personal identifiers, and the optional question through the backend. Decline by closing the window. No household data or other files are added. Offline search and CAS import remain available without keys.
 
-* `POST /api/v1/documents/{document_id}/ai-preview` takes `provider` (openai or claude), `model`, `api_key`, `revision` (the file index revision), `allow_once` (true) and an optional `question`. The backend verifies ownership, CSRF and index freshness. It rejects incomplete indexes or more than 100,000 indexed characters. Fixed HTTPS destinations are OpenAI Chat Completions with JSON mode and Anthropic Messages. Redirects and arbitrary base URLs are unsupported.
+* `POST /api/v1/documents/{document_id}/ai-preview` takes `provider` (openai or claude), `model`, `api_key`, `revision` (the file index revision), `allow_once` (true) and an optional `question`. The backend verifies ownership, CSRF and index freshness. Omit `api_key` to use the signed-in account’s saved credentials. It rejects incomplete indexes or more than 100,000 indexed characters. Fixed HTTPS destinations are OpenAI Chat Completions with JSON mode and Anthropic Messages. Redirects and arbitrary base URLs are unsupported.
 * An empty question requests draft items. A question returns text and page excerpts. Excerpts must occur in the cited page. Review all inferences against the original. A matching quotation cannot guarantee the answer or financial classification is correct. Invalid provider output and provider failures return a generic error without exposing the response.
 * **Create private item** sends the reviewed name, category and kind to `POST /api/v1/instruments` with `source_document` and an optional initial valuation. It creates no payments or recurring schedules. Normalized label matches, repeated suggestions and same-source retries are blocked. Different names for the same product still require manual review. Use the specialized portfolio importer for securities and payslip review for payroll postings.
 
 Automated checks use synthetic text and mocked provider responses. Live billing and model-specific behavior require separate provider testing.
+
+## Saved configuration and chat document retrieval
+
+Generate a stable Fernet key using the backend environment.
+
+```sh
+backend/.venv/bin/python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'
+```
+
+Set the output as `FINLIFE_AI_ENCRYPTION_KEY` in the backend environment or private Docker Compose env file. Keep the key separate from database backups and source control. Use the same key across restarts and backend instances. Losing it requires clearing and re-entering the saved provider credentials.
+
+1. Save a model under **Account and data → AI models and privacy**.
+2. Upload readable documents into **Documents**. Migration 0020 backfills existing indexed pages. For older files without an index, open the file and build its index first. Image-only scans and encrypted files require readable text before they can participate.
+3. Open **Chat** and select **Search my documents**. Leave the record selector empty to search all your documents or select a financial record to narrow the search to its attachments.
+4. Ask a question and choose **Share once and ask AI**. FinLife ranks passages locally with sparse term vectors and sends up to six excerpts, the question and any selected record summary. Answers show the cited file, page and excerpt. **Send locally** still runs the existing ledger workflow.
+
+`GET /api/v1/hosted-model` returns provider and model metadata for the signed-in user. `PUT` stores encrypted credentials and `DELETE` removes them. Mutations require CSRF protection. The chat preview uses `search_documents` to request retrieval and returns `sources`. The provider receives neither the vector index nor access to the document repository. Sparse retrieval matches terminology and can miss paraphrases.
 
 ## Offline model profiles
 

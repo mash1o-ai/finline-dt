@@ -15,6 +15,7 @@ from xml.etree import ElementTree
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, HttpUrl
 
+from .hosted_profiles import resolve
 from . import document_ai
 from .calendar_planning import HORIZON_DAYS, materialize, scheduled_dates
 from .families import locked_write, mutation_identity
@@ -270,5 +271,6 @@ def impact_router(engine,identity,clock,origin):
         with engine.connect() as db:
             begin_snapshot(db)
             facts,tips=compare(db,user["id"],datetime.fromtimestamp(clock(),UTC).date(),body)
-        return Review(facts=facts,tips=tips,perspectives=perspectives(body.provider,facts) if body.provider else {})
+            provider = resolve(db, user["id"], body.provider) if body.provider else None
+        return Review(facts=facts,tips=tips,perspectives=perspectives(provider,facts) if provider else {})
     return router

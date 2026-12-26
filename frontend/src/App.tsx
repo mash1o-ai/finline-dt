@@ -150,7 +150,7 @@ export function App() {
         <label className="check"><input type="checkbox" checked={reveal} onChange={e=>setReveal(e.target.checked)}/> Show password</label>
         <button disabled={busy}>Sign in</button>
       </form> :
-      <AIProvider key={session.id}><section>
+      <AIProvider key={session.id} session={session}><section>
         <header><div className="top">
           <a className="skip" href="#page-start">Skip to content</a>
           {brand}

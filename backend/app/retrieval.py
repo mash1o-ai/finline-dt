@@ -7,6 +7,9 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 
+from .local_vectors import vectors
+
+
 class Question(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=400)
@@ -33,8 +36,8 @@ class Answer(BaseModel):
 
 def index(db, key, extraction):
     db.exec_driver_sql("DELETE FROM document_passage WHERE document_id=?", (key,))
-    db.exec_driver_sql("INSERT INTO document_passage (document_id,page,sections) VALUES (?,?,?)",
-                       [(key, i, json.dumps(lines)) for i, lines in enumerate(extraction["pages"], 1)])
+    db.exec_driver_sql("INSERT INTO document_passage (document_id,page,sections,vectors) VALUES (?,?,?,?)",
+                       [(key, i, json.dumps(lines), json.dumps(vectors(lines))) for i, lines in enumerate(extraction["pages"], 1)])
     db.exec_driver_sql("UPDATE instrument_document SET index_revision=?, unreadable_pages=? WHERE id=?",
                        (uuid4().hex, json.dumps(extraction["incomplete"]), key))
 

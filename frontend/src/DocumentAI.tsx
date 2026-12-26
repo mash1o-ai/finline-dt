@@ -1,31 +1,62 @@
-import React, {createContext, useContext, useState} from 'react'
-import {ApiError,request,SessionError} from './api'
+import React, {createContext, useContext, useEffect, useState} from 'react'
+import {ApiError,request,SessionError,type Session} from './api'
 import {TaskDialog} from './TaskDialog'
 import {money} from './Dashboard'
 
-type Config = {provider:string; model:string; api_key:string}
+type Config = {provider:string; model:string; api_key?:string}
 type Source = {page:number;quote:string}
 type Item = Source & {label:string;category:string;kind:string;duplicate:boolean;amount_paise:number|null;observed_on:string|null}
 type Review = {answer:string;sources:Source[];items:Item[]}
-export const AI = createContext<{config?:Config;set:(value?:Config)=>void}>({set:()=>{}})
+export const AI = createContext<{
+  config?:Config; set:(value?:Config)=>void; persist:(value?:Config)=>Promise<void>
+}>({set:()=>{},persist:async()=>{}})
 
-export function AIProvider({children}:{children:React.ReactNode}){
+export function AIProvider({children,session}:{children:React.ReactNode;session:Session}){
   const [config,set] = useState<Config>()
-  return <AI.Provider value={{config,set}}>{children}</AI.Provider>
+  useEffect(()=>{
+    const controller=new AbortController()
+    request<{profile:Config|null}>('/hosted-model',{signal:controller.signal})
+      .then(({profile})=>{if(!controller.signal.aborted)set(profile??undefined)})
+      .catch(()=>{})
+    return ()=>controller.abort()
+  },[])
+  async function persist(value?:Config){
+    const headers={'Content-Type':'application/json','X-CSRF-Token':session.csrf_token}
+    if(value){
+      const {profile}=await request<{profile:Config}>('/hosted-model',{
+        method:'PUT',headers,body:JSON.stringify({...value,allow_once:false})
+      })
+      set(profile)
+    }else{
+      await request('/hosted-model',{method:'DELETE',headers})
+      set(undefined)
+    }
+  }
+  return <AI.Provider value={{config,set,persist}}>{children}</AI.Provider>
 }
 
 export function ProviderSettings(){
-  const {config,set}=useContext(AI)
+  const {config,set,persist}=useContext(AI)
+  const [busy,wait]=useState(false)
+  const [error,fail]=useState('')
+  async function change(value?:Config){
+    wait(true);fail('')
+    try{await persist(value)}
+    catch{fail('Unable to save AI settings. For a local install, check FINLIFE_AI_ENCRYPTION_KEY on the backend.')}
+    finally{wait(false)}
+  }
   return <section>
     <h3>Document AI · optional</h3>
-    <p>The key is held in tab memory until you clear it, reload or sign out. Each approved request sends the key through the FinLife server to the selected provider. Provider charges and privacy terms apply.</p>
+    <p>A saved model is available in Chat and Documents after sign-in. The server encrypts the key. You approve each request before any data is sent to the provider.</p>
     {config ? <>
-      <p role="status">Configured for this tab · {config.provider} · {config.model}</p>
-      <button type="button" onClick={()=>set(undefined)}>Clear API configuration</button>
+      <p role="status">{config.api_key?'Configured for this tab':'Saved to your account'} · {config.provider} · {config.model}</p>
+      <button type="button" disabled={busy} onClick={()=>config.api_key?set(undefined):void change()}>Clear API configuration</button>
     </> : <form onSubmit={e=>{
       e.preventDefault()
       const data=new FormData(e.currentTarget)
-      set({provider:String(data.get('provider')),model:String(data.get('model')).trim(),api_key:String(data.get('key')).trim()})
+      const value={provider:String(data.get('provider')),model:String(data.get('model')).trim(),api_key:String(data.get('key')).trim()}
+      if((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='tab')set(value)
+      else void change(value)
       e.currentTarget.reset()
     }}>
       <label>API provider<select name="provider">
@@ -34,8 +65,10 @@ export function ProviderSettings(){
       </select></label>
       <label>Model ID<input name="model" required pattern="[A-Za-z0-9._:\-]{1,100}"/></label>
       <label>API key<input name="key" required type="password" autoComplete="off" minLength={8} maxLength={512}/></label>
-      <button>Use in this tab</button>
+      <button disabled={busy}>Save to my account</button>
+      <button value="tab" disabled={busy}>Use in this tab</button>
     </form>}
+    {error&&<p role="alert">{error}</p>}
   </section>
 }
 

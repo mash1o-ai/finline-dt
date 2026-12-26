@@ -12,6 +12,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
+from .hosted_profiles import resolve
 from . import document_ai, payroll, retrieval, document_plans, card_offers
 from .families import locked_write, mutation_identity
 from .portfolio import Review, reconcile
@@ -297,7 +298,8 @@ def documents_router(engine, identity, clock, origin):
                 raise HTTPException(409)
             pages = {p: " ".join(json.loads(lines)) for p, lines in db.exec_driver_sql(
                 "SELECT page,sections FROM document_passage WHERE document_id=? ORDER BY page", (document_id,))}
-        result = document_ai.analyze(body, pages)
+            provider = resolve(db, user["id"], body)
+        result = document_ai.analyze(provider, pages)
         with engine.connect() as db:
             if find(db, user["id"], document_id)["index_revision"] != body.revision:
                 raise HTTPException(409)

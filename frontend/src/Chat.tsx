@@ -5,7 +5,8 @@ import {money} from './Dashboard'
 import {answer,describe,isItem,keyOf,options,propose,type Snapshot,type Edit} from './chatRecords'
 
 type Props={session:Session;navigate:(next:string)=>void;onSessionExpired:()=>void}
-type Turn={question:string;reply:string}
+type Source={document_id:string;name:string;page:number;text:string}
+type Turn={question:string;reply:string;sources?:Source[]}
 type Projection={gap_date:string|null;gap_paise:number|null;missing:string[];duplicates:string[]}
 export function Chat({session,navigate,onSessionExpired}:Props){
   const {config}=useContext(AI)
@@ -19,10 +20,11 @@ export function Chat({session,navigate,onSessionExpired}:Props){
   const [pending,preview]=useState<Edit>()
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
+  const [searchDocuments,setSearchDocuments]=useState(false)
   const headers={'Content-Type':'application/json','X-CSRF-Token':session.csrf_token}
   const rows=data?[...data.items,...data.events]:[]
   const current=rows.find(row=>keyOf(row)===selection)
-  const tell=(question:string,reply:string)=>update(old=>[...old.slice(-19),{question,reply}])
+  const tell=(question:string,reply:string,sources?:Source[])=>update(old=>[...old.slice(-19),{question,reply,sources}])
   async function refresh(){
     const [items,events,summary]=await Promise.all([
       request<Snapshot['items']>('/instruments'),request<Snapshot['events']>('/inventory/events'),
@@ -53,9 +55,9 @@ export function Chat({session,navigate,onSessionExpired}:Props){
     preview(undefined)
     void run(async()=>{
       if(hosted&&config){
-        const result=await request<{answer:string}>('/assistant/chat-preview',{method:'POST',headers,
-          body:JSON.stringify({...config,question:q,allow_once:true,instrument_id:current&&isItem(current)?current.id:null})})
-        tell(q,'AI answer · '+result.answer+'\nNo changes made.')
+        const result=await request<{answer:string;sources:Source[]}>('/assistant/chat-preview',{method:'POST',headers,
+          body:JSON.stringify({...config,question:q,search_documents:searchDocuments,allow_once:true,instrument_id:current&&isItem(current)?current.id:null})})
+        tell(q,'AI answer · '+result.answer+'\nNo changes made.',result.sources)
       }else{
         const snapshot=await refresh()
         const records=[...snapshot.items,...snapshot.events]
@@ -100,7 +102,11 @@ export function Chat({session,navigate,onSessionExpired}:Props){
     <div className="actions">{['Net worth','Upcoming bills','Income','Forecast','My money'].map(q=>
       <button key={q} disabled={busy||!!pending} onClick={()=>ask(q)}>{q}</button>)}</div>
     <div ref={log} role="log" aria-label="Conversation" aria-live="polite">
-      {turns.map((t,i)=><article key={i}><strong>{t.question}</strong><p>{t.reply}</p></article>)}
+      {turns.map((t,i)=><article key={i}><strong>{t.question}</strong><p>{t.reply}</p>{!!t.sources?.length&&<ul aria-label="Document sources">
+        {t.sources.map((source,index)=><li key={source.document_id+'-'+index}>
+          <strong>{source.name} · page {source.page}</strong><br/>{source.text}
+        </li>)}
+      </ul>}</article>)}
     </div>
     {error&&<div><p role="alert">{error}</p><button disabled={busy} onClick={()=>void run(refresh)}>Refresh records</button></div>}
     {busy&&<p role="status">Checking…</p>}
@@ -139,8 +145,11 @@ export function Chat({session,navigate,onSessionExpired}:Props){
       <form onSubmit={e=>{e.preventDefault();ask(question)}}>
         <label>Your message<input value={question} onChange={e=>type(e.target.value)} disabled={busy} maxLength={1000} required placeholder="What is my net worth?"/></label>
         <button disabled={busy||!question.trim()}>Send locally</button>
-        {config?<><p>Share once with {config.provider} ({config.model}) · your message
-          {current&&isItem(current)?' plus the selected name, type, category, value and date':' only'}. No chat history. Charges may apply.</p>
+        {config?<><label><input type="checkbox" checked={searchDocuments}
+          onChange={e=>setSearchDocuments(e.target.checked)}/>Search my documents</label>
+          {searchDocuments&&<p>Search runs locally. The provider receives file names and up to six matching excerpts from {current&&isItem(current)?'documents linked to the selected record':'your private documents'}.</p>}
+          <p>Share once with {config.provider} ({config.model}) · your message
+          {current&&isItem(current)?' plus the selected name, type, category, value and date':''}{searchDocuments?' and matching excerpts':''}. No chat history. Charges may apply.</p>
           <button type="button" disabled={busy||!question.trim()} onClick={()=>ask(question,true)}>Share once and ask AI</button></>:
           <button type="button" className="link" onClick={()=>navigate('account')}>Configure AI for broader questions</button>}
       </form>

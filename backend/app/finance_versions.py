@@ -5,6 +5,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from pydantic import BaseModel
 
+from .local_vectors import vectors
 from .families import locked_write
 
 WINDOW = 30 * 86400
@@ -79,6 +80,8 @@ def restore(db, owner, version, now):
         if table not in columns:
             columns[table] = set(db.exec_driver_sql(f"SELECT * FROM {table} WHERE 1=0").keys())
         fields = json.loads(payload)
+        if table == "document_passage" and "vectors" not in fields:
+            fields["vectors"] = json.dumps(vectors(json.loads(fields["sections"])))
         if table == "instrument_document":
             fields["content"] = attachment
         if not fields.keys() <= columns[table] or fields.get("owner_id", owner) != owner:

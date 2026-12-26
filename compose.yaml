@@ -2,6 +2,8 @@ services:
   backend:
     image: finlife-backend:m0
     build: ./backend
+    environment:
+      FINLIFE_AI_ENCRYPTION_KEY: ${FINLIFE_AI_ENCRYPTION_KEY:-}
     volumes:
       - finlife-data:/data
     healthcheck:

@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import uvicorn
+from cryptography.fernet import Fernet
 
 from app.main import create_app
 from app.storage import migrate, provision
@@ -38,5 +39,6 @@ with TemporaryDirectory() as directory:
     provision(database, "operator-demo", "synthetic browser passphrase")
     with sqlite3.connect(database) as db:
         os.environ["FINLIFE_SUPPORT_IDS"] = db.execute("SELECT id FROM account WHERE username=?", ("operator-demo",)).fetchone()[0]
+    os.environ["FINLIFE_AI_ENCRYPTION_KEY"] = Fernet.generate_key().decode()
     assets = Path(__file__).resolve().parents[1] / "dist"
     uvicorn.run(create_app(database, static_dir=assets, local_retention=True), host="127.0.0.1", port=8765, access_log=False)

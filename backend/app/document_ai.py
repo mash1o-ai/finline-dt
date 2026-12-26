@@ -26,7 +26,7 @@ class ProviderRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     provider: Literal["openai", "claude"]
     model: str = Field(pattern=r"^[a-zA-Z0-9._:-]{1,100}$")
-    api_key: SecretStr = Field(min_length=8, max_length=512)
+    api_key: SecretStr | None = Field(default=None, min_length=8, max_length=512)
     allow_once: bool = Field(strict=True)
 
 
