@@ -2,6 +2,8 @@
 
 This document defines planned verification for M0 → M1 → M2. The [completion tracker](../02-plan/completion-tracker.csv) contains the canonical 66 product stories and acceptance cases. The [M0 plan](../02-plan/README.md#m0-application-foundation) owns the six foundation checks. The [HLD](../03-design/HLD.md) describes system boundaries and the [LLD](../03-design/foundation-lld.md) describes contracts. The M1 cases below are test designs. The story tracker records executable tests and results as they become available.
 
+See the [salaried employee acceptance checks](salaried-employee.md) for the cross-milestone payroll, portfolio, document and chat workflow.
+
 ## Test workflow
 
 1. Select an approved work item and identify its observable outcome. Write a focused test against the normal entry point using synthetic data.

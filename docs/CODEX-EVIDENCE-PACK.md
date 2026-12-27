@@ -254,6 +254,7 @@ This log records how Codex contributed to FinLife and what evidence supports eac
 | 2026-12-26 | Delivery plan reconciliation | Codex | Not exposed | M0–M4 | Verified [118 Linear mappings](02-plan/linear-status.md) against the milestone sources. Updated M2 status and M3–M4 milestones. M3 release and M4 implementation remain open. |
 | 2026-12-26 | Linear priority verification | Codex | Not exposed | M4 | Verified three Urgent, three High and two Medium issues in [Linear map](02-plan/linear-status.md). Initial plan aaa45ee passed 88 checks. Hosted CI unverified. |
 | 2026-12-27 | US-12-03 recovery design, implementation and review | Codex | Not exposed | M1 hosted exception on M3 | [Runbook](06-deliver/hosted-deletion.md), [PostgreSQL rehearsal](../backend/tests/test_hosted_retention.py). 36 backend and two Chromium retention tests passed. Repeated PostgreSQL test with shared history passed. Provider expiry, hosted staging, Docker and privacy sign-off remain open. |
+| 2026-12-27 | Salaried employee UI validation and test design | Codex | Not exposed | M1–M3 | [Cases](05-test/salaried-employee.md), [browser scenario](../frontend/tests/documents.spec.ts). Chromium passed payroll reconciliation, dated retirement balances, card recovery, statement removal, chat correction and report checks. Three frontend unit tests and 35 backend tests passed. Disposable PostgreSQL check skipped. External model previews mocked. Local verification only. |
 
 ## Entry guide
 

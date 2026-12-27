@@ -140,6 +140,7 @@ test('ask about one file offline with page evidence and a missing fee',async ({p
 })
 
 test('payslip review posts one salary and separate contributions',async ({page})=>{
+  test.setTimeout(90000)
   await page.setViewportSize({width:375,height:850})
   await page.goto('/')
   await page.getByLabel('Username').fill('salary-demo')
@@ -186,6 +187,70 @@ test('payslip review posts one salary and separate contributions',async ({page})
   await expect(map.getByRole('button',{name:/EPF/})).toBeVisible()
   await expect(map.getByRole('button',{name:/NPS/})).toBeVisible()
   await expect(map.getByRole('button',{name:/Salary/})).toHaveCount(0)
+
+  // Salary components are flows. Establish the portfolio with dated balances.
+  await click('My money')
+  const dialog=page.getByRole('dialog')
+  const holdings=page.getByRole('table',{name:'My items'})
+  for(const [label,value] of [['EPF','300000'],['NPS','100000']]){
+    await click(label)
+    await click('Update value')
+    await page.getByLabel('Valuation in INR').fill(value)
+    await click('Save dated valuation')
+    await expect(dialog).toBeHidden()
+  }
+  for(const [name,category,type,value] of [
+    ['Salary bank','account','Salary account','60000'],
+    ['Flat','asset','Property','5000000'],
+    ['Provident savings','investment','PPF','150000'],
+    ['Office card','liability','Credit card','']
+  ]){
+    await click('Add an item')
+    await dialog.getByLabel('Item label').fill(name)
+    await dialog.getByLabel('Category').selectOption(category)
+    await dialog.getByRole('combobox',{name:'Type',exact:true}).selectOption(type)
+    if(value)await dialog.getByLabel('Current value').fill(value)
+    else await dialog.getByLabel('Minimum due in INR').fill('1000')
+    await click('Add private item')
+    await expect(holdings).toContainText(name)
+  }
+  page.once('dialog',d=>d.accept())
+  await click('Archive item')
+  await expect(holdings).toContainText('Credit card · Archived')
+  await click('Restore item')
+  await expect(holdings).not.toContainText('Archived')
+  await click('Edit item')
+  await expect(dialog.getByLabel('Minimum due in INR')).toHaveValue('1000.00')
+  await dialog.getByLabel('Item label').fill('Travel card')
+  await click('Save item changes')
+  await expect(holdings).toContainText('Travel card')
+  await click('Documents')
+  await page.getByLabel('Linked record').selectOption({label:'Travel card · Credit card'})
+  await page.getByLabel('Choose file').setInputFiles({name:'card.txt',mimeType:'text/plain',
+    buffer:Buffer.from('Outstanding balance: 20000\nStatement date: '+new Date().toISOString().slice(0,10))})
+  await click('Upload and review')
+  await expect(page.getByLabel('Balance in INR')).toHaveValue('20000')
+  await click('Confirm balance')
+  await expect(page.getByText(/Current balance ₹20,000/)).toBeVisible()
+  page.once('dialog',d=>d.accept())
+  await click('Delete file')
+  await expect(page.getByText('File removed.')).toBeVisible()
+  await page.reload()
+  await click('Chat')
+  await click('Net worth')
+  const log=page.getByRole('log')
+  await expect(log).toContainText('Net worth ₹55,90,000.00')
+  await page.getByLabel('Your message').fill('Set Flat value to 51,00,000')
+  await click('Send locally')
+  await click('Confirm correction')
+  await expect(log).toContainText('Correction saved')
+  await click('Net worth')
+  await expect(log).toContainText('Net worth ₹56,90,000.00')
+  await click('Reports')
+  await click('Review and export reports')
+  await click('Generate preview')
+  await expect(dialog).toContainText('Income ₹44,500.00')
+  await expect(dialog).toContainText('₹51,00,000.00')
 })
 
 test('review receipt, warranty reminder, card offer and purchase estimate',async ({page})=>{
