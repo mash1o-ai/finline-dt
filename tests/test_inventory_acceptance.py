@@ -469,9 +469,22 @@ class InventoryAcceptanceTest(TestCase):
             files={"file": ("other.txt", b"Renewal premium INR 9999", "text/plain")})
         self.assertEqual(response.status_code, 201)
         with patch.dict(os.environ, {"FINLIFE_AI_ENCRYPTION_KEY": Fernet.generate_key().decode()}):
+            with patch("backend.app.document_ai.provider_json", return_value={"status":"ok"}) as check:
+                self.call("POST", url+"/test", config, 403)
+                self.call("POST", url+"/test", dict(config,allow_once=True), 403, user="outsider")
+                check.assert_not_called()
+                self.assertEqual(self.call("POST", url+"/test", dict(config,allow_once=True)), {"result":"connected"})
+                self.assertEqual(self.call("GET", url), {"profile":None})
+                self.assertEqual(check.call_args.args[1:], ('Return only a JSON object.', 'Reply with exactly {"status":"ok"}.'))
+                self.assertEqual(check.call_args.kwargs, {"token_limit":128})
             self.call("PUT", url, config)
             profile = self.call("GET", url)["profile"]
             self.assertEqual(profile, {"provider": "claude", "model": "example"})
+            with patch("backend.app.document_ai.provider_json", return_value={"status":"ok"}) as check:
+                self.call("POST",url+"/test",dict(profile,allow_once=True,base_url="https://other.example/v1"),409)
+                check.assert_not_called()
+                self.assertEqual(self.call("POST",url+"/test",dict(profile,allow_once=True)),{"result":"connected"})
+                self.assertEqual(check.call_args.args[0].api_key.get_secret_value(),config["api_key"])
             self.call("POST", "/assistant/chat-preview", dict(profile, base_url="https://other.example/v1",
                       question="What is my premium?", allow_once=True, preview_only=True), 409)
             self.assertEqual(self.call("GET", url, user="outsider"), {"profile": None})

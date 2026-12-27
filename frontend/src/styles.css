@@ -517,3 +517,9 @@ body:has(dialog[open]) { overflow:hidden }
   .top #scope select { min-height:44px; padding:.3rem; font-size:.875rem }
   .top:has(#scope select) .brand { font-size:0; gap:0; margin:0 }
 }
+.provider-settings>small,.provider-check p {
+  display:block; font-size:.9rem; line-height:1.45; letter-spacing:normal; text-transform:none;
+  font-weight:500; margin:.45rem 0;
+}
+.provider-check {background:#e4f4ef;padding:.8rem 1rem;margin:1rem 0;border-radius:.85rem;overflow-wrap:anywhere}
+.provider-check p[role=status] {font-weight:700}

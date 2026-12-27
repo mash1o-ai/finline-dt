@@ -72,7 +72,7 @@ export function ModelSettings({csrf,expired}:{csrf:string;expired:()=>void}) {
     } catch(e){fail(e)} finally {setBusy(false)}
   }
   return <TaskDialog onActive={active =>{setOpen(active);setAnswer(undefined);setMessage('');setError('')}} title="AI models and privacy">
-    <ProviderSettings/>
+    <ProviderSettings csrf={csrf} expired={expired}/>
     {mode==='local'&&<>
     <h3>Offline summaries</h3>
     <p role="status">{message}</p>

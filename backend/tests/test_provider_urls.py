@@ -47,3 +47,21 @@ def test_mixed_dns_rejected_before_connect(ip):
     ]), patch("socket.socket") as sock, pytest.raises(ValueError):
         conn.connect()
     sock.assert_not_called()
+
+
+@pytest.mark.parametrize("status,expected", [
+    (401, "credentials"), (403, "credentials"), (429, "quota"), (404, "endpoint"),
+    (400, "format"), (502, "unavailable"),
+])
+def test_provider_check_redacts_errors(status, expected):
+    from app.hosted_profiles import check_connection
+    from app.document_ai import ProviderRejected
+    with patch("app.document_ai.provider_json", side_effect=ProviderRejected(status)):
+        assert check_connection(None).model_dump() == {"result": expected}
+
+
+def test_check_requires_expected_json():
+    from app.hosted_profiles import check_connection
+    with patch("app.document_ai.provider_json", side_effect=[TimeoutError(), {"raw": "sensitive"}]):
+        assert check_connection(None).result == "timeout"
+        assert check_connection(None).model_dump() == {"result": "format"}

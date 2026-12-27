@@ -58,15 +58,58 @@ export function AIProvider({children,session}:{children:React.ReactNode;session:
   </AI.Provider>
 }
 
-export function ProviderSettings(){
+const testMessages={
+  connected:'Connection successful. The model returned the expected JSON response.',
+  credentials:'Access denied. Check the API key and model permissions.',
+  endpoint:'Endpoint or model not found. Check the provider URL and model ID.',
+  quota:'Rate limit or quota reached. Check billing or try again later.',
+  format:'The model could not complete the JSON test. Check the API format and choose a text model.',
+  timeout:'The provider timed out. Try again later.',
+  unavailable:'Could not reach the provider. Check the public HTTPS URL and provider availability.'
+}
+type Check=keyof typeof testMessages
+
+export function ProviderSettings({csrf,expired}:{csrf:string;expired:()=>void}){
   const {stored:config,set,persist,mode,choose,unavailable}=useContext(AI)
   const [busy,wait]=useState(false)
   const [error,fail]=useState('')
   const [editing,edit]=useState(false)
   const [provider,format]=useState('openai')
   const [base,url]=useState(defaultBase('openai'))
+  const [result,show]=useState<Check|'testing'>()
+  const reset=()=>{show(undefined);fail('')}
+  async function test(value:Config){
+    wait(true);fail('');show('testing')
+    try{
+      const data=await request<{result:Check}>('/hosted-model/test',{
+        method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+        body:JSON.stringify({...value,allow_once:true})
+      })
+      show(data.result)
+    }catch(err){
+      show(undefined)
+      if(err instanceof SessionError)return expired()
+      const code=err instanceof ApiError?err.status:0
+      fail(code===422?'Check your provider URL, format, model ID and key.':
+        code===409?'The saved profile changed. Reload before testing.':
+        code===403?'Enable Hosted with approval before testing.':'Unable to run the test. Try again later.')
+    }finally{wait(false)}
+  }
+  const testControl=mode==='hosted'&&<div className="provider-check">
+    <p>Send one short JSON test to this model. No financial records or documents are sent. Provider charges may apply.</p>
+    <button type="button" disabled={busy} onClick={e=>{
+      const form=e.currentTarget.form
+      if(!form){if(config)void test(config);return}
+      if(!form.reportValidity())return
+      const data=new FormData(form)
+      void test({provider,base_url:base.trim(),model:String(data.get('model')).trim(),api_key:String(data.get('key')).trim()})
+    }}>{result==='testing'?'Testing…':'Test connection'}</button>
+    {result&&<p role="status" className={result==='connected'?'positive':result==='testing'?'':'negative'}>
+      {result==='testing'?'Waiting for a model response…':testMessages[result]}
+    </p>}
+  </div>
   async function change(value?:Config){
-    wait(true);fail('')
+    wait(true);reset()
     try{await persist(value);edit(false);format('openai');url(defaultBase('openai'))}
     catch(err){fail(err instanceof ApiError && err.status===422?'Check the API format, HTTPS URL, model ID and key.':'Unable to save AI settings. For a local install, check FINLIFE_AI_ENCRYPTION_KEY on the backend.')}
     finally{wait(false)}
@@ -75,7 +118,7 @@ export function ProviderSettings(){
   return <section>
     <label>AI processing
       <select disabled={busy||!mode} value={mode??''} onChange={event=>{
-        wait(true);fail('')
+        wait(true);reset()
         choose(event.target.value as Mode).catch(()=>fail('Could not save your choice. Try again.')).finally(()=>wait(false))
       }}>
         {!mode&&<option value="">Checking settings…</option>}
@@ -93,11 +136,14 @@ export function ProviderSettings(){
     {config && !editing ? <>
       <p role="status">{config.api_key?'Configured for this tab':'Saved to your account'} · {config.provider} · {config.model}<br/>{config.base_url??defaultBase(config.provider)}</p>
       <button type="button" disabled={busy} onClick={()=>{
-        format(config.provider);url(config.base_url??defaultBase(config.provider));edit(true);fail('')
+        reset();format(config.provider);url(config.base_url??defaultBase(config.provider));edit(true);fail('')
       }}>Edit API configuration</button>
-      <button type="button" disabled={busy} onClick={()=>config.api_key?set(undefined):void change()}>Clear API configuration</button>
-    </> : <form onSubmit={e=>{
+      <button type="button" disabled={busy} onClick={()=>{reset();config.api_key?set(undefined):void change()}}>Clear API configuration</button>
+      {testControl}
+    </> : <form className="provider-settings" onChange={reset} onSubmit={e=>{
       e.preventDefault()
+      if(busy)return
+      reset()
       const data=new FormData(e.currentTarget)
       const destination=new URL(base)
       if(destination.username||destination.password||destination.search||destination.hash||
@@ -109,20 +155,23 @@ export function ProviderSettings(){
       if((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='tab'){set(value);edit(false);fail('')}
       else void change(value)
     }}>
-      <label>API provider<select name="provider" value={provider} onChange={e=>{
+      <label>API provider<select disabled={busy} name="provider" value={provider} onChange={e=>{
         format(e.target.value);url(defaultBase(e.target.value))
       }}>
         <option value="openai">OpenAI compatible</option>
         <option value="claude">Claude compatible</option>
       </select></label>
-      <label>Provider URL<input type="url" required pattern="https://.+" maxLength={512}
+      <label>Provider URL<input disabled={busy} type="url" required pattern="https://.+" maxLength={512}
         value={base} onChange={e=>url(e.target.value)} autoComplete="off"/></label>
       <small>Use a trusted public HTTPS base including the API version. FinLife appends {provider==='claude'?'/messages':'/chat/completions'} unless already included. No passwords or query parameters.</small>
-      <button type="button" onClick={()=>url(defaultBase(provider))}>Use official URL</button>
-      <label>Model ID<input name="model" defaultValue={config?.model} required pattern="[A-Za-z0-9._:\/\-]{1,100}"/></label>
-      <label>API key<input key={provider+base} name="key" required type="password" autoComplete="off" minLength={8} maxLength={512}/></label>
+      {provider==='openai'&&/^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/?$/.test(base)&&
+        <p>For Gemini chat use https://generativelanguage.googleapis.com/v1beta/openai and a text model.</p>}
+      <button type="button" disabled={busy} onClick={()=>{reset();url(defaultBase(provider))}}>Use official URL</button>
+      <label>Model ID<input disabled={busy} name="model" defaultValue={config?.model} required pattern="[A-Za-z0-9._:\/\-]{1,100}"/></label>
+      <label>API key<input disabled={busy} key={provider+base} name="key" required type="password" autoComplete="off" minLength={8} maxLength={512}/></label>
       <small>Enter a key for this destination. Changing the URL clears the key field.</small>
-      {editing&&<button type="button" disabled={busy} onClick={()=>{edit(false);fail('')}}>Cancel edit</button>}
+      {testControl}
+      {editing&&<button type="button" disabled={busy} onClick={()=>{edit(false);reset()}}>Cancel edit</button>}
       <button disabled={busy}>Save to my account</button>
       <button value="tab" disabled={busy}>Use in this tab</button>
     </form>}

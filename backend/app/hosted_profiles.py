@@ -1,4 +1,5 @@
 """Per-account hosted model settings with credentials encrypted at rest."""
+from http.client import HTTPException as HTTPExceptionFromProvider
 import os
 import json
 
@@ -20,6 +21,28 @@ class PublicProfile(BaseModel):
 
 class ProfileState(BaseModel):
     profile: PublicProfile | None
+
+
+class ConnectionCheck(BaseModel):
+    result: Literal["connected", "credentials", "endpoint", "quota", "format", "timeout", "unavailable"]
+
+
+def check_connection(profile):
+    try:
+        reply = document_ai.provider_json(
+            profile, "Return only a JSON object.", 'Reply with exactly {"status":"ok"}.', token_limit=128
+        )
+        return ConnectionCheck(result="connected" if reply == {"status": "ok"} else "format")
+    except document_ai.ProviderRejected as exc:
+        result = {401: "credentials", 403: "credentials", 404: "endpoint", 429: "quota",
+                  400: "format", 422: "format"}.get(exc.status, "unavailable")
+    except TimeoutError:
+        result = "timeout"
+    except (json.JSONDecodeError, KeyError, IndexError, TypeError, StopIteration):
+        result = "format"
+    except (OSError, ValueError, HTTPExceptionFromProvider):
+        result = "unavailable"
+    return ConnectionCheck(result=result)
 
 
 def cipher():
@@ -92,6 +115,15 @@ def router(engine, identity, origin):
         """Withdraw the outstanding disclosure for this account."""
         with locked_write(engine) as db:
             db.exec_driver_sql("UPDATE ai_control SET pending=NULL,expires=NULL WHERE owner_id=?", (user["id"],))
+
+    @api.post("/test", response_model=ConnectionCheck)
+    def test_connection(body: document_ai.ProviderRequest, user=Depends(writer)):
+        """Send one fixed JSON challenge without financial context or changes to the saved profile."""
+        with engine.connect() as db:
+            if not body.allow_once or body.preview_only or disclosure.mode(db, user["id"]) != "hosted":
+                raise HTTPException(403)
+            profile = resolve(db, user["id"], body)
+        return check_connection(profile)
 
     @api.get("", response_model=ProfileState, response_model_exclude_unset=True)
     def read(user=Depends(identity)):

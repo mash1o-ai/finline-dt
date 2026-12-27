@@ -85,17 +85,22 @@ Omit both if uncertain. Never use premiums, payments or salaries as balances. Al
     return provider_json(body, system, message)
 
 
-def provider_json(body, system, message):
+class ProviderRejected(ValueError):
+    def __init__(self, status):
+        self.status = status
+
+
+def provider_json(body, system, message, *, token_limit=6000):
     key = body.api_key.get_secret_value()
     payload = {"model": body.model, "messages": [{"role": "user", "content": message}]}
     headers = {"Content-Type": "application/json"}
     if body.provider == "openai":
         headers["Authorization"] = "Bearer " + key
         payload["messages"].insert(0, {"role": "system", "content": system})
-        payload.update(response_format={"type": "json_object"}, max_completion_tokens=6000, store=False)
+        payload.update(response_format={"type": "json_object"}, max_completion_tokens=token_limit, store=False)
     else:
         headers.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
-        payload.update(system=system, max_tokens=6000)
+        payload.update(system=system, max_tokens=token_limit)
     url = urlsplit(body.base_url or DEFAULTS[body.provider])
     path = url.path + ROUTES[body.provider]
     conn = (PublicHTTPS if body.base_url else HTTPSConnection)(url.hostname, timeout=25)
@@ -103,7 +108,7 @@ def provider_json(body, system, message):
         conn.request("POST", path, json.dumps(payload), headers)
         response = conn.getresponse()
         if response.status != 200:
-            raise ValueError()
+            raise ProviderRejected(response.status)
         data = json.loads(response.read(256000))
         if body.provider == "openai":
             return json.loads(data["choices"][0]["message"]["content"])

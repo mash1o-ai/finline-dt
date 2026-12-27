@@ -47,3 +47,7 @@ Open **Account and data → AI models and privacy → Hosted with approval**. Fo
 For example, use `https://gateway.example/tenant/v1` with your gateway's actual domain. A full matching endpoint also works. A bare host defaults to `/v1`. Gateways must accept the selected format's headers, request options and JSON responses. Model IDs can include a vendor prefix such as `vendor/model`.
 
 Only public HTTPS DNS names on port 443 are supported. Redirects, private network addresses, embedded credentials, query strings and fragments are blocked. Never put secrets in a URL. Check the destination and the evidence in the approval dialog before sharing financial data. Saving settings does not test provider availability or billing.
+
+**Test connection** is available under **AI models and privacy → Hosted with approval**. Enter a URL, model ID and key to check a draft before saving, or test an existing profile directly. Editing a destination requires a new key. For Gemini through the OpenAI format, use `https://generativelanguage.googleapis.com/v1beta/openai` with a text model that supports JSON.
+
+Each click authorizes one potentially billable request with a fixed synthetic JSON prompt and a 128-token output limit. Financial records, documents and conversation history are excluded. A successful check verifies that the model returned the expected JSON. It does not save settings or grant consent for future requests. If a model requires a larger reasoning budget it may fail this short test.
