@@ -30,3 +30,7 @@ The design baseline is frozen. The [M0 foundation](docs/06-deliver/m0-signoff.md
 - [Codex Evidence Pack](docs/CODEX-EVIDENCE-PACK.md)
 
 See [local setup and test commands](docs/04-develop/README.md#running-the-m0-foundation) to run the M0 foundation. See [Docker Compose setup](docs/04-develop/README.md#running-m0-with-docker-compose) for the separate Nginx and Python images.
+
+## PostgreSQL account deletion
+
+See the [opt-in setup and restore runbook](docs/06-deliver/hosted-deletion.md). Hosted release approval remains open.

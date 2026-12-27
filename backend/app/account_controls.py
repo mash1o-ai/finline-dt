@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from .families import family_scope, locked_write, mutation_identity
 from .family_dashboard import family_report
 from .demo_finance import load_examples
-from . import finance_versions
+from . import finance_versions, hosted_retention
 from .local_retention import clear_personal_finances, AdministratorTransferRequired, erase_local_account
 from .storage import PASSWORDS, begin_snapshot
 
@@ -100,10 +100,10 @@ def personal_export(connection, account_id):
     return {"scope": "individual", "currency": "INR", **records}
 
 
-def account_controls_router(engine, identity, clock, preview_origin, path, clear_deleted_session, local_retention):
+def account_controls_router(engine, identity, clock, preview_origin, path, clear_deleted_session, local_retention, managed=False):
     router = APIRouter(prefix="/api/v1/me", tags=["Account data controls"])
     writer = mutation_identity(identity, preview_origin)
-    ready = "ready_to_confirm" if local_retention else "pending_policy_review"
+    ready = "ready_to_confirm" if local_retention or managed else "pending_policy_review"
 
     def confirm(user, password):
         now = int(clock())
@@ -219,11 +219,12 @@ def account_controls_router(engine, identity, clock, preview_origin, path, clear
 
     @router.post("/deletion-request/execute", status_code=204)
     def execute_deletion(body: ConfirmPassword, user=Depends(writer)):
-        if not local_retention:
+        if not (local_retention or managed):
             raise HTTPException(404)
         confirm(user, body.password)
         try:
-            if not erase_local_account(path, user["id"], int(clock())):
+            erase, target = (hosted_retention.erase, engine) if managed else (erase_local_account, path)
+            if not erase(target, user["id"], int(clock())):
                 raise HTTPException(404)
         except AdministratorTransferRequired:
             raise HTTPException(409) from None

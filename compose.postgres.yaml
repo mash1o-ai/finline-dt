@@ -5,6 +5,7 @@ x-backend: &backend
   build: ./backend
   environment:
     FINLIFE_PG_HOST: db
+    FINLIFE_DELETION_DSN: ${FINLIFE_DELETION_DSN:-}
     POSTGRES_DB: finlife
     POSTGRES_USER: finlife
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in a private environment file}

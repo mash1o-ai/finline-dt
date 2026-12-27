@@ -40,7 +40,8 @@ from .family_dashboard import family_dashboard_router
 from .family_planning import planning_router
 from .forecast import forecast_router
 from .inventory import inventory_router
-from .local_retention import database_lock, maintain
+from .local_retention import database_lock, maintain, prune_audit
+from . import hosted_retention
 from .storage import PASSWORDS, begin_write, configured_database, engine_for
 
 COOKIE = "finlife_session"
@@ -67,6 +68,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
                 or origin.path or origin.query or origin.fragment):
             raise ValueError("PostgreSQL deployment requires an HTTPS FINLIFE_PUBLIC_ORIGIN")
     local_retention = local_retention and preview_origin is None and not hosted
+    managed = hosted and bool(os.getenv("FINLIFE_DELETION_DSN"))
     engine = engine_for(path)
     dummy_hash = PASSWORDS.hash(secrets.token_urlsafe(32))
     events = deque(maxlen=100)
@@ -97,6 +99,9 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
             except TimeoutError:
                 try:
                     await asyncio.to_thread(prune_versions, engine, int(clock()))
+                    if managed:
+                        with engine.begin() as db:
+                            prune_audit(db, int(clock()))
                     if local_retention:
                         await asyncio.to_thread(maintain, path, int(clock()))
                 except (OSError, SQLAlchemyError):
@@ -104,6 +109,8 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
 
     @asynccontextmanager
     async def lifespan(_app):
+        if hosted:
+            await asyncio.to_thread(hosted_retention.startup, engine)
         with (nullcontext() if hosted else database_lock(path)):
             if local_retention:
                 await asyncio.to_thread(maintain, path, int(clock()))
@@ -166,6 +173,8 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
     async def diagnostics(request, call_next):
         request.state.request_id = secrets.token_hex(12)
         try:
+            if managed:
+                await asyncio.to_thread(hosted_retention.guard, engine)
             response = await call_next(request)
         except Exception:
             response = error(request, 503)
@@ -276,7 +285,7 @@ def create_app(path, *, static_dir=None, throttle_limit=5, clock=time.time, prev
 
     app.include_router(family_router(engine, identity, clock, preview_origin))
     app.include_router(family_dashboard_router(engine, identity, clock))
-    app.include_router(account_controls_router(engine, identity, clock, preview_origin, path, clear_deleted_session, local_retention))
+    app.include_router(account_controls_router(engine, identity, clock, preview_origin, path, clear_deleted_session, local_retention, managed))
     app.include_router(planning_router(engine, identity, clock, preview_origin))
     app.include_router(inventory_router(engine, identity, clock, preview_origin))
     app.include_router(calendar_router(engine, identity, clock, preview_origin))

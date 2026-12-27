@@ -17,7 +17,7 @@ test('local account deletion requires explicit confirmation and ends sign-in', a
   await controls.getByRole('button', { name: 'Request account deletion' }).click()
   await controls.getByLabel('Confirm passphrase to delete account').fill(password)
   page.once('dialog', async dialog => { await dialog.accept() })
-  await controls.getByRole('button', { name: 'Delete local account' }).click()
+  await controls.getByRole('button', { name: 'Delete account' }).click()
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
   await signIn()
   await expect(page.getByRole('alert')).toContainText('Authentication required')

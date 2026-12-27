@@ -19,6 +19,8 @@ The acceptance rerun passed all 42 registered checks, 27 backend tests, nine Chr
 
 ## Hosted account deletion release gate
 
+See the [PostgreSQL implementation and recovery checklist](hosted-deletion.md) for US-12-03 A–E.
+
 Before a hosted release accepts real customer data, approve the published retention and restore policy, implement it on the chosen infrastructure, and pass a synthetic staging rehearsal. The read-only dummy-data walkthrough can operate independently.
 
 - **Active records and access.** Use the proposed managed PostgreSQL design to revoke all sessions and family access and purge personal records in a single database transaction after reauthentication and confirmation. Require sole admins to transfer control first. Preserve settled group history under a former-member ID, withdraw open pledges, and revoke access to pending exports. Check which stored files, exports, and derived copies exist at launch and verify their deletion or expiration.

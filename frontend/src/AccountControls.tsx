@@ -78,7 +78,7 @@ export function AccountControls({ session, onSessionExpired, navigate }: { navig
           event.preventDefault()
           const form = event.currentTarget
           const password = new FormData(form).get('password')
-          if (!window.confirm('Permanently delete this local account and its personal records?')) return
+          if (!window.confirm('Permanently delete this account and its personal records?')) return
           form.reset()
           void submit(async () => {
             try {
@@ -92,9 +92,9 @@ export function AccountControls({ session, onSessionExpired, navigate }: { navig
             }
           })
         }}>
-          <p>This ends all sessions and permanently removes your personal records from the active database. Shared group records remain.</p>
+          <p>This ends all sessions and permanently removes your personal records from the active database. Shared records remain under a former-member ID. Personal documents, saved AI credentials and reset versions are removed.</p>
           <label>Confirm passphrase to delete account<input name="password" type="password" autoComplete="current-password" required /></label>
-          <button className="danger" disabled={busy}>Delete local account</button>
+          <button className="danger" disabled={busy}>Delete account</button>
         </form>}
       <button disabled={busy} onClick={() => void submit(async () => {
         await write('/me/deletion-request', 'DELETE')

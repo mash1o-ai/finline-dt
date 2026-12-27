@@ -91,31 +91,37 @@ def purge_personal_data(connection, account, former_id, deleted_at, administrato
     connection.exec_driver_sql("INSERT INTO former_member VALUES (?)", (former_id,))
     for member in active:
         if member.role == "admin":
-            # A snapshot can predate the transfer. Only restore the known successor if already a member there.
+            # Replay only the explicit transfer captured in the deletion ledger.
             successor = administrators.get(member.family_id)
             connection.exec_driver_sql(
                 "UPDATE family_membership SET role = 'member' WHERE family_id = ? AND account_id = ?",
                 (member.family_id, actor),
             )
-            if successor:
-                connection.exec_driver_sql(
-                    "UPDATE family_membership SET role = 'admin' "
-                    "WHERE family_id = ? AND account_id = ? AND departed_at IS NULL",
-                    (member.family_id, successor),
-                )
+            if not successor or not connection.exec_driver_sql(
+                "SELECT 1 FROM account WHERE id=? AND id NOT IN (SELECT account_id FROM former_member)",
+                (successor,)).first():
+                raise ValueError("Missing verified administrator in restored snapshot")
+            connection.exec_driver_sql(
+                "INSERT INTO family_membership(family_id,account_id,role,joined_at) VALUES (?,?,'admin',?) "
+                "ON CONFLICT(family_id,account_id) DO UPDATE SET role='admin', departed_at=NULL",
+                (member.family_id, successor, deleted_at),
+            )
         end_planning_membership(connection, member.family_id, actor, former_id, lambda: deleted_at)
 
     for table in ("family_plan_interest", "family_plan_contribution"):
         connection.exec_driver_sql(f"UPDATE {table} SET account_id = ? WHERE account_id = ?", (former_id, actor))
+    pg = connection.dialect.name == "postgresql"
+    contains = "strpos" if pg else "instr"
+    earliest = "least" if pg else "min"
     for row in connection.exec_driver_sql(
-        "SELECT id, actor_id, details FROM family_plan_history WHERE actor_id = ? OR instr(details, ?) > 0",
+        f"SELECT id, actor_id, details FROM family_plan_history WHERE actor_id = ? OR {contains}(details, ?) > 0",
         (actor, actor),
     ).mappings().all():
         # Audit payloads use structured account IDs, including payer fields in earlier revisions.
         details = row["details"].replace(json.dumps(actor), json.dumps(former_id))
         connection.exec_driver_sql(
             "UPDATE family_plan_history SET actor_id = ?, details = ?, "
-            "purge_after = min(coalesce(purge_after, ?), ?) WHERE id = ?",
+            f"purge_after = {earliest}(coalesce(purge_after, ?), ?) WHERE id = ?",
             (former_id if row["actor_id"] == actor else row["actor_id"], details,
              deleted_at + AUDIT_LIFETIME, deleted_at + AUDIT_LIFETIME, row["id"]),
         )
