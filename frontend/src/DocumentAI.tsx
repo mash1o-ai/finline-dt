@@ -6,7 +6,8 @@ import {money} from './Dashboard'
 import {Disclosure,reviewer,type Pending,type ReviewRequest} from './Disclosure'
 
 type Mode='disabled'|'local'|'hosted'
-type Config = {provider:string; model:string; api_key?:string}
+const defaultBase = (provider:string) => provider==='claude'?'https://api.anthropic.com/v1':'https://api.openai.com/v1'
+type Config = {base_url?:string; provider:string; model:string; api_key?:string}
 type Source = {page:number;quote:string}
 type Item = Source & {label:string;category:string;kind:string;duplicate:boolean;amount_paise:number|null;observed_on:string|null}
 type Review = {answer:string;sources:Source[];items:Item[]}
@@ -61,10 +62,13 @@ export function ProviderSettings(){
   const {stored:config,set,persist,mode,choose,unavailable}=useContext(AI)
   const [busy,wait]=useState(false)
   const [error,fail]=useState('')
+  const [editing,edit]=useState(false)
+  const [provider,format]=useState('openai')
+  const [base,url]=useState(defaultBase('openai'))
   async function change(value?:Config){
     wait(true);fail('')
-    try{await persist(value)}
-    catch{fail('Unable to save AI settings. For a local install, check FINLIFE_AI_ENCRYPTION_KEY on the backend.')}
+    try{await persist(value);edit(false);format('openai');url(defaultBase('openai'))}
+    catch(err){fail(err instanceof ApiError && err.status===422?'Check the API format, HTTPS URL, model ID and key.':'Unable to save AI settings. For a local install, check FINLIFE_AI_ENCRYPTION_KEY on the backend.')}
     finally{wait(false)}
   }
   if(unavailable)return <p role="alert">AI settings could not be verified. Reload before using AI. Manual entry and reports remain available.</p>
@@ -84,25 +88,41 @@ export function ProviderSettings(){
       mode==='local'?'Offline summaries only. No data goes to a provider.':
       mode==='hosted'?'Review the data before each request. Offline summaries are paused.':''}</p>
     {(mode==='hosted'||config)&&<>
-    <h3>Document AI · optional</h3>
+    <h3>Chat and document AI · optional</h3>
     <p>A saved model is available in Chat and Documents after sign-in. The server encrypts the key. You approve each request before any data is sent to the provider.</p>
-    {config ? <>
-      <p role="status">{config.api_key?'Configured for this tab':'Saved to your account'} · {config.provider} · {config.model}</p>
+    {config && !editing ? <>
+      <p role="status">{config.api_key?'Configured for this tab':'Saved to your account'} · {config.provider} · {config.model}<br/>{config.base_url??defaultBase(config.provider)}</p>
+      <button type="button" disabled={busy} onClick={()=>{
+        format(config.provider);url(config.base_url??defaultBase(config.provider));edit(true);fail('')
+      }}>Edit API configuration</button>
       <button type="button" disabled={busy} onClick={()=>config.api_key?set(undefined):void change()}>Clear API configuration</button>
     </> : <form onSubmit={e=>{
       e.preventDefault()
       const data=new FormData(e.currentTarget)
-      const value={provider:String(data.get('provider')),model:String(data.get('model')).trim(),api_key:String(data.get('key')).trim()}
-      if((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='tab')set(value)
+      const destination=new URL(base)
+      if(destination.username||destination.password||destination.search||destination.hash||
+        destination.port||!destination.hostname.includes('.')||/^[0-9.]+$/.test(destination.hostname)){
+        fail('Use a public HTTPS URL without credentials, custom ports, queries or fragments.')
+        return
+      }
+      const value={provider,base_url:base.trim(),model:String(data.get('model')).trim(),api_key:String(data.get('key')).trim()}
+      if((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='tab'){set(value);edit(false);fail('')}
       else void change(value)
-      e.currentTarget.reset()
     }}>
-      <label>API provider<select name="provider">
-        <option value="openai">OpenAI · api.openai.com</option>
-        <option value="claude">Claude · api.anthropic.com</option>
+      <label>API provider<select name="provider" value={provider} onChange={e=>{
+        format(e.target.value);url(defaultBase(e.target.value))
+      }}>
+        <option value="openai">OpenAI compatible</option>
+        <option value="claude">Claude compatible</option>
       </select></label>
-      <label>Model ID<input name="model" required pattern="[A-Za-z0-9._:\-]{1,100}"/></label>
-      <label>API key<input name="key" required type="password" autoComplete="off" minLength={8} maxLength={512}/></label>
+      <label>Provider URL<input type="url" required pattern="https://.+" maxLength={512}
+        value={base} onChange={e=>url(e.target.value)} autoComplete="off"/></label>
+      <small>Use a trusted public HTTPS base including the API version. FinLife appends {provider==='claude'?'/messages':'/chat/completions'} unless already included. No passwords or query parameters.</small>
+      <button type="button" onClick={()=>url(defaultBase(provider))}>Use official URL</button>
+      <label>Model ID<input name="model" defaultValue={config?.model} required pattern="[A-Za-z0-9._:\/\-]{1,100}"/></label>
+      <label>API key<input key={provider+base} name="key" required type="password" autoComplete="off" minLength={8} maxLength={512}/></label>
+      <small>Enter a key for this destination. Changing the URL clears the key field.</small>
+      {editing&&<button type="button" disabled={busy} onClick={()=>{edit(false);fail('')}}>Cancel edit</button>}
       <button disabled={busy}>Save to my account</button>
       <button value="tab" disabled={busy}>Use in this tab</button>
     </form>}

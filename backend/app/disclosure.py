@@ -14,6 +14,7 @@ class Mode(BaseModel):
 
 
 class Preview(BaseModel):
+    base_url: str | None = None
     provider: str
     model: str
     purpose: str
@@ -58,7 +59,7 @@ def authorize(db, user, body, purpose, payload, revision, clock):
     if body.preview_only:
         db.exec_driver_sql("UPDATE ai_control SET pending=?,expires=? WHERE owner_id=?",
                            (fingerprint, now + 300, owner))
-        return Preview(provider=body.provider, model=body.model, purpose=purpose, evidence=payload,
+        return Preview(base_url=body.base_url, provider=body.provider, model=body.model, purpose=purpose, evidence=payload,
                        approval=token, expires_in_seconds=300)
     consumed = db.exec_driver_sql(
         "UPDATE ai_control SET pending=NULL,expires=NULL WHERE owner_id=? AND pending=? AND expires>?",

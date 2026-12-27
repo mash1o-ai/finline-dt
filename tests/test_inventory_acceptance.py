@@ -472,6 +472,8 @@ class InventoryAcceptanceTest(TestCase):
             self.call("PUT", url, config)
             profile = self.call("GET", url)["profile"]
             self.assertEqual(profile, {"provider": "claude", "model": "example"})
+            self.call("POST", "/assistant/chat-preview", dict(profile, base_url="https://other.example/v1",
+                      question="What is my premium?", allow_once=True, preview_only=True), 409)
             self.assertEqual(self.call("GET", url, user="outsider"), {"profile": None})
             request = dict(profile, question="What is the renewal premium?", search_documents=True, allow_once=True)
             with patch("backend.app.document_ai.provider_json", return_value={"answer": "It is ₹4,500.", "refs": [1]}) as provider:

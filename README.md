@@ -34,3 +34,16 @@ See [local setup and test commands](docs/04-develop/README.md#running-the-m0-fou
 ## PostgreSQL account deletion
 
 See the [opt-in setup and restore runbook](docs/06-deliver/hosted-deletion.md). Hosted release approval remains open.
+
+### Custom AI providers
+
+Open **Account and data → AI models and privacy → Hosted with approval**. For a saved profile choose **Edit API configuration**. Select the API format, enter the trusted provider URL, model ID and a key issued for that destination. **Save to my account** encrypts the key and destination together using the backend's persistent `FINLIFE_AI_ENCRYPTION_KEY`. **Use in this tab** applies a temporary override. **Use official URL** restores the selected format's default. Re-enter the key when changing destinations.
+
+| Format | Default base | Request path appended |
+| --- | --- | --- |
+| OpenAI compatible | `https://api.openai.com/v1` | `/chat/completions` |
+| Claude compatible | `https://api.anthropic.com/v1` | `/messages` |
+
+For example, use `https://gateway.example/tenant/v1` with your gateway's actual domain. A full matching endpoint also works. A bare host defaults to `/v1`. Gateways must accept the selected format's headers, request options and JSON responses. Model IDs can include a vendor prefix such as `vendor/model`.
+
+Only public HTTPS DNS names on port 443 are supported. Redirects, private network addresses, embedded credentials, query strings and fragments are blocked. Never put secrets in a URL. Check the destination and the evidence in the approval dialog before sharing financial data. Saving settings does not test provider availability or billing.

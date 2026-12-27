@@ -7,7 +7,9 @@ import re
 from typing import Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from urllib.parse import urlsplit
+from .provider_urls import DEFAULTS, ROUTES, PublicHTTPS, normalize
+from pydantic import field_validator, BaseModel, ConfigDict, Field, SecretStr
 
 from .insurance import POLICY_KINDS
 from .inventory import Label, Money
@@ -26,7 +28,14 @@ TYPES = {
 class ProviderRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     provider: Literal["openai", "claude"]
-    model: str = Field(pattern=r"^[a-zA-Z0-9._:-]{1,100}$")
+    base_url: str | None = Field(default=None, max_length=512, description="Public HTTPS API base including version, or full endpoint")
+
+    @field_validator("base_url")
+    @classmethod
+    def validate_base(cls, value, info):
+        return normalize(info.data.get("provider", "openai"), value)
+
+    model: str = Field(pattern=r"^[a-zA-Z0-9._:/-]{1,100}$")
     api_key: SecretStr | None = Field(default=None, min_length=8, max_length=512)
     allow_once: bool = Field(strict=True)
     preview_only: bool = Field(default=False, strict=True, description="Preview evidence without contacting the provider")
@@ -81,15 +90,15 @@ def provider_json(body, system, message):
     payload = {"model": body.model, "messages": [{"role": "user", "content": message}]}
     headers = {"Content-Type": "application/json"}
     if body.provider == "openai":
-        host, path = "api.openai.com", "/v1/chat/completions"
         headers["Authorization"] = "Bearer " + key
         payload["messages"].insert(0, {"role": "system", "content": system})
         payload.update(response_format={"type": "json_object"}, max_completion_tokens=6000, store=False)
     else:
-        host, path = "api.anthropic.com", "/v1/messages"
         headers.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
         payload.update(system=system, max_tokens=6000)
-    conn = HTTPSConnection(host, timeout=25)
+    url = urlsplit(body.base_url or DEFAULTS[body.provider])
+    path = url.path + ROUTES[body.provider]
+    conn = (PublicHTTPS if body.base_url else HTTPSConnection)(url.hostname, timeout=25)
     try:
         conn.request("POST", path, json.dumps(payload), headers)
         response = conn.getresponse()

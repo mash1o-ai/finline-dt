@@ -2,7 +2,7 @@ import React,{useEffect,useRef} from 'react'
 import {request} from './api'
 
 type Preview = {
-  purpose:string; provider:string; model:string; approval:string
+  base_url?:string; purpose:string; provider:string; model:string; approval:string
   evidence:Record<string,unknown>; expires_in_seconds:number
 }
 export type Pending = {preview:Preview; finish:(approved:boolean)=>void}
@@ -37,7 +37,7 @@ export function Disclosure({preview,finish}:Pending){
   return <dialog className="task-dialog disclosure" ref={ref} aria-labelledby="disclosure-title"
     onClose={()=>finish(ref.current?.returnValue==='send')}>
     <h2 id="disclosure-title">Review before sharing</h2>
-    <p><strong>{preview.provider} · {preview.model}</strong><br/>{preview.purpose}</p>
+    <p><strong>{preview.provider} · {preview.model}</strong><br/>Destination · {preview.base_url || (preview.provider==='claude'?'https://api.anthropic.com/v1':'https://api.openai.com/v1')}<br/>{preview.purpose}</p>
     <p>Only the data below goes to this provider. Amounts marked paise use 100 paise per rupee.
       Check for sensitive details. Charges may apply. This review expires in {preview.expires_in_seconds/60} minutes.</p>
     <div className="disclosure-data" tabIndex={0} role="region" aria-label="Data to be shared">
