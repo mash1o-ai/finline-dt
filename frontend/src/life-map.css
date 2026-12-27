@@ -60,3 +60,35 @@
   .life-map .heading .link { padding-inline:0; margin:0 }
   .life-map .map-tools { margin-block:.65rem }
 }
+.life-map .map-scroll {background:radial-gradient(#bedbd760 .9px,transparent 1px) 0 0/18px 18px,#f5faf9; border:1px solid #dbeae6; border-radius:1rem}
+.life-map .life-center {background:linear-gradient(145deg,#0c4d50,#007568);box-shadow:0 0 0 .32em #bceadf,0 .5em 1em #09353824;z-index:1}
+.life-tree .life-node>strong {display:grid;grid-template-columns:auto 1fr;width:9em;box-shadow:0 3px 8px #173c4210}
+.life-tree .life-node>strong small {grid-column:1/-1;margin:0}
+.life-tree .life-node>.primary-node {background:var(--ink);color:white;border:0;padding:.8em}
+.life-tree .life-node svg {width:1.3em;height:1.3em}
+.inventory .life-tree .life-node>.task-action {background:#fff; color:#173941; border:1px solid #d4e5e2; border-left:.3em solid var(--line); width:13.4em; font-size:.96em; padding:.65em .8em; box-shadow:0 3px 9px #0c363c0a}
+.life-node.cost {--line:#db9329; --ink:#88540b}
+.life-node.income {--line:#71bb63; --ink:#22642e}
+.life-node .map-kind {display:block; color:var(--ink); font-size:.81em; font-weight:600; margin-bottom:.25em}
+.life-node .task-action small {color:var(--ink);font-weight:650}
+.inventory .life-node>.task-action:hover {transform:translateY(-1px); outline:2px solid var(--line)}
+.branch-pages {display:grid;grid-template-columns:1fr 1fr;text-align:center;gap:.18em;margin-top:.35em}
+.branch-pages span {grid-column:1/-1;font-size:.8em;color:var(--ink);font-weight:600}
+.inventory .branch-pages button {background:white;color:var(--ink);font-size:1.35em;padding:0;border:1px solid var(--line);margin:0}
+.inventory .branch-pages button:disabled {opacity:.5}
+@container (min-width:62.01rem) {
+ .life-tree.single-side {grid-template-columns:auto auto auto;justify-content:center}
+}
+@container (max-width:62rem) {
+ .life-tree .life-node>strong,.inventory .life-tree .life-node>.task-action {width:100%}
+ .life-tree .life-node>strong {grid-template-columns:auto 1fr auto}
+ .life-tree .life-node>strong small {grid-column:auto}
+ .branch-pages {grid-template-columns:1fr 44px 44px;align-items:center}
+ .branch-pages span {grid-column:auto}
+}
+@container (min-width:62.01rem) {
+  .life-map .life-tree {grid-template-columns:auto auto auto;justify-content:center;padding-inline:.6em}
+  .life-node>strong:not(.primary-node) {display:flex;justify-content:center;text-align:center;flex-direction:column}
+  .life-node>strong:not(.primary-node) span {font-size:.96em}
+  .life-tree .life-node>strong.primary-node {width:8.4em}
+}

@@ -112,7 +112,13 @@ function Badge({row}:{row:MapRecord}){
 
 function Limb({node,navigate,trainingMode,parentLabel}:{parentLabel?:string;node:Tree;navigate:Navigate;trainingMode:boolean}){
   const r=node.record
-  const title=<span>{node.title}{r&&<Badge row={r}/>}</span>
+  const children=node.children??[]
+  const [index,page]=useState(0)
+  const size=children.every(child=>child.record)?5:Math.max(1,children.length)
+  const pages=Math.ceil(children.length/size)
+  const current=Math.min(index,Math.max(0,pages-1))
+  const start=current*size
+  const title=<span>{r?.kind&&(r.amount_paise!=null||r.next||r.last||r.target_paise!=null)&&<span className="map-kind">{r.kind}</span>}{node.title}{r&&<Badge row={r}/>}</span>
   return <li className="life-limb">
     <div className={'life-node '+(node.tone??'')}>
       {r?<TaskDialog title={title} id={r.id?'map-record-'+r.id:undefined}>
@@ -128,10 +134,18 @@ function Limb({node,navigate,trainingMode,parentLabel}:{parentLabel?:string;node
           {r.category==='liability'&&<button onClick={()=>navigate('loans:'+r.id)}>Review EMIs</button>}
           <button onClick={()=>navigate('documents:'+r.id)}>Documents</button>
         </div>:<p>{trainingMode?'Fictional family for training only.':'Shared summary only. The owner controls access to personal records.'}</p>}
-      </TaskDialog>:<strong>{node.icon&&<NavIcon name={node.icon}/>}{node.title}
+      </TaskDialog>:<strong className={node.icon?'primary-node':''}>
+        <NavIcon name={node.icon??(node.title==='Investments'?'forecast':node.title==='Loans & credit'?'loans':'reports')}/>
+        <span>{node.title}</span>
+        {!!children.length&&<small>{children.length} {children.every(child=>child.record)?(children.length===1?'record':'records'):(children.length===1?'branch':'branches')}</small>}
         {!!node.icon&&!node.children?.length&&<small>No records</small>}</strong>}
+      {pages>1&&<div className="branch-pages">
+        <span aria-live="polite">{start+1}–{Math.min(start+size,children.length)} of {children.length}</span>
+        <button aria-label={'Previous '+node.title} disabled={!current} onClick={()=>page(current-1)}>‹</button>
+        <button aria-label={'Next '+node.title} disabled={current+1>=pages} onClick={()=>page(current+1)}>›</button>
+      </div>}
     </div>
-    {!!node.children?.length&&<ul>{node.children.map((child,i)=>
+    {!!children.length&&<ul>{children.slice(start,start+size).map((child,i)=>
       <Limb key={child.record?.id??child.title+i} node={child} parentLabel={r?.label} navigate={navigate} trainingMode={trainingMode}/>)}</ul>}
   </li>
 }
@@ -160,7 +174,7 @@ export function LifeMap({records=[],branches,navigate,initialRecord}:{initialRec
   const shown=roots.filter((_,index)=>!focus||String(index)===focus).flatMap(match)
   const side=(i:number)=><ul className={'life-side '+(i?'east':'west')}>
     {shown.filter((n,index)=>(members?index:roots.findIndex(r=>r.title===n.title))%2===i).map((node,j)=>
-      <Limb key={node.title+j} node={node} navigate={navigate} trainingMode={sample}/>)}</ul>
+      <Limb key={JSON.stringify([node.title,j,query,selected,sample,focus])} node={node} navigate={navigate} trainingMode={sample}/>)}</ul>
   return <article className="life-map panel" aria-label="Financial mind map">
     <div className="heading">
       <h3>{sample?'Training family':members?'Our financial life':'My financial life'}</h3>
@@ -180,7 +194,7 @@ export function LifeMap({records=[],branches,navigate,initialRecord}:{initialRec
       <button aria-label="Zoom in" disabled={scale>=150} onClick={()=>zoom(scale+10)}>+</button></div>
     </div>
     {shown.length?<div className="map-scroll" tabIndex={0} aria-label="Scroll financial connections">
-      <div className="life-tree" style={{fontSize:scale+'%'}}>
+      <div className={'life-tree'+(shown.length===1?' single-side':'')} style={{fontSize:scale+'%'}}>
         {side(0)}
         <div className="life-center"><NavIcon name={members?'family':'account'}/>{members?'Family':'You'}</div>
         {side(1)}

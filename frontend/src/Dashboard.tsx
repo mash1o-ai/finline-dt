@@ -1,3 +1,4 @@
+import './portfolio.css'
 import {Simulation} from './Planning'
 import {Weekly} from './Weekly'
 import {TaskDialog as ReviewDialog} from './TaskDialog'
@@ -256,49 +257,105 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf, initialMa
           { label: 'Outflows', values: report.monthly_cash_flow.map(row => row.recorded_count ? row.outflows_paise : null) }]} />
     </article></>}
     {report && view !== 'overview' && view !== 'map' && <>
-      <News key={view} category={view}/>
-      <h3>{view === 'investment' ? 'Investments' : 'Liabilities'}</h3>
-      <label>Filter by type<select value={kind} onChange={event => setKind(event.target.value)}>
+      <div className="portfolio" key={view}>
+        <div className="portfolio-head">
+          <h3>{view === 'investment' ? 'Investments' : 'Liabilities'}</h3>
+          <News category={view}/>
+        </div>
+        {!items.length ? <p>No records in this view. Add an item in My money.</p> :
+          <Portfolio items={items} debt={view==='liability'} kind={kind} choose={setKind} navigate={navigate}/>}
+      </div>
+    </>}
+  </section>
+}
+
+const colors=['#25bc9b','#ffce75','#85b4ff','#ed9293','#caafff','#90c955','#38a9ca']
+function Portfolio({items,debt,kind,choose,navigate}:{
+  items:Item[];debt:boolean;kind:string;choose:(kind:string)=>void;navigate:(page:string)=>void
+}){
+  const [search,find]=useState('')
+  const groups=new Map<string,Amount>()
+  let total=0, missing=0
+  for(const item of items){
+    if(!groups.has(item.kind))groups.set(item.kind,null)
+    if(item.amount_paise===null){missing++;continue}
+    total+=item.amount_paise
+    groups.set(item.kind,(groups.get(item.kind)??0)+item.amount_paise)
+  }
+  const sorted=[...groups].sort((a,b)=>(b[1]??-1)-(a[1]??-1))
+  const canChart=total>0 && sorted.every(([,amount])=>(amount??0)>=0)
+  let offset=0
+  const slices=sorted.map(([name,amount],i)=>{
+    const share=canChart && amount!==null ? amount/total*100 : null
+    const start=offset
+    offset+=share??0
+    return {name,amount,share,start,color:colors[i%colors.length]}
+  })
+  const visible=items.filter(item=>(!kind||item.kind===kind)&&
+    (item.label+' '+item.kind).toLowerCase().includes(search.trim().toLowerCase()))
+  return <>
+    <div className="allocation">
+      <div className="portfolio-total">
+        <div><span>{debt?'Known outstanding balance':'Known holding value'}</span>
+          <strong>{money(missing===items.length?null:total)}</strong>
+          <span>{items.length} {items.length===1?'record':'records'} · {missing?missing+' without a value':'All valued'}</span>
+        </div>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#376566" strokeWidth="14"/>
+          {slices.map(s=>s.share ? <circle key={s.name} cx="60" cy="60" r="50" pathLength="100"
+            transform="rotate(-90 60 60)" fill="none" stroke={s.color} strokeWidth="14"
+            strokeDasharray={s.share+' 100'} strokeDashoffset={-s.start}/> : null)}
+          <text x="60" y="61" textAnchor="middle" fill="white" fontSize="26" fontWeight="700">{groups.size}</text>
+          <text x="60" y="79" textAnchor="middle" fill="#ccede7" fontSize="12">{groups.size===1?'type':'types'}</text>
+        </svg>
+      </div>
+      <div className="allocation-key">
+        <h4>{debt?'Debt by type':'Allocation by investment type'} · All records</h4>
+        {slices.map(s=><button key={s.name} aria-pressed={kind===s.name} onClick={()=>choose(kind===s.name?'':s.name)}>
+          <i style={{background:s.color}}/>{s.name}<b>{money(s.amount)}</b>
+          <span>{s.share===null?'—':s.share.toFixed(1)+'%'}</span>
+        </button>)}
+      </div>
+    </div>
+    <div className="hold-tools">
+      <h4>{debt?'Debts':'Holdings'} ({visible.length})</h4>
+      <label>Search<input type="search" placeholder="Name or type" value={search} onChange={e=>find(e.target.value)}/></label>
+      <label>Filter by type<select value={kind} onChange={e=>choose(e.target.value)}>
         <option value="">All types</option>
-        {[...new Set(items.map(item => item.kind))].sort().map(value => <option key={value}>{value}</option>)}
+        {[...groups.keys()].sort().map(value=><option key={value}>{value}</option>)}
       </select></label>
-      {!items.length && <p>No records in this view. Add an item in My money.</p>}
-      {view === 'investment' && items.length > 0 && <InvestmentAllocation items={items} />}
-      {items.filter(item => !kind || kind === item.kind).map(item => <div className="data-block" key={item.id}><h4>{item.label} · {item.kind} · {money(item.amount_paise)} · {item.value_status}</h4>
+    </div>
+    {!visible.length&&<p>No matching records. <button onClick={()=>{find('');choose('')}}>Clear filters</button></p>}
+    <div className="holding-list">
+      {visible.map(item=><ReviewDialog key={item.id} title={<span className="holding-row">
+        <span className="holding-name"><b>{item.label}</b><small>{item.kind}</small></span>
+        <span className="holding-date">{item.observed_on??'No date'} <em className={'quality '+item.value_status}>{item.value_status}</em></span>
+        <span className="holding-price">{money(item.amount_paise)}
+          <small>{debt?'Outstanding':'Holding value'}</small></span><span aria-hidden="true">›</span>
+      </span>}>
         <dl><dt>Balance observation</dt><dd>{item.observed_on ?? 'Unknown'}</dd>
           {item.matures_on && <><dt>Maturity or closure</dt><dd>{item.matures_on}</dd></>}
-          {view === 'liability' && <>
+          {debt && <>
             {item.annual_percent != null && <><dt>Current annual interest</dt><dd>{item.annual_percent}%</dd></>}
             <dt>Rate type</dt><dd>{item.rate_type ?? 'Unknown'}</dd><dt>Next reset</dt><dd>{item.next_reset_on ?? 'Unknown'}</dd>
             <dt>Minimum due</dt><dd>{money(item.minimum_due_paise)}</dd><dt>Credit limit</dt><dd>{money(item.credit_limit_paise)}</dd>
             <dt>Unused credit</dt><dd>{money(item.available_credit_paise)}</dd>
             {item.estimated_emi_paise !== null && <><dt>Estimated EMI</dt><dd>{money(item.estimated_emi_paise)}</dd></>}
           </>}
-          {view === 'investment' && <><dt>Cost basis</dt><dd>{money(item.cost_basis_paise)}</dd>
+          {!debt && <><dt>Cost basis</dt><dd>{money(item.cost_basis_paise)}</dd>
             <dt>Unrealized gain or loss</dt><dd>{money(item.unrealized_gain_paise)}</dd></>}
         </dl>
-        {view === 'liability' && <button onClick={()=>navigate('loans:'+item.id)}>Rate history &amp; EMI schedule</button>}
+        {debt && <button onClick={()=>navigate('loans:'+item.id)}>Rate history &amp; EMI schedule</button>}
         {item.upcoming.length > 0 && <><h4>Upcoming cash activity</h4><ul>{item.upcoming.map(row =>
           <li key={row.id}>{row.due_on} · {row.label} · {money(row.cash_paise)} · {row.certainty}</li>)}</ul></>}
         {item.valuations.length > 0 && <><h4>Recorded balances</h4><ul>{item.valuations.map(row =>
           <li key={row.id}>{row.observed_on} · {money(row.amount_paise)}</li>)}</ul></>}
         {item.recorded_activity.length > 0 && <><h4>Recorded cash activity</h4><ul>{item.recorded_activity.map(row =>
           <li key={row.id}>{row.settled_on} · {readable(row.kind)} · {money(row.amount_paise)}</li>)}</ul></>}
-      </div>)}
-    </>}
-  </section>
-}
-
-function InvestmentAllocation({ items }: { items: Item[] }) {
-  const groups = new Map<string, number>()
-  for (const item of items) {
-    if (item.amount_paise !== null) groups.set(item.kind, (groups.get(item.kind) ?? 0) + item.amount_paise)
-  }
-  return <div className="data-block"><h4>Allocation by investment type</h4>
-    <p>Known holding value {groups.size ? money([...groups.values()].reduce((sum, amount) => sum + amount, 0)) : 'Unknown'}</p>
-    <p>{items.filter(item => item.amount_paise === null).length} holdings without a value</p>
-    <ul>{[...groups].map(([name, amount]) => <li key={name}>{name} · {money(amount)}</li>)}</ul>
-  </div>
+        <button onClick={()=>navigate('inventory:'+item.id)}>Open record</button>
+      </ReviewDialog>)}
+    </div>
+  </>
 }
 
 function Trend({ labels, values, step, gap }: {labels: string[]; values: Amount[]; step: boolean; gap?: Amount[]}) {

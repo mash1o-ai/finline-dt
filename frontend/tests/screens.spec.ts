@@ -187,3 +187,49 @@ test('Personal budget, comparison and linked home costs on mobile',async({page})
   expect(Buffer.concat(text).toString()).toMatch(/Total income.*19000/)
   await expect(page.getByRole('article')).toContainText('₹19,000.00')
 })
+
+test('large portfolio filters, details and paged map',async({page})=>{
+  test.setTimeout(60000)
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  await page.goto('/')
+  await page.getByLabel('Username').fill('portfolio-demo')
+  await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
+  await click('Sign in')
+  await expect(page.getByText('Plan for your next bill')).toBeVisible()
+  const headers={'X-CSRF-Token':(await (await page.request.get('/api/v1/me')).json()).csrf_token}
+  for(let i=0;i<24;i++){
+    const kind=['Stock','Bond','Mutual fund'][i%3]
+    const response=await page.request.post('/api/v1/instruments',{headers,data:{
+      label:'Horizon Capital Series '+String(i+1).padStart(2,'0'),category:'investment',kind,
+      initial_valuation:i===23?undefined:{observed_on:'2020-12-31',amount_paise:(3-i%3)*10000000}
+    }})
+    expect(response.ok()).toBeTruthy()
+  }
+  await page.reload()
+  await click('Investments')
+  await expect(page.locator('.portfolio-total')).toContainText('₹47,00,000.00')
+  await expect(page.locator('.portfolio-total')).toContainText('1 without a value')
+  for(const width of [1366,375]){
+    await page.setViewportSize({width,height:900})
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    if(process.env.UI_SHOTS)await page.screenshot({path:'/tmp/hold'+width+'.png'})
+  }
+  await page.locator('.allocation-key button').first().click()
+  await expect(page.locator('.holding-list>.task-action')).toHaveCount(8)
+  await page.getByPlaceholder('Name or type').fill('Series 01')
+  await page.locator('.holding-list>.task-action').click()
+  await expect(page.getByRole('dialog')).toContainText('Cost basis')
+  await click('Close')
+  await click('Mind map')
+  const map=page.getByRole('article',{name:'Financial mind map'})
+  for(const width of [1366,375]){
+    await page.setViewportSize({width,height:900})
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    if(process.env.UI_SHOTS)await map.screenshot({path:'/tmp/tree'+width+'.png'})
+  }
+  await click('Next Investments')
+  await expect(map).toContainText('6–10 of 24')
+  await map.getByLabel('Find a record').fill('Series 24')
+  await map.getByRole('button',{name:/Series 24/}).click()
+  await expect(map.getByRole('dialog')).toContainText('Open record')
+})

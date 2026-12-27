@@ -70,3 +70,13 @@ Use synthetic records in a moderated review. Include first-time budgeters, an ir
 5. In M2, compare ₹12,000 opening cash less ₹7,000 rent with a further ₹6,000 class fee. Confirm the projected ₹1,000 gap, then exit and verify the original ₹5,000 remains. Repeating the scenario must yield the same figures.
 
 Capture misunderstandings, time, access failures and corrections. Record actual results separately from the [planned acceptance cases](../02-plan/completion-tracker.csv). Add cases for newly accepted report formats, amount masking and accessibility when scope is agreed.
+
+## Portfolio and mind map · M3 implementation
+
+The Investments and Liabilities tabs use the concept pack's dark teal summary, white surfaces and amber accents. The ring compares known amounts across all types. The adjacent list repeats the values and percentages in text. Missing values are counted separately. A zero or unknown total has no percentage breakdown.
+
+Choose a type in the allocation list or filter, then search by name or type. These controls narrow the rows only. Selecting a row opens dated details, activity and the underlying record. Stale balances retain their observation date and a visible status.
+
+The mind map keeps the person or family at the centre on wide screens and above the branches on narrow screens. Record groups show five cards per page. Search checks the entire visible dataset before pagination. The existing family sharing boundary applies.
+
+[Browser coverage](../../frontend/tests/screens.spec.ts) includes 24 synthetic holdings across three types, a missing valuation, filtering, record details, paging and search beyond the current page.
