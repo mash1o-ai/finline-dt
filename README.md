@@ -1,16 +1,36 @@
 # FinLife
 
-**Current stage · [M3 P3](docs/04-develop/m3-p3.md)** adds family chat, scan review, tax estimates, long-term projections, dictation and emergency instructions. Migrate to revision `0024` and rebuild the backend for OCR. [Try the demo](docs/04-develop/m3-p1.md) for guided entry, bank reconciliation, cash explanations and purchase planning.
+**Current stage · [M3 P3](docs/04-develop/m3-p3.md)** adds family chat, scan review, tax estimates, long-term projections, dictation and emergency instructions. The Docker launcher applies migrations and rebuilds the backend for OCR. [Try the demo](docs/04-develop/m3-p1.md) for guided entry, bank reconciliation, cash explanations and purchase planning.
 
 AI settings · Choose Local only, Hosted with approval, or AI off under **Account and data → AI models and privacy**. Hosted requests require a review of the data before sending. See the [P0 guide](docs/04-develop/m3-p0.md) and [ranked backlog](docs/02-plan/m3-user-stories.md).
 
 FinLife is an India-first personal finance platform for tracking net worth, upcoming commitments, and how income covers obligations.
 
-Select **Home → Mind map** for the personal or family view. [Try the training walkthrough](docs/05-test/mind-map-training.md) to load a sample portfolio, explore linked costs and recover a saved version. Apply backend migrations before starting the updated service.
+Select **Home → Mind map** for the personal or family view. [Try the training walkthrough](docs/05-test/mind-map-training.md) to load a sample portfolio, explore linked costs and recover a saved version.
 
 ## Run locally with Docker
 
-Start Docker Desktop, then run `python run.py` to configure PostgreSQL, build FinLife, and create a sign-in account. Open [https://localhost:8443](https://localhost:8443/). See the [Docker setup guide](docs/06-deliver/docker-postgresql.md#one-command-localhost-setup) for certificate and account options.
+Install Git and Python 3.10+, then start Docker Desktop or Docker Engine with Compose v2. For a first installation run these commands in a terminal.
+
+```sh
+git clone --branch main https://github.com/mash1o-ai/finline-dt.git
+cd finline-dt
+python run.py
+```
+
+On Windows you can use `py -3 run.py`. On macOS or Linux use `python3 run.py` if needed. Choose a passphrase when prompted. Sign in as `finlife` at [https://localhost:8443](https://localhost:8443/). The first run generates a self-signed certificate and starts an empty ledger.
+
+**Already running FinLife?** Back up PostgreSQL and the private `local/` directory. Run the following from your existing checkout with a clean working tree.
+
+```sh
+git switch main
+git pull --ff-only origin main
+python run.py
+```
+
+For a custom login replace the last command with `python run.py --username YOUR_USERNAME` on both installation and upgrade. The launcher preserves an existing account's passphrase. See the [deployment guide](docs/06-deliver/docker-postgresql.md#one-command-localhost-setup) for verification, troubleshooting and restart commands.
+
+## Milestone status
 
 The design baseline is frozen. The [M0 foundation](docs/06-deliver/m0-signoff.md) was signed off on 16 December 2026 at `199ebd6` on `phase-0-foundation` for local development with synthetic data. [M1 is complete](docs/06-deliver/m1-ui-approval.md) for local use as of 22 December 2026. Hosted deletion remains a separate release gate. See the [M1 implementation plan](docs/04-develop/m1-implementation-plan.md).
 

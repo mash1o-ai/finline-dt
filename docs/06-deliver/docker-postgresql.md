@@ -4,17 +4,47 @@ Use Docker Engine or Docker Desktop with Docker Compose v2 and BuildKit enabled.
 
 ## One-command localhost setup
 
-Start Docker Desktop or Docker Engine. With Python 3.10+ installed, run this from the repository root.
+Use [the main branch checkout instructions](../../README.md#run-locally-with-docker) for a new installation. Start Docker Desktop or Docker Engine. From the repository root, check `docker compose version` and `docker info` before running the launcher in an interactive Python 3.10+ terminal. The first build needs network access for images and dependencies.
 
 ```sh
 python run.py
 ```
 
-The launcher configures PostgreSQL using a generated password, sets a stable key for encrypted AI configuration, builds both images, creates a localhost TLS certificate if needed, and waits for migrations and service health checks. The first run prompts you to choose and confirm the passphrase for `finlife`. For a different account, use `python run.py --username YOUR_USERNAME`. The launcher starts with an empty ledger on a fresh database.
+The launcher configures PostgreSQL using a generated password, sets a stable key for encrypted AI configuration, builds both images, creates a localhost TLS certificate if needed, and waits for migrations and service health checks. The first run prompts you to choose and confirm a 12–256 character passphrase for `finlife`. For a different account, use `python run.py --username YOUR_USERNAME`. The launcher starts with an empty ledger on a fresh database.
 
 Open [https://localhost:8443](https://localhost:8443/) and sign in. The generated certificate is self-signed. If your browser does not trust it, install a trusted localhost certificate with mkcert using the steps below. The launcher does not change system trust settings.
 
 Re-run the command to rebuild and restart. It reuses the PostgreSQL volume, the environment file at `local/finlife-postgres.env`, and the TLS files under `local/tls/`. When the requested username already exists, the launcher keeps its password. Keep the environment file private and retain its database password and AI encryption key when upgrading.
+
+### Upgrade an existing PostgreSQL installation
+
+1. Back up the database and protect a copy of `local/finlife-postgres.env` and `local/tls/`. If the database already exists but the env file is missing, recover the original credentials before launching. A generated password cannot unlock an existing volume.
+2. Use the same checkout and Compose project. Check `git status --short` and resolve local edits first. Run the commands below one at a time and stop if any fails.
+
+```sh
+git switch main
+git pull --ff-only origin main
+python run.py
+```
+
+Use the same `--username` as before for a custom login. An unknown username starts new account provisioning. The launcher rebuilds the frontend and backend, runs the Compose migration service and waits up to 180 seconds for startup. Skip manual migration and provisioning when the launcher succeeds.
+
+### Verify and stop
+
+Wait for **FinLife is ready**. Open [API health](https://localhost:8443/api/v1/health) and confirm a successful response. Sign in at [https://localhost:8443](https://localhost:8443/), open Home and verify your existing records after an upgrade. Use the same HTTPS hostname for UI and API requests. Plain HTTP, a different port or an IP address can cause TLS or sign-in errors.
+
+```sh
+docker compose --env-file local/finlife-postgres.env -f compose.postgres.yaml ps --all
+docker compose --env-file local/finlife-postgres.env -f compose.postgres.yaml logs --tail 60 db migrate backend frontend
+```
+
+Expect healthy database, backend and frontend services. The migration job exits with code 0 on success. If a build or migration fails, inspect the logs and correct the cause before rerunning the launcher. Do not remove the volume as a troubleshooting step.
+
+To stop the stack while retaining data, run the following command. Use `python run.py` to start again.
+
+```sh
+docker compose --env-file local/finlife-postgres.env -f compose.postgres.yaml stop
+```
 
 ## Manual localhost configuration
 
