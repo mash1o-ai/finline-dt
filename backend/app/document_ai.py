@@ -9,6 +9,7 @@ from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
+from .insurance import POLICY_KINDS
 from .inventory import Label, Money
 
 TYPES = {
@@ -16,7 +17,7 @@ TYPES = {
     "investment": ["Fixed deposit", "Recurring deposit", "PPF", "EPF", "NPS", "Gold"],
     "liability": ["Home loan", "Car loan", "Personal loan", "Credit card", "EMI purchase"],
     "asset": ["Property", "Vehicle"],
-    "insurance": ["Health insurance", "Life insurance", "Vehicle insurance"],
+    "insurance": list(POLICY_KINDS),
     "income": ["Salary", "Interest", "Dividend", "Rent"],
     "bill": ["Shopping", "Subscription"],
 }

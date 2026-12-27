@@ -64,3 +64,17 @@ Maintain a complete record of what a person earns, owns, owes and pays across pr
 - Confirm which additional liabilities should have their own manual entry labels. Candidates include education and two-wheeler loans, loans against securities or deposits, buy now pay later, overdrafts, credit lines, informal loans, amounts already due for taxes or bills, and called guarantees. Record any uncalled guarantee separately as contingent exposure. Confirm which instruments need generated schedules and verified calculation rules.
 
 Confirm minimum fields and which products require generated schedules. The current loan assumption is user-entered amounts, balances and dates.
+
+### Insurance types · US-01-01 extension
+
+In My money, Entry and linked asset costs, retain the six existing insurance choices and group the new options as follows.
+
+| Group | Policy types |
+| --- | --- |
+| Investment-linked | ULIP, endowment plan, money-back plan, child plan |
+| Health | Family floater, critical illness, super top-up, personal accident |
+| Retirement | Pension policy, annuity policy |
+| Asset protection | Travel, jewellery, gadget and commercial property insurance |
+| Liability protection | Home loan protection, credit insurance, professional indemnity |
+
+Preserve the type across edits. Document AI can propose the same types for review. Premiums remain expenses. Choosing a policy does not create an investment balance, pension income or loan.

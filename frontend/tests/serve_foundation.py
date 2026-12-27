@@ -12,6 +12,7 @@ from app.storage import migrate, provision
 with TemporaryDirectory() as directory:
     database = Path(directory) / "smoke.sqlite"
     migrate(database)
+    provision(database, "insurance-demo", "synthetic browser passphrase")
     provision(database, "demo", "synthetic browser passphrase")
     provision(database, "forecast-demo", "synthetic browser passphrase")
     provision(database, "scenario-demo", "synthetic browser passphrase")

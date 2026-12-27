@@ -8,12 +8,28 @@ import { products } from './Loans'
 import { AllocationForm, type Allocation } from './AllocationForm'
 import { ApiError, request, SessionError, type Session } from './api'
 
+const insuranceGroups = {
+  'General': ['Insurance', 'Life insurance', 'Term insurance', 'Health insurance', 'Vehicle insurance', 'Home insurance'],
+  'Investment-linked': ['ULIP', 'Endowment plan', 'Money-back plan', 'Child plan'],
+  'Health': ['Family floater', 'Critical illness', 'Super top-up', 'Personal accident'],
+  'Retirement': ['Pension policy', 'Annuity policy'],
+  'Asset protection': ['Travel insurance', 'Jewellery insurance', 'Gadget insurance', 'Commercial property insurance'],
+  'Liability protection': ['Home loan protection', 'Credit insurance', 'Professional indemnity'],
+}
+
+function insuranceOptions() {
+  return Object.entries(insuranceGroups).map(([group, types]) =>
+    <optgroup key={group} label={group}>
+      {types.map(type => <option key={type}>{type}</option>)}
+    </optgroup>)
+}
+
 const categories = {
   account: ['Bank account', 'Salary account', 'Current account', 'Savings account', 'Wallet', 'Cash'],
   investment: ['Stock', 'Bond', 'ETF', 'REIT', 'InvIT', 'Mutual fund', 'SIP holding', 'Fixed deposit', 'Recurring deposit', 'PPF', 'EPF', 'NPS', 'Gold', 'Crypto', 'Chit fund', 'Pension scheme', 'Digital asset'],
   asset: ['Property', 'Vehicle', 'Land', 'Equipment', 'Digital property'],
   liability: ['Credit card', 'Home loan', 'Car loan', 'Personal loan', 'Gold loan', 'Insurance policy loan','EMI purchase'],
-  insurance: ['Insurance', 'Life insurance', 'Term insurance', 'Health insurance', 'Vehicle insurance', 'Home insurance'],
+  insurance: Object.values(insuranceGroups).flat(),
   bill: ['Subscription', 'OTT subscription', 'Mobile recharge', 'Gadget recharge', 'Broadband', 'Utility', 'Household expense', 'Rent paid', 'Income tax', 'Property tax', 'Shopping', 'Maintenance', 'Planned work', 'Other cost'],
   income: ['Salary', 'Bonus', 'Commission', 'Overtime', 'Invoice', 'Gig work', 'Business earnings', 'Rent',
     'Pension', 'Annuity', 'Benefits', 'Maintenance', 'Recurring gift or remittance', 'Refund', 'Dividend', 'Interest'],
@@ -145,7 +161,7 @@ function ItemForm({ item, items, busy, submit, navigate, parentId }: { parentId?
       setKind(categories[value][0])
     }}>{Object.entries(categoryLabels).map(([value, title]) => <option key={value} value={value}>{title}</option>)}</select></label>
     <label>Type<select value={kind} onChange={event => setKind(event.target.value)} name="type">
-      {categories[category].map(value => <option key={value}>{value}</option>)}
+      {category === 'insurance' ? insuranceOptions() : categories[category].map(value => <option key={value}>{value}</option>)}
       <option value="manual">Other type</option>
     </select></label>
     {kind === 'manual' && <label>Custom type<input name="custom_kind" required maxLength={80} defaultValue={item?.kind} /></label>}
@@ -927,7 +943,7 @@ function RecordEntry({ data, busy, action, write, reload, navigate, initial }: {
               const form = new FormData(e.currentTarget.form!)
               navigate('loans::'+e.target.value+':'+encodeURIComponent(text(form,'newName')) +':'+(value ?? '')+':'+text(form,'asset_id'))
             }
-          }}>{categories[category].map(type => <option key={type}>{type}</option>)}</select></label>
+          }}>{category === 'insurance' ? insuranceOptions() : categories[category].map(type => <option key={type}>{type}</option>)}</select></label>
         </>}
         {mode === 'actual' && (options.length > 0 || matchId) && <label>Apply to<select value={matchId} onChange={e => {
           setMatchId(e.target.value)
@@ -1005,7 +1021,8 @@ function AssetPanel({asset,group,data,open,navigate,save,busy,error}:{
         }}>
           <p>For {asset.label} · creates a linked record and calendar entry.</p>
           <label>Cost type<select name="kind" defaultValue={vehicle?'Vehicle insurance':asset.kind==='Property'?'Home insurance':'Maintenance'}>
-            {['Home insurance','Vehicle insurance','Insurance','Maintenance','Planned work','Other cost'].map(k=><option key={k}>{k}</option>)}
+            {insuranceOptions()}
+            {['Maintenance','Planned work','Other cost'].map(k=><option key={k}>{k}</option>)}
           </select></label>
           <label>Cost name<input name="label" required maxLength={80} placeholder={vehicle?'Annual service':'Painting'}/></label>
           <Amount name="amount" label="Amount per payment in INR" required/>

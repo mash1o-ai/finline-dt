@@ -7,11 +7,12 @@ from uuid import uuid4
 from fastapi import HTTPException
 from pydantic import BaseModel
 
+from .insurance import POLICY_KINDS, PolicyKind
 from .inventory import Label, PositiveMoney, owned_instrument
 
 
 class Expense(BaseModel, extra="forbid"):
-    kind: Literal["Home insurance", "Vehicle insurance", "Insurance", "Maintenance", "Planned work", "Other cost"]
+    kind: PolicyKind | Literal["Maintenance", "Planned work", "Other cost"]
     label: Label
     amount_paise: PositiveMoney
     starts_on: date
@@ -69,7 +70,7 @@ def expense(db, owner, asset_id, body, today):
                           (asset_id, body.label)).first():
         raise HTTPException(409)
     iid = uuid4().hex
-    category = "insurance" if "insurance" in body.kind.lower() else "bill"
+    category = "insurance" if body.kind in POLICY_KINDS else "bill"
     db.exec_driver_sql("INSERT INTO instrument (id,owner_id,label,category,kind,notes) VALUES (?,?,?,?,?,'')",
                        (iid, owner, body.label, category, body.kind))
     attach(db, owner, asset_id, iid)

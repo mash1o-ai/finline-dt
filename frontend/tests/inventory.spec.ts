@@ -408,3 +408,35 @@ test('financial review distinguishes unknown cash, empty history and unsupported
   await expect(modal.getByLabel('Frequency')).toHaveValue('yearly')
   await expect(modal).toContainText('₹15,00,000.00')
 })
+
+test('insurance types persist across creation and editing', async ({ page }) => {
+  test.setTimeout(90000)
+  await signIn(page, 'insurance-demo')
+  const click = (name:string) => page.getByRole('button', {name, exact:true}).click()
+  await click('My money')
+  const dialog = page.getByRole('dialog')
+  const type = dialog.getByRole('combobox', {name:'Type', exact:true})
+  const policies = [
+    'ULIP', 'Endowment plan', 'Money-back plan', 'Child plan',
+    'Family floater', 'Critical illness', 'Super top-up', 'Personal accident',
+    'Pension policy', 'Annuity policy',
+    'Travel insurance', 'Jewellery insurance', 'Gadget insurance', 'Commercial property insurance',
+    'Home loan protection', 'Credit insurance', 'Professional indemnity',
+  ]
+  for (const policy of policies) {
+    await click('Add an item')
+    await dialog.getByLabel('Item label').fill('My ' + policy)
+    await dialog.getByLabel('Category').selectOption('insurance')
+    await type.selectOption(policy)
+    await click('Add private item')
+    await expect(dialog).toBeHidden()
+    await click('Edit item')
+    await expect(type).toHaveValue(policy)
+    await click('Save item changes')
+    await expect(dialog).toBeHidden()
+  }
+  await page.reload()
+  await click('My money')
+  const table = page.getByRole('table', {name:'My items'})
+  for (const policy of policies) await expect(table).toContainText('My ' + policy)
+})
