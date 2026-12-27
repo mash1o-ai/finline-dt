@@ -1,4 +1,5 @@
 import './portfolio.css'
+import {HomeCanvas} from './HomeCanvas'
 import {Simulation} from './Planning'
 import {Weekly} from './Weekly'
 import {TaskDialog as ReviewDialog} from './TaskDialog'
@@ -23,7 +24,7 @@ export type CashFlow = {
   month: string; income_paise: number; passive_paise: number; outflows_paise: number; surplus_paise: number
   recorded_count: number; unknown_payout_splits: number; outflow_breakdown: Record<string, number>
 }
-type Report = {
+export type Report = {
   map_records:MapRecord[]
   components:{asset_id:string;part_ids:string[];equity_paise:Amount}[]
   recurring:Recurring[]
@@ -191,22 +192,9 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf, initialMa
         </>}
       </dl><p>Net worth includes assets you can’t spend today.</p></article>
       </div>
-      <Simulation csrf={csrf}/>
-      <ReviewDialog title="Weekly review and purchase planning"><Weekly csrf={csrf} navigate={navigate}/></ReviewDialog>
-      <PersonalReview months={report.monthly_cash_flow} today={report.as_of} horizon={horizon}
-        plans={report.recurring} csrf={csrf} navigate={navigate} expired={onSessionExpired} reload={()=>refresh(v=>v+1)}/>
-      {report.components.some(g=>g.part_ids.length||report.items.find(i=>i.id===g.asset_id)?.category==='asset')&&
-        <article className="panel"><h3>Assets & linked plans</h3>
-          {report.components.map(g=>{
-            const root=report.items.find(i=>i.id===g.asset_id)
-            if(!root||(!g.part_ids.length&&root.category!=='asset'))return null
-            return <div key={g.asset_id} className="plan-row"><div><strong>{root.label}</strong>
-              <small>{root.kind} · {g.part_ids.length} linked · Equity {money(g.equity_paise)}</small></div>
-              <button className="link" onClick={()=>navigate('inventory:'+root.id)}>Manage {root.label}</button></div>
-          })}
-        </article>}
-      <Explain horizon={horizon} items={report.items}/>
-      <div className="grid">
+      <HomeCanvas report={report} cash={cashSeries} days={horizon} csrf={csrf} expired={onSessionExpired}
+        navigate={navigate} investments={type=>{setKind(type);setView('investment');document.querySelector('.dashboard')?.scrollIntoView()}}/>
+      <div className="grid home-outlook" id="home-outlook">
       <article className="panel cash-chart"><div className="heading"><h3>Cash forecast</h3>
         <div className="switch">{['30','90'].map(days => <button key={days} aria-pressed={days === horizon} onClick={() => setHorizon(days)}>{days} days</button>)}</div></div>
       <Chart title="Projected daily available cash" labels={forecastDays} series={[
@@ -227,6 +215,21 @@ export function Dashboard({ onSessionExpired, navigate, reports, csrf, initialMa
           <li key={event.id} id={'dashboard-event-' + event.id}>{event.due_on} · {event.label} · {money(-event.cash_paise)} · {event.certainty}</li>)}</ul>
       </div>}
       </article></div>
+      <Simulation csrf={csrf}/>
+      <ReviewDialog title="Weekly review and purchase planning"><Weekly csrf={csrf} navigate={navigate}/></ReviewDialog>
+      <PersonalReview months={report.monthly_cash_flow} today={report.as_of} horizon={horizon}
+        plans={report.recurring} csrf={csrf} navigate={navigate} expired={onSessionExpired} reload={()=>refresh(v=>v+1)}/>
+      {report.components.some(g=>g.part_ids.length||report.items.find(i=>i.id===g.asset_id)?.category==='asset')&&
+        <article className="panel"><h3>Assets & linked plans</h3>
+          {report.components.map(g=>{
+            const root=report.items.find(i=>i.id===g.asset_id)
+            if(!root||(!g.part_ids.length&&root.category!=='asset'))return null
+            return <div key={g.asset_id} className="plan-row"><div><strong>{root.label}</strong>
+              <small>{root.kind} · {g.part_ids.length} linked · Equity {money(g.equity_paise)}</small></div>
+              <button className="link" onClick={()=>navigate('inventory:'+root.id)}>Manage {root.label}</button></div>
+          })}
+        </article>}
+      <Explain horizon={horizon} items={report.items}/>
       {report.recent.length > 0 && <article className="panel"><div className="heading">
         <h3>Recent transactions</h3><button className="link" onClick={()=>navigate('reports')}>View report</button></div>
         {report.recent.map(row=><div className="event" key={row.id}><span>{row.date}</span>

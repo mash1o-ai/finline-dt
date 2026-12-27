@@ -7,7 +7,7 @@ import {paise} from './amount'
 
 export type Recurring={id?:string;label:string;kind:string;frequency?:string;starts_on?:string;next_due:string|null;due_paise:number;gross_paise?:number|null}
 type Props={months:CashFlow[];today:string;horizon:string;plans:Recurring[];csrf:string;navigate:(page:string)=>void;expired:()=>void;reload:()=>void}
-type Story={title:string;url:string;publisher:string;date_published:string}
+export type Story={title:string;url:string;publisher:string;date_published:string}
 type Topic='audit'|'trip'|'emi'|'news'|'offer'
 const topics:Record<Topic,string>={audit:'Budget review',trip:'Plan a trip',emi:'New EMI',news:'India finance news',offer:'Compare plans'}
 type Result={facts:{low_paise?:number;revised_low_paise:number;closing_paise:number;revised_closing_paise:number;extra_paise?:number;total_commitment_paise:number;annual_saving_paise?:number;annual_current_paise:number;annual_offer_paise:number;debt_due_paise:number;recurring_bills_due_paise:number;incomplete:boolean;investments?:number;through:string};tips:string[];perspectives:Record<string,string>}
@@ -91,14 +91,14 @@ export function PersonalReview(props:Props){
   </div>
 }
 
-function Planner({topic,plans,today,csrf,expired}:Props&{topic:Topic}){
+export function Planner({topic,plans,today,csrf,expired,initialHeadline=''}:Pick<Props,'plans'|'today'|'csrf'|'expired'>&{topic:Topic;initialHeadline?:string}){
   const {config,review:share}=useContext(AI)
   const [result,show]=useState<Result>()
   const [last,remember]=useState<object>()
   const [busy,wait]=useState(false)
   const [error,fail]=useState('')
   const [stories,feed]=useState<Story[]>()
-  const [headline,pick]=useState('')
+  const [headline,pick]=useState(initialHeadline)
   const headers={'X-CSRF-Token':csrf,'Content-Type':'application/json'}
   const until=new Date(Date.parse(today)+90*86400000).toISOString().slice(0,10)
   const bills=plans.filter(p=>p.id&&p.gross_paise)

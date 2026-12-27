@@ -147,6 +147,10 @@ test('Personal budget, comparison and linked home costs on mobile',async({page})
   await expect(page.getByRole('status')).toContainText('Saved')
   await click('← Back to linked asset')
   await expect(panel.getByText('₹40,00,000.00')).toBeVisible()
+  await click("Home")
+  await expect(page.locator(".home-canvas")).toContainText("₹40,00,000.00")
+  await expect(page.locator(".home-canvas")).toContainText("₹10,00,000.00")
+  await click("Review property →")
   await expect(panel).toBeVisible()
 
   await click('＋ Entry')
@@ -232,4 +236,59 @@ test('large portfolio filters, details and paged map',async({page})=>{
   await map.getByLabel('Find a record').fill('Series 24')
   await map.getByRole('button',{name:/Series 24/}).click()
   await expect(map.getByRole('dialog')).toContainText('Open record')
+})
+
+test('Home financial picture keeps subsets separate and news opt-in',async({page})=>{
+  test.setTimeout(60000)
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  await page.goto('/')
+  await page.getByLabel('Username').fill('canvas-demo')
+  await page.getByLabel('Passphrase').fill('synthetic browser passphrase')
+  await click('Sign in')
+  await expect(page.getByText('Plan for your next bill')).toBeVisible()
+  const headers={'X-CSRF-Token':(await (await page.request.get('/api/v1/me')).json()).csrf_token}
+  const day=(n:number)=>new Date(Date.now()+n*86400000).toISOString().slice(0,10)
+  async function post(path:string,data:object){
+    const res=await page.request.post('/api/v1'+path,{headers,data})
+    expect(res.ok()).toBeTruthy()
+    return res.json()
+  }
+  for(const [category,kind,label,amount] of [
+    ['account','Savings account','Savings',95000],
+    ['asset','Property','Family home',6500000],
+    ['investment','Stock','River Energy',180000],
+    ['investment','Stock','Lotus Industries',120000],
+    ['investment','Mutual fund','Index fund',450000],
+    ['investment','EPF','Employee fund',300000],
+    ['investment','NPS','National pension',200000],
+    ['investment','PPF','Public fund',100000]
+  ] as const){
+    const {id}=await post('/instruments',{category,kind,label,initial_valuation:{observed_on:day(0),amount_paise:amount*100}})
+    if(category==='account')for(const [n,value] of [[3,12000],[8,8000],[20,18000]]){
+      await post('/instruments/'+id+'/events',{kind:'bill',label:'Bill '+n,gross_paise:value*100,due_on:day(n)})
+    }
+  }
+  let calls=0
+  await page.route('**/india-news-preview*',async route=>{
+    calls++
+    await route.fulfill({json:[{title:'Illustrative pension rule review',publisher:'Sample',date_published:day(0),url:'https://example.org/story'}]})
+  })
+  await page.reload()
+  const canvas=page.getByRole('region',{name:'Financial picture'})
+  for(const value of ['₹79,45,000.00','₹13,50,000.00','₹6,00,000.00','₹3,00,000.00','60.0%','₹57,000.00']){
+    await expect(canvas).toContainText(value)
+  }
+  for(const width of [1366,768,375]){
+    await page.setViewportSize({width,height:960})
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    if(process.env.UI_SHOTS)await canvas.screenshot({path:'/tmp/homecanvas'+width+'.png'})
+  }
+  expect(calls).toBe(0)
+  await click('Load latest headlines')
+  await click('Review impact')
+  await expect(page.getByLabel('Headline to review')).toHaveValue('Illustrative pension rule review')
+  await click('Close')
+  await click('Review stocks →')
+  await expect(page.getByLabel('Filter by type')).toHaveValue('Stock')
+  await expect(page.locator('.holding-list>.task-action')).toHaveCount(2)
 })

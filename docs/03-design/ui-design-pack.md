@@ -80,3 +80,16 @@ Choose a type in the allocation list or filter, then search by name or type. The
 The mind map keeps the person or family at the centre on wide screens and above the branches on narrow screens. Record groups show five cards per page. Search checks the entire visible dataset before pagination. The existing family sharing boundary applies.
 
 [Browser coverage](../../frontend/tests/screens.spec.ts) includes 24 synthetic holdings across three types, a missing valuation, filtering, record details, paging and search beyond the current page.
+
+## Home financial picture · BR-02
+
+The personal overview uses the existing dashboard response. Its headline cash risk stays above six linked views and an India news panel. Detailed forecast and upcoming commitments precede the planning tools.
+
+- Asset mix uses known gross assets. Accounts, investments, real estate and other assets are mutually exclusive.
+- Investment mix groups EPF, PPF, NPS and pension schemes under retirement. When more than four groups exist, the last bar combines all groups after the largest three. The full list remains available under All investments.
+- Retirement and stock charts show subsets of investments. Stock percentages compare the three largest valued stocks against all valued stocks. These balances must never be added a second time.
+- Property and land show full recorded market values. Equity deducts linked liabilities once. Missing linked balances suppress the equity split. Unlinked debt remains in overall liabilities.
+- The step chart uses the same daily cash series and horizon as the detailed forecast. Missing amounts stay unknown. The detailed table provides dated values.
+- Watch topics reflect record types and are distinct from headlines. Headlines load on request using the public India news query. A selected story opens the existing impact review with the headline prefilled. The hosted approval flow remains unchanged.
+
+[Responsive captures](../05-test/home-canvas/) · [Browser acceptance checks](../../frontend/tests/screens.spec.ts)
